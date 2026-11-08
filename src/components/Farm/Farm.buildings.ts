@@ -12,12 +12,17 @@ import {
   type IBuildScene,
 } from "../../helpers/renderBuildingSites";
 import { getPassesNextChange } from "../../helpers/renderFarmMap";
+import { getShownPlanBuildings } from "../../helpers/shownDays";
 import type { IBuildingPreview } from "./Farm.preview";
 
+// buildings are the buildings that the plan stores, and crops and equipment
+// are the things that can end them early (shownDays).
 export interface IPlanBuildings {
   buildingPreview?: IBuildingPreview;
   buildings: readonly IPlannedBuilding[];
+  crops: IFarmCrops;
   date: number;
+  equipment: IFarmEquipment;
   greenhouseRepair?: IPlannedRepair;
   houseColorPaints?: readonly IPlannedColorPaint[];
   houseUpgrades?: readonly IPlannedHouseUpgrade[];
@@ -46,19 +51,23 @@ export function getFixedLooks(
     : { ...looks, house: getHouseLook(house.level) };
 }
 
+// The buildings of the preview are already the buildings as they show.
 export function getShownBuildings(
-  { buildings, date }: IPlanBuildings,
+  { buildings, crops, date, equipment }: IPlanBuildings,
   buildingPreview: IBuildingPreview | undefined,
   buildScene: IBuildScene,
 ) {
   const newBuilding = buildingPreview?.newBuilding;
+  const shown =
+    buildingPreview?.buildings ??
+    getShownPlanBuildings({
+      currentBuildings: buildings,
+      currentCrops: crops,
+      currentEquipment: equipment,
+    });
 
   return [
-    ...getDrawnBuildingsOn(
-      buildingPreview?.buildings ?? buildings,
-      date,
-      buildScene,
-    ),
+    ...getDrawnBuildingsOn(shown, date, buildScene),
     ...(newBuilding === undefined ? [] : [toPreviewBuilding(newBuilding)]),
   ];
 }

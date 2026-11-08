@@ -1,7 +1,6 @@
 import { makeTestFarmMapFile } from "../__mocks__/testFarmMap";
-import { checkBuildingOrder, findNextOrderDate } from "./buildingOrders";
+import { checkBuildingOrder } from "./buildingOrders";
 import { checkBuildingToPlace } from "./buildingPlacement";
-import { describeRefusal } from "./buildingReasons";
 import { getScarecrowMap, getWateredSoilMap } from "./farm";
 import { decodeFarmMap } from "./farmMap";
 import {
@@ -145,7 +144,7 @@ describe("a bush of the farm map", () => {
   });
 
   describe("buildings", () => {
-    it("blocks the tiles of a building on it, and names the bush as the cause", () => {
+    it("blocks the tiles of a building on it, as a thing in the way", () => {
       const check = checkBuildingToPlace(barnOn(5), planWith(), farmMap);
 
       expect(check.fits).toBe(false);
@@ -153,31 +152,25 @@ describe("a bush of the farm map", () => {
         { x: 20, y: 40 },
         { x: 21, y: 40 },
       ]);
-      expect(check.blocker).toEqual({ date: 5, thing: "bush", type: "thing" });
-      expect(
-        check.blocker &&
-          describeRefusal({ blocker: check.blocker, type: "tile" }, 5),
-      ).toEqual({ icon: "🌿", text: "A bush is here" });
+      expect(check.blocker).toEqual({ type: "thing" });
     });
 
-    it("lets a building go on its tiles from the date of the cut, which is the next good day", () => {
+    it("lets a building go on its tiles from the date of the cut", () => {
       const cuts = [cutOn(12)];
-      const request = {
-        buildingId: "barn",
-        currentItems: planWith(cuts),
-        date: 5,
-        farmMap,
-        region: { x1: 20, x2: 20, y1: 37, y2: 37 },
-      };
+      const orderOn = (date: number) =>
+        checkBuildingOrder({
+          buildingId: "barn",
+          currentItems: planWith(cuts),
+          date,
+          farmMap,
+          region: { x1: 20, x2: 20, y1: 37, y2: 37 },
+        }).refusal;
 
-      expect(checkBuildingOrder(request).refusal).toEqual({
-        blocker: { date: 5, thing: "bush", type: "thing" },
+      expect(orderOn(11)).toEqual({
+        blocker: { type: "thing" },
         type: "tile",
       });
-      expect(findNextOrderDate(request)).toBe(12);
-      expect(
-        checkBuildingToPlace(barnOn(12), planWith(cuts), farmMap).fits,
-      ).toBe(true);
+      expect(orderOn(12)).toBeUndefined();
     });
 
     it("blocks the tile below the door, because the player cannot walk through a bush (Bush.isPassable)", () => {

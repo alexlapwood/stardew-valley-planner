@@ -16,16 +16,25 @@ function parsnip(x: number, datePlanted: number): IPlantedCrop {
   return { cropId: "parsnip", datePlanted, type: "crop", x, y: 40 };
 }
 
-function chest(x: number, dateInstalled: number): IInstalledEquipment {
+function chest(x: number, dateInstalled: number, y = 40): IInstalledEquipment {
   return {
     dateInstalled,
     equipmentId: "chest",
     skin: "chest",
     type: "equipment",
     x,
-    y: 40,
+    y,
   };
 }
+
+function woodFloor(x: number, y: number): IInstalledEquipment {
+  return { ...chest(x, 0, y), equipmentId: "flooring", skin: "wood_floor" };
+}
+
+const endedOn = <T extends TFarmItem | IPlannedBuilding>(
+  thing: T,
+  dateDestroyed: number,
+): T => ({ ...thing, dateDestroyed });
 
 function planWith(more: Partial<ICurrentItems>): ICurrentItems {
   return {
@@ -52,6 +61,102 @@ describe("planRegionErase", () => {
     expect(erase.equipment[40][22]).toEqual([{ ...item, dateDestroyed: 3 }]);
     expect(plan.currentCrops).toEqual({ 40: { 19: [parsnip(19, 0)] } });
     expect(plan.currentEquipment).toEqual({ 40: { 22: [chest(22, 0)] } });
+  });
+
+  it("takes only the top thing of each tile of the region: the item on a floor, a floor, a crop and a barn on a floor", () => {
+    // The barn at 34, 47 covers x 34-40 and y 47-50.
+    const barn: IPlannedBuilding = {
+      buildingId: "barn",
+      datePlaced: 0,
+      x: 34,
+      y: 47,
+    };
+    const crop = { ...parsnip(32, 0), y: 50 };
+    const itemOnFloor = chest(30, 0, 50);
+    const plan = planWith({
+      currentBuildings: [barn],
+      currentCrops: { 50: { 32: [crop] } },
+      currentEquipment: {
+        50: {
+          30: [woodFloor(30, 50), itemOnFloor],
+          31: [woodFloor(31, 50)],
+          34: [woodFloor(34, 50)],
+        },
+      },
+    });
+
+    const erase = planRegionErase(
+      plan,
+      farmMap,
+      { x1: 30, x2: 34, y1: 50, y2: 50 },
+      3,
+    );
+
+    expect(erase.equipment).toEqual({
+      50: {
+        30: [woodFloor(30, 50), endedOn(itemOnFloor, 3)],
+        31: [endedOn(woodFloor(31, 50), 3)],
+        34: [woodFloor(34, 50)],
+      },
+    });
+    expect(erase.crops).toEqual({ 50: { 32: [endedOn(crop, 3)] } });
+    expect(erase.buildings).toEqual([endedOn(barn, 3)]);
+    expect(erase.erasedItems).toEqual([itemOnFloor, woodFloor(31, 50), crop]);
+  });
+
+  it("takes a Cabin as a whole when it is the top of 1 tile of the region, with the item on its open corner", () => {
+    // The Cabin at 30, 30 takes items on its corner at 30, 32.
+    const cabin: IPlannedBuilding = {
+      buildingId: "cabin",
+      datePlaced: 0,
+      x: 30,
+      y: 30,
+    };
+    const item = chest(30, 0, 32);
+    const plan = planWith({
+      currentBuildings: [cabin],
+      currentEquipment: { 32: { 30: [item] } },
+    });
+
+    const onCorner = planRegionErase(
+      plan,
+      farmMap,
+      { x1: 30, x2: 30, y1: 32, y2: 32 },
+      3,
+    );
+    const withCabinTile = planRegionErase(
+      plan,
+      farmMap,
+      { x1: 30, x2: 31, y1: 32, y2: 32 },
+      3,
+    );
+
+    expect(onCorner.erasedBuildings).toEqual([]);
+    expect(onCorner.erasedItems).toEqual([item]);
+    expect(withCabinTile.erasedBuildings).toEqual([cabin]);
+    expect(withCabinTile.erasedItems).toEqual([item]);
+  });
+
+  it("erases the buildings and the house upgrade in the region on the same day, with no rules for Robin", () => {
+    // The farmhouse of the test farm covers x 59-67 and y 12-16.
+    const silo: IPlannedBuilding = {
+      buildingId: "silo",
+      datePlaced: 0,
+      x: 68,
+      y: 14,
+    };
+    const erase = planRegionErase(
+      planWith({
+        currentBuildings: [silo],
+        currentHouseUpgrades: [{ datePlaced: 2, level: 1 }],
+      }),
+      farmMap,
+      { x1: 66, x2: 68, y1: 14, y2: 14 },
+      2,
+    );
+
+    expect(erase.fixed.houseUpgrades).toEqual([]);
+    expect(erase.erasedBuildings).toEqual([silo]);
   });
 
   it("gives a bush back on the date of its cut when the same erase takes the crop off its tile", () => {

@@ -23,7 +23,7 @@ function farmFile(fields: Record<string, unknown> = {}) {
     farm: "beach",
     houseUpgrades: [],
     petBowlPaints: [],
-    version: 4,
+    version: 5,
     ...fields,
   };
 }

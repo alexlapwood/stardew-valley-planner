@@ -11,6 +11,7 @@ import {
 } from "./farm";
 import { isFloorItem } from "./items";
 import { getBuildingDays, getFootprint } from "./plannedBuildings";
+import { getShownPlan } from "./shownDays";
 import type { ITreeSchedule } from "./tree";
 
 export interface IGrowthPlan {
@@ -112,7 +113,7 @@ export function getGrowthBlockersOn(
 ) {
   const tiles = new Map<string, IFarmTile>();
 
-  getGrowthBlockerSpans(plan, plantedTree)
+  getGrowthBlockerSpans(getShownPlan(plan, plan.farmMap), plantedTree)
     .filter((span) => isOnDay(span, date))
     .forEach(({ x, y }) => {
       tiles.set(`${x},${y}`, { x, y });
@@ -225,7 +226,12 @@ function getPlanSchedules(plan: IGrowthPlan) {
   return cachedSchedules;
 }
 
-export function getTreeSchedule(plan: IGrowthPlan, plantedTree: IPlantedTree) {
+// The blockers are there on the days that they show.
+export function getTreeSchedule(
+  storedPlan: IGrowthPlan,
+  plantedTree: IPlantedTree,
+) {
+  const plan = getShownPlan(storedPlan, storedPlan.farmMap);
   const schedules = getPlanSchedules(plan);
   const { datePlanted, treeId, x, y } = plantedTree;
   const key = `${x},${y},${datePlanted},${treeId}`;

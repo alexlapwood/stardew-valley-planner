@@ -174,7 +174,7 @@ describe("Farm state", () => {
       greenhouseRepair,
       houseUpgrades,
       petBowlPaints,
-      version: 4,
+      version: 5,
     });
   });
 
@@ -229,7 +229,7 @@ describe("Farm state", () => {
           JSON.stringify({
             ...newFarmData("wilderness"),
             cutBushes,
-            version: 4,
+            version: 5,
           }),
         ],
         "Wild.layout.json",
@@ -257,7 +257,7 @@ describe("Farm state", () => {
       .spyOn(HTMLInputElement.prototype, "click")
       .mockImplementation(() => undefined);
     const file = new File(
-      [JSON.stringify({ ...newFarmData("meadowlands"), version: 4 })],
+      [JSON.stringify({ ...newFarmData("meadowlands"), version: 5 })],
       "Cows.layout.json",
     );
 

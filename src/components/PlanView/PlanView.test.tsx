@@ -70,7 +70,7 @@ function openCowsFile(store: TPlanStore) {
   return () => {
     void store.addPlanFromFile(
       new File(
-        [JSON.stringify({ ...newFarmData("meadowlands"), version: 4 })],
+        [JSON.stringify({ ...newFarmData("meadowlands"), version: 5 })],
         "Cows.layout.json",
       ),
     );

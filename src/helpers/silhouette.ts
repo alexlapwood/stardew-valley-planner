@@ -1,6 +1,21 @@
 type TSilhouetteSource = HTMLCanvasElement | HTMLImageElement;
 
+interface IFill {
+  composite: GlobalCompositeOperation;
+  style: string;
+}
+
+const black: IFill = { composite: "source-in", style: "#000000" };
+
+// The red of highlight-red.png over each pixel of the sprites, so that the
+// sprite still shows under it.
+const eraseRed: IFill = {
+  composite: "source-atop",
+  style: "rgba(233, 57, 37, 0.6)",
+};
+
 const silhouettes = new WeakMap<TSilhouetteSource, HTMLCanvasElement>();
+const redTints = new WeakMap<TSilhouetteSource, HTMLCanvasElement>();
 
 function getSize(image: TSilhouetteSource) {
   return image instanceof HTMLImageElement
@@ -8,11 +23,11 @@ function getSize(image: TSilhouetteSource) {
     : { height: image.height, width: image.width };
 }
 
-function makeSilhouette(image: TSilhouetteSource) {
+function makeFilled(image: TSilhouetteSource, { composite, style }: IFill) {
   const { height, width } = getSize(image);
 
-  // An image that has not loaded has no size, and a blank silhouette must
-  // not stay in the cache.
+  // An image that has not loaded has no size, and a blank copy must not stay
+  // in the cache.
   if (height === 0 || width === 0) {
     return undefined;
   }
@@ -28,25 +43,37 @@ function makeSilhouette(image: TSilhouetteSource) {
   }
 
   context.drawImage(image, 0, 0);
-  context.globalCompositeOperation = "source-in";
-  context.fillStyle = "#000000";
+  context.globalCompositeOperation = composite;
+  context.fillStyle = style;
   context.fillRect(0, 0, width, height);
 
   return canvas;
 }
 
-export function getSilhouette(image: TSilhouetteSource) {
-  const cached = silhouettes.get(image);
+function getFilled(
+  cache: WeakMap<TSilhouetteSource, HTMLCanvasElement>,
+  image: TSilhouetteSource,
+  fill: IFill,
+) {
+  const cached = cache.get(image);
 
   if (cached !== undefined) {
     return cached;
   }
 
-  const silhouette = makeSilhouette(image);
+  const filled = makeFilled(image, fill);
 
-  if (silhouette !== undefined) {
-    silhouettes.set(image, silhouette);
+  if (filled !== undefined) {
+    cache.set(image, filled);
   }
 
-  return silhouette;
+  return filled;
+}
+
+export function getSilhouette(image: TSilhouetteSource) {
+  return getFilled(silhouettes, image, black);
+}
+
+export function getRedTint(image: TSilhouetteSource) {
+  return getFilled(redTints, image, eraseRed);
 }

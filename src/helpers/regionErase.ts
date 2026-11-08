@@ -1,95 +1,102 @@
-import { eraseEachBuilding, getRemovedBuildings } from "./buildingErase";
-import { restoreFloors } from "./buildingPlacement";
+import { eraseEachBuilding } from "./buildingErase";
 import { type IBushErase, planBushErase } from "./bushCuts";
 import type { IDragRegion } from "./dragPlacement";
-import { forEachTileInRegion } from "./farm";
-import { type IFixedErase, planFarmErase } from "./fixedBuildingErase";
+import { type IFixedErase, planFixedErase } from "./fixedBuildingErase";
 import {
   destroyCrops,
   destroyEquipment,
   type ICurrentItems,
+  type TFarmItemDays,
 } from "./itemPlacement";
+import { getShownDays } from "./shownDays";
+import { findRegionTops } from "./tileLayers";
 
 // buildings, crops and equipment are the plan after the erase, and
-// erasedBuildings are the planned buildings that the erase changes.
+// erasedBuildings and erasedItems are the things of the plan that the erase
+// changes.
 export interface IRegionErase {
   buildings: IPlannedBuilding[];
   bushes: IBushErase;
   crops: IFarmCrops;
   equipment: IFarmEquipment;
   erasedBuildings: IPlannedBuilding[];
+  erasedItems: readonly TFarmItem[];
   fixed: IFixedErase;
 }
 
 // The preview runs this for each frame, so the plan that it reads must not
-// change: each erased tile gets new copies of its things.
+// change: each erased tile gets a new list of its things.
 function eraseTiles<T extends TFarmItem>(
   farmItems: IFarmItems<T[]>,
-  region: IDragRegion,
-  destroy: (tileItems: T[]) => T[],
+  erasedItems: readonly TFarmItem[],
+  destroy: (farmItem: T) => T[],
 ) {
-  const erased: IFarmItems<T[]> = { ...farmItems };
+  let erased: IFarmItems<T[]> | undefined;
 
-  forEachTileInRegion(region, (x, y) => {
+  erasedItems.forEach((erasedItem) => {
+    const { x, y } = erasedItem;
     const tileItems = farmItems[y]?.[x];
 
-    if (tileItems !== undefined) {
-      erased[y] = {
-        ...erased[y],
-        [x]: destroy(tileItems.map((farmItem) => ({ ...farmItem }))),
-      };
+    if (
+      tileItems === undefined ||
+      !tileItems.some((farmItem) => farmItem === erasedItem)
+    ) {
+      return;
     }
+
+    if (erased === undefined) {
+      erased = { ...farmItems };
+    }
+
+    erased[y] = {
+      ...erased[y],
+      [x]: tileItems.flatMap((farmItem) =>
+        farmItem === erasedItem ? destroy(farmItem) : [farmItem],
+      ),
+    };
   });
 
-  return erased;
+  return erased ?? farmItems;
 }
 
-// The floors come back after the crops and items of the region are erased,
-// because they were not on the tiles on the date of the erase. The bushes go
-// last, because a bush that comes back stays until the next thing that the
-// erase leaves on its tiles.
+// Each tile of the region loses only its top thing (tileLayers), as it shows
+// on the date. The bushes go last, because a bush that the erase gives back
+// stays until the next thing that the erase leaves on its tiles.
 export function planRegionErase(
   currentItems: ICurrentItems,
   farmMap: IFarmMap,
   region: IDragRegion,
   date: number,
 ): IRegionErase {
-  const { buildings: erasedBuildings, fixed } = planFarmErase(
-    currentItems,
-    farmMap,
-    region,
-    date,
+  const daysOf: TFarmItemDays = (farmItem) =>
+    getShownDays(currentItems, farmItem);
+  const plannedBuildings = currentItems.currentBuildings ?? [];
+  const tops = findRegionTops(currentItems, farmMap, region, date);
+  const erasedBuildings = plannedBuildings.filter((plannedBuilding) =>
+    tops.buildings.has(plannedBuilding),
   );
-  const crops = eraseTiles(currentItems.currentCrops, region, (tileCrops) =>
-    destroyCrops(tileCrops, date),
+  const crops = eraseTiles(currentItems.currentCrops, tops.farmItems, (crop) =>
+    destroyCrops([crop], date, daysOf),
   );
-  const equipment = restoreFloors(
-    {
-      currentCrops: crops,
-      currentEquipment: eraseTiles(
-        currentItems.currentEquipment,
-        region,
-        (tileEquipment) => destroyEquipment(tileEquipment, date),
-      ),
-    },
-    getRemovedBuildings(erasedBuildings, date),
+  const equipment = eraseTiles(
+    currentItems.currentEquipment,
+    tops.farmItems,
+    (installed) => destroyEquipment([installed], date, daysOf),
   );
-  const buildings = eraseEachBuilding(
-    currentItems.currentBuildings ?? [],
-    erasedBuildings,
-    date,
-  );
-  const bushes = planBushErase(
-    farmMap,
-    {
-      currentBuildings: buildings,
-      currentCrops: crops,
-      currentCutBushes: currentItems.currentCutBushes,
-      currentEquipment: equipment,
-    },
-    region,
-    date,
-  );
+  const buildings = eraseEachBuilding(plannedBuildings, erasedBuildings, date);
+  const bushes = planBushErase(farmMap, currentItems, region, date, {
+    currentBuildings: buildings,
+    currentCrops: crops,
+    currentEquipment: equipment,
+  });
 
-  return { buildings, bushes, crops, equipment, erasedBuildings, fixed };
+  return {
+    buildings,
+    bushes,
+    crops,
+    equipment,
+    erasedBuildings,
+    erasedItems: tops.farmItems,
+    fixed: planFixedErase(currentItems, farmMap, tops.fixedSpots, date),
+  };
 }

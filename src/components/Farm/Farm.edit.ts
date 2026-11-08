@@ -12,12 +12,10 @@ import {
 } from "../../helpers/buildingColorPaint";
 import { checkBuildingOrder } from "../../helpers/buildingOrders";
 import { checkPaint, type TPaintChange } from "../../helpers/buildingPaint";
-import { removeFloors } from "../../helpers/buildingPlacement";
 import {
   equipmentForRegion,
   installableEquipmentByTile,
 } from "../../helpers/equipmentPlacement";
-import { forEachTileInRegion } from "../../helpers/farm";
 import {
   checkFixedOrder,
   type IFixedUpgradeItem,
@@ -28,6 +26,7 @@ import {
   checkCropsToPlant,
   type ICurrentItems,
 } from "../../helpers/itemPlacement";
+import { cropsForRegion } from "../../helpers/itemPreview";
 import { checkTreesToPlant, treesForRegion } from "../../helpers/treePlacement";
 import {
   buildings,
@@ -156,14 +155,10 @@ function orderBuilding(
     return undefined;
   }
 
-  const { after, check, click, refusal } = checkBuildingOrder(request);
+  const { after, click, refusal } = checkBuildingOrder(request);
 
   if (refusal !== undefined) {
     return undefined;
-  }
-
-  if (click.type === "new" && check.removedFloors.length > 0) {
-    setEquipment(removeFloors(equipment(), check.removedFloors, date));
   }
 
   setBuildings(after);
@@ -212,18 +207,10 @@ export function applyItem(
   { date, farmMap, pickFloorVariant }: IFarmEditState,
 ): IBuild | undefined {
   if (selectedItem.type === "crop") {
-    const cropsToPlant: IPlantedCrop[] = [];
-    forEachTileInRegion(highlightedRegion, (x, y) => {
-      cropsToPlant.push({
-        cropId: selectedItem.id,
-        datePlanted: date,
-        type: "crop",
-        x,
-        y,
-      });
-    });
-
-    plantCrops(cropsToPlant, farmMap);
+    plantCrops(
+      cropsForRegion(selectedItem.id, highlightedRegion, date),
+      farmMap,
+    );
   }
 
   if (selectedItem.type === "tree") {

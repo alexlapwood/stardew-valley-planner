@@ -1,5 +1,5 @@
 import { trees } from "../data/game/trees.json";
-import { isOverlapping } from "./daySpan";
+import { type IDaySpan, isOnDay } from "./daySpan";
 import {
   getDragTiles,
   type IDragRegion,
@@ -10,15 +10,18 @@ import {
 import {
   forEachTileInRegion,
   getCropsAtLocation,
-  getEquipmentAtLocation,
   getFarmItemDays,
 } from "./farm";
-import type { ICurrentItems } from "./itemPlacement";
+import { findInTheWay, type ICurrentItems } from "./itemPlacement";
 import { canPlantSaplingAt } from "./placementRules";
+import { getNewThingDays, getShownPlan } from "./shownDays";
 import { getGrowthBlockersOn } from "./treeGrowth";
 
+// currentItems are the things as they show, and days are the days that the
+// tree shows once it goes down.
 interface ITreeCheck {
   currentItems: ICurrentItems;
+  days: IDaySpan;
   farmMap: IFarmMap;
   placedInDrag: IPlacedInDrag<IPlantedTree>;
   tree: ITree;
@@ -27,30 +30,26 @@ interface ITreeCheck {
 
 type TTreeRule = (check: ITreeCheck) => boolean;
 
-// A tree stays until it is destroyed, so a thing on the tile on the planting
-// day or on any later day is in its way.
-function isOnTileFrom(date: number, farmItem: TFarmItem) {
-  return isOverlapping({ firstDay: date }, getFarmItemDays(farmItem));
-}
-
 function isTileFree({ currentItems, treeToPlant }: ITreeCheck) {
-  const { currentCrops, currentEquipment } = currentItems;
-  const { datePlanted, x, y } = treeToPlant;
-
-  return ![
-    ...getCropsAtLocation(currentCrops, x, y),
-    ...getEquipmentAtLocation(currentEquipment, x, y),
-  ].some((farmItem) => isOnTileFrom(datePlanted, farmItem));
+  return findInTheWay(currentItems, treeToPlant) === undefined;
 }
 
-function canPlantTreeAt({ currentItems, farmMap, treeToPlant }: ITreeCheck) {
+function canPlantTreeAt({
+  currentItems,
+  days,
+  farmMap,
+  treeToPlant,
+}: ITreeCheck) {
   return canPlantSaplingAt(farmMap, treeToPlant.x, treeToPlant.y, {
+    ...days,
     buildings: currentItems.currentBuildings ?? [],
     cutBushes: currentItems.currentCutBushes,
-    firstDay: treeToPlant.datePlanted,
   });
 }
 
+// The game checks the space when the tree is planted, so only the trees that
+// are there on the planting day are in the way. A later tree that is too close
+// ends this one (tileSharing).
 function hasTreeSpacing({
   currentItems,
   placedInDrag,
@@ -80,7 +79,7 @@ function hasTreeSpacing({
     (plantedItem) =>
       plantedItem.type === "tree" &&
       spacingKinds.includes(trees[plantedItem.treeId].type) &&
-      isOnTileFrom(treeToPlant.datePlanted, plantedItem),
+      isOnDay(getFarmItemDays(plantedItem), treeToPlant.datePlanted),
   );
 }
 
@@ -106,14 +105,16 @@ export function treesForRegion(
 
 export function checkTreesToPlant(
   treesToPlant: readonly IPlantedTree[],
-  currentItems: ICurrentItems,
+  plan: ICurrentItems,
   farmMap: IFarmMap,
 ) {
+  const currentItems = getShownPlan(plan, farmMap);
   const { placed, refused } = placeAlongDrag(
     treesToPlant,
     (treeToPlant, placedInDrag) => {
       const check: ITreeCheck = {
         currentItems,
+        days: getNewThingDays(plan, treeToPlant),
         farmMap,
         placedInDrag,
         tree: trees[treeToPlant.treeId],

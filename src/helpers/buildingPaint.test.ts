@@ -79,7 +79,6 @@ describe("checkPaint on a planned building", () => {
         blockedTiles: [],
         fits: true,
         freeTiles: getFootprintTiles(cabin),
-        removedFloors: [],
       },
     });
   });
@@ -153,7 +152,6 @@ describe("checkPaint on a planned building", () => {
         blockedTiles: getFootprintTiles(cabin),
         fits: false,
         freeTiles: [],
-        removedFloors: [],
       },
       refusal: { buildingId: "cabin", type: "painted" },
     });
@@ -234,7 +232,6 @@ describe("checkPaint on the fixed pet bowl", () => {
         blockedTiles: [],
         fits: true,
         freeTiles: fixedBowlTiles,
-        removedFloors: [],
       },
     });
   });
@@ -269,7 +266,6 @@ describe("checkPaint on the fixed pet bowl", () => {
         blockedTiles: fixedBowlTiles,
         fits: false,
         freeTiles: [],
-        removedFloors: [],
       },
       refusal: { buildingId: "pet_bowl", type: "painted" },
     });

@@ -2,7 +2,6 @@ import {
   eraseBuildingOn,
   eraseEachBuilding,
   findBuildingsToErase,
-  getRemovedBuildings,
   touchesRegion,
 } from "./buildingErase";
 import { orderChain } from "./buildingTiers";
@@ -36,7 +35,6 @@ const erase = (date: number, plan: IPlannedBuilding[] = [coop]) =>
 describe("an erase on the date the building goes down", () => {
   it("takes the building out of the plan, with all its tiers and paints", () => {
     expect(erase(spring)).toEqual([]);
-    expect(getRemovedBuildings([coop], spring)).toEqual([coop]);
   });
 
   it("takes out a building with a chain on the same date", () => {
@@ -62,7 +60,6 @@ describe("an erase on the date of an upgrade", () => {
     expect(erase(spring + 8)).toEqual([
       { ...coop, upgrades: coop.upgrades?.slice(0, 1) },
     ]);
-    expect(getRemovedBuildings([coop], spring + 4)).toEqual([]);
   });
 
   it("takes out the colour paints that only the tiers it takes back could show, so that a later upgrade does not show them", () => {
@@ -90,7 +87,6 @@ describe("an erase on another later date", () => {
         upgrades: coop.upgrades?.slice(0, 1),
       }),
     ]);
-    expect(getRemovedBuildings([coop], spring + 5)).toEqual([]);
   });
 
   it("demolishes any building on any day, with no rules for Robin", () => {

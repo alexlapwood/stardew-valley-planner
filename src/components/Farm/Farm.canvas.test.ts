@@ -1,8 +1,9 @@
 import mockImages from "../../__helpers__/images";
 import { makeTestFarmMapFile } from "../../__mocks__/testFarmMap";
 import { buildings as buildingData } from "../../data/game/buildings.json";
+import { items } from "../../data/game/items.json";
 import { robin } from "../../data/game/robin.json";
-import { atlasUrls } from "../../helpers/atlas";
+import { atlasUrls, findAtlas } from "../../helpers/atlas";
 import {
   getHouseBuild,
   getNewBuildingBuild,
@@ -13,6 +14,7 @@ import {
 import { checkBuildingToPlace } from "../../helpers/buildingPlacement";
 import { decodeFarmMap } from "../../helpers/farmMap";
 import { getPassCanvas, type TMapPass } from "../../helpers/renderFarmMap";
+import { getRedTint } from "../../helpers/silhouette";
 import { drawMap, drawPlan } from "./Farm.canvas";
 
 vi.mock("../../helpers/buildingPlacement", async (importOriginal) => {
@@ -377,6 +379,39 @@ describe("drawPlan", () => {
     ]);
   });
 
+  it("draws an item until the day that a later item on its tile starts, with no end in the plan", () => {
+    const chest: IInstalledEquipment = {
+      ...scarecrow(4, 3),
+      dateInstalled: 10,
+      equipmentId: "chest",
+      skin: "chest",
+    };
+    const itemRectsOn = (date: number) => {
+      const canvas = document.createElement("canvas");
+
+      drawPlan(canvas, {
+        buildings: [],
+        crops: {},
+        date,
+        equipment: { 3: { 4: [scarecrow(4, 3), chest] } },
+        images: mockImages,
+        pickFloorVariant: () => 0,
+        scene: makeScene(),
+      });
+
+      return contextOf(canvas)
+        .drawImage.mock.calls.filter(
+          ([image]) =>
+            image instanceof HTMLImageElement &&
+            image.src.includes(atlasUrls.items),
+        )
+        .map(([, ...args]) => args.slice(0, 4));
+    };
+
+    expect(itemRectsOn(9)).toEqual([items.scarecrow.skins.scarecrow?.sprite]);
+    expect(itemRectsOn(10)).toEqual([items.chest.skins.chest?.sprite]);
+  });
+
   it("draws 3 fruit just after the crown of a mature fruit tree in its season, at the shifted spots, the third one flipped", () => {
     const { canvas, context } = drawWithTree(
       appleFromDay0(2, 4),
@@ -731,6 +766,139 @@ describe("drawPlan with planned buildings", () => {
     const tiles = draws.slice(draws.indexOf("coop at 16,-48") + 1);
 
     expect(tiles).toEqual(Array.from({ length: 6 * 3 }, () => "red tile"));
+  });
+});
+
+function installed(
+  equipmentId: string,
+  skin: string,
+  x: number,
+  y: number,
+): IInstalledEquipment {
+  return { dateInstalled: 0, equipmentId, skin, type: "equipment", x, y };
+}
+
+// A highlight has only its place, and the red copy of the items atlas is
+// the item that goes.
+function drawErase(
+  buildings: IPlannedBuilding[],
+  equipment: IFarmEquipment,
+  highlightedRegion: { x1: number; x2: number; y1: number; y2: number },
+) {
+  const canvas = document.createElement("canvas");
+  const redItems = getRedTint(findAtlas(mockImages, "items"));
+  const draws: string[] = [];
+
+  contextOf(canvas).drawImage.mockImplementation((image, ...args) => {
+    const [sx, sy, , height, dx, dy] = args;
+
+    if (image === redItems) {
+      draws.push(`red item ${dx / 16},${(dy + height) / 16 - 1}`);
+    }
+
+    if (!(image instanceof HTMLImageElement)) {
+      return;
+    }
+
+    const highlight = /highlight-(\w+)\.png/u.exec(image.src)?.[1];
+
+    if (highlight !== undefined) {
+      draws.push(`${highlight} ${sx / 16},${sy / 16}`);
+    }
+
+    if (image.src.includes(atlasUrls.items)) {
+      draws.push("item");
+    }
+
+    if (image.src.includes(atlasUrls.buildings)) {
+      draws.push("building");
+    }
+  });
+
+  drawPlan(canvas, {
+    buildings,
+    crops: {},
+    date: 5,
+    equipment,
+    highlightedRegion,
+    images: mockImages,
+    pickFloorVariant: () => 0,
+    scene: makeScene(),
+    selectedItem: { id: "pick-axe", type: "tool" },
+  });
+
+  return draws;
+}
+
+const woodFloorOn = (x: number, y: number) =>
+  installed("flooring", "wood_floor", x, y);
+
+describe("drawPlan with an erase", () => {
+  const atlases = (["crops", "fences", "items", "trees"] as const).map(
+    (atlas) => findAtlas(mockImages, atlas),
+  );
+
+  beforeEach(() => {
+    atlases.forEach((image) => {
+      Object.defineProperty(image, "naturalHeight", {
+        configurable: true,
+        value: 16,
+      });
+      Object.defineProperty(image, "naturalWidth", {
+        configurable: true,
+        value: 16,
+      });
+    });
+  });
+
+  afterEach(() => {
+    atlases.forEach((image) => {
+      Reflect.deleteProperty(image, "naturalHeight");
+      Reflect.deleteProperty(image, "naturalWidth");
+    });
+  });
+
+  it("draws the item that goes on a floor red over all the sprites, and only a red tile where the floor goes", () => {
+    const draws = drawErase(
+      [],
+      {
+        3: { 3: [woodFloorOn(3, 3), scarecrow(3, 3)], 5: [woodFloorOn(5, 3)] },
+      },
+      { x1: 3, x2: 5, y1: 3, y2: 3 },
+    );
+
+    expect(draws.filter((draw) => /^(red|grey) /u.test(draw))).toEqual([
+      "red 3,3",
+      "red 5,3",
+      "grey 4,3",
+      "red item 3,3",
+    ]);
+    expect(draws.indexOf("red item 3,3")).toBeGreaterThan(
+      draws.lastIndexOf("item"),
+    );
+  });
+
+  it("draws the item that goes on the open corner of a Cabin red over the Cabin, and not the Cabin tiles", () => {
+    // The Cabin at 2, 2 takes items on its corner at 2, 4.
+    const cabin: IPlannedBuilding = {
+      buildingId: "cabin",
+      datePlaced: 0,
+      x: 2,
+      y: 2,
+    };
+    const draws = drawErase(
+      [cabin],
+      { 4: { 2: [installed("sprinkler", "sprinkler", 2, 4)] } },
+      { x1: 2, x2: 2, y1: 4, y2: 4 },
+    );
+
+    expect(draws.filter((draw) => /^(red|grey) /u.test(draw))).toEqual([
+      "red 2,4",
+      "red item 2,4",
+    ]);
+    expect(draws.indexOf("red item 2,4")).toBeGreaterThan(
+      draws.lastIndexOf("building"),
+    );
   });
 });
 

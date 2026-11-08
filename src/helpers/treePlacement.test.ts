@@ -1,5 +1,6 @@
 import { makeTestFarmMapFile, testFarmMap } from "../__mocks__/testFarmMap";
 import { decodeFarmMap } from "./farmMap";
+import { getShownDays } from "./shownDays";
 import {
   checkTreesToPlant,
   previewTreesToPlant,
@@ -61,6 +62,22 @@ function canPlantTree(
   );
 
   return plantableTrees.length === 1;
+}
+
+// The last day that the tree shows once it is in the plan with the things on
+// its tile.
+function lastDayWith(
+  plantedTree: IPlantedTree,
+  plantedItems: TPlantedItem[] = [],
+  equipment: IInstalledEquipment[] = [],
+) {
+  return getShownDays(
+    {
+      currentCrops: { 0: { 0: [plantedTree, ...plantedItems] } },
+      currentEquipment: { 0: { 0: equipment } },
+    },
+    plantedTree,
+  ).lastDay;
 }
 
 describe("treesForRegion", () => {
@@ -210,10 +227,21 @@ describe("the fruit tree spacing", () => {
     expect(canPlantNear(tree(0, center), tree(0, { x, y }))).toBe(true);
   });
 
-  it("does not plant a fruit tree near a fruit tree that is planted later", () => {
+  it("plants a fruit tree near a fruit tree that is planted later, which ends it on its planting day, and not the later tree near the earlier one (U6)", () => {
+    const earlierTree = tree(0, center);
     const laterTree = tree(50, { x: 11, y: 11 });
 
-    expect(canPlantNear(tree(0, center), laterTree)).toBe(false);
+    expect(canPlantNear(earlierTree, laterTree)).toBe(true);
+    expect(canPlantNear(laterTree, earlierTree)).toBe(false);
+    expect(
+      getShownDays(
+        {
+          currentCrops: { 10: { 10: [earlierTree] }, 11: { 11: [laterTree] } },
+          currentEquipment: {},
+        },
+        earlierTree,
+      ),
+    ).toEqual({ firstDay: 0, lastDay: 49 });
   });
 
   it("plants a fruit tree near a fruit tree from the day that tree is destroyed", () => {
@@ -401,17 +429,25 @@ describe("checkTreesToPlant", () => {
     expect(canPlantTree(tree(4), [parsnip(0)])).toBe(true);
   });
 
-  it("does not plant where a crop is planted on a later day, because a tree stays", () => {
-    expect(canPlantTree(tree(0), [parsnip(112)])).toBe(false);
+  it("plants where a crop is planted on a later day, which ends the tree on that day (U1)", () => {
+    const sapling = tree(0);
+    const laterCrop = parsnip(112);
+
+    expect(canPlantTree(sapling, [laterCrop])).toBe(true);
+    expect(lastDayWith(sapling, [laterCrop])).toBe(111);
   });
 
   it("plants where a crop was destroyed on the day it was planted", () => {
     expect(canPlantTree(tree(0), [parsnip(5, 5)])).toBe(true);
   });
 
-  it("does not plant where another tree grows, or will grow", () => {
+  it("does not plant where another tree grows, and plants before a later tree, which ends it (U1)", () => {
+    const sapling = tree(0);
+    const laterTree = tree(30);
+
     expect(canPlantTree(tree(30), [tree(0)])).toBe(false);
-    expect(canPlantTree(tree(0), [tree(30)])).toBe(false);
+    expect(canPlantTree(sapling, [laterTree])).toBe(true);
+    expect(lastDayWith(sapling, [laterTree])).toBe(29);
   });
 
   it("plants from the day another tree is destroyed", () => {
@@ -421,10 +457,14 @@ describe("checkTreesToPlant", () => {
     expect(canPlantTree(tree(30), [destroyedTree])).toBe(true);
   });
 
-  it("does not plant where equipment is on the tile on the planting day or later", () => {
+  it("does not plant where equipment is on the tile on the planting day, and plants before later equipment, which ends the tree (U1)", () => {
+    const sapling = tree(5);
+    const laterScarecrow = scarecrow(40);
+
     expect(canPlantTree(tree(5), [], [scarecrow(0)])).toBe(false);
     expect(canPlantTree(tree(5), [], [scarecrow(0, 6)])).toBe(false);
-    expect(canPlantTree(tree(5), [], [scarecrow(40)])).toBe(false);
+    expect(canPlantTree(sapling, [], [laterScarecrow])).toBe(true);
+    expect(lastDayWith(sapling, [], [laterScarecrow])).toBe(39);
   });
 
   it("plants from the day the equipment is removed", () => {
@@ -464,9 +504,21 @@ describe("trees on a planned building tile", () => {
     y: 0,
   };
 
-  it("does not plant a tree on the footprint before or while the building is there", () => {
-    expect(canPlantWith(tree(0), [barn])).toBe(false);
+  it("plants a tree on the footprint before the building, which ends it on the order day (U6), and not while the building is there", () => {
+    const sapling = tree(0);
+
+    expect(canPlantWith(sapling, [barn])).toBe(true);
     expect(canPlantWith(tree(12), [barn])).toBe(false);
+    expect(
+      getShownDays(
+        {
+          currentBuildings: [barn],
+          currentCrops: { 0: { 0: [sapling] } },
+          currentEquipment: {},
+        },
+        sapling,
+      ),
+    ).toEqual({ firstDay: 0, lastDay: 9 });
   });
 
   it("plants a tree on the footprint after the building is demolished", () => {
@@ -483,5 +535,48 @@ describe("trees on a planned building tile", () => {
 
     expect(canPlantWith(tree(20, { x: 10, y: 10 }), [stable])).toBe(false);
     expect(canPlantWith(tree(20, { x: 13, y: 10 }), [stable])).toBe(true);
+  });
+});
+
+// The barn at 10, 30 has the tile below its door at 11, 34.
+const belowDoor = (datePlanted: number, treeId: string) =>
+  tree(datePlanted, { treeId, x: 11, y: 34 });
+
+describe("trees below the door of a planned building", () => {
+  const barn: IPlannedBuilding = {
+    buildingId: "barn",
+    datePlaced: 10,
+    x: 10,
+    y: 30,
+  };
+
+  it.each(["apple", "tea_bush"])(
+    "plants a %s there before the order day, and the building ends it on that day, because the player cannot walk through it (L1)",
+    (treeId) => {
+      const sapling = belowDoor(5, treeId);
+
+      expect(canPlantWith(sapling, [barn])).toBe(true);
+      expect(
+        getShownDays(
+          {
+            currentBuildings: [barn],
+            currentCrops: { 34: { 11: [sapling] } },
+            currentEquipment: {},
+          },
+          sapling,
+        ),
+      ).toEqual({ firstDay: 5, lastDay: 9 });
+    },
+  );
+
+  it.each(["apple", "tea_bush"])(
+    "does not plant a %s there on the order day",
+    (treeId) => {
+      expect(canPlantWith(belowDoor(10, treeId), [barn])).toBe(false);
+    },
+  );
+
+  it("plants a tea bush there after the order day, because the game checks the tile only on that day (U5)", () => {
+    expect(canPlantWith(belowDoor(12, "tea_bush"), [barn])).toBe(true);
   });
 });

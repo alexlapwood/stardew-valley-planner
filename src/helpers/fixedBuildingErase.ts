@@ -1,5 +1,3 @@
-import { findBuildingsToErase, touchesRegion } from "./buildingErase";
-import type { IDragRegion } from "./dragPlacement";
 import { eraseRepairOn } from "./greenhouseRepair";
 import {
   eraseHouseUpgradeOn,
@@ -9,6 +7,8 @@ import {
 import type { ICurrentItems } from "./itemPlacement";
 import { getFootprintTiles } from "./plannedBuildings";
 
+export type TFixedSpot = "farmhouse" | "greenhouse";
+
 // tiles are the footprints of the fixed buildings that the erase changes.
 export interface IFixedErase {
   greenhouseRepair?: IPlannedRepair;
@@ -17,19 +17,29 @@ export interface IFixedErase {
   tiles: IFarmTile[];
 }
 
-// buildings are the planned buildings that the erase changes.
-export interface IFarmErase {
-  buildings: IPlannedBuilding[];
-  fixed: IFixedErase;
-}
-
 function getSpotTiles(buildingId: string, { x, y }: IFarmSpot) {
   return getFootprintTiles({ buildingId, x, y });
 }
 
 // The game cannot demolish the farmhouse or the greenhouse, so an erase only
-// takes back a house upgrade on its date, with the paint that only the levels
-// that it takes back could show, or the greenhouse repair.
+// takes back a house upgrade on its date, or the greenhouse repair from its
+// date.
+export function getErasableSpots(
+  { currentGreenhouseRepair, currentHouseUpgrades = [] }: ICurrentItems,
+  date: number,
+): TFixedSpot[] {
+  return [
+    ...(eraseHouseUpgradeOn(currentHouseUpgrades, date) === currentHouseUpgrades
+      ? []
+      : ["farmhouse" as const]),
+    ...(eraseRepairOn(currentGreenhouseRepair, date) === currentGreenhouseRepair
+      ? []
+      : ["greenhouse" as const]),
+  ];
+}
+
+// The erase of a house upgrade takes out the paint that only the levels that
+// it takes back could show.
 export function planFixedErase(
   {
     currentGreenhouseRepair,
@@ -37,13 +47,13 @@ export function planFixedErase(
     currentHouseUpgrades = [],
   }: ICurrentItems,
   { spots }: IFarmMap,
-  region: IDragRegion,
+  erasedSpots: ReadonlySet<TFixedSpot>,
   date: number,
 ): IFixedErase {
-  const houseUpgrades = touchesRegion(spots.farmhouse, region)
+  const houseUpgrades = erasedSpots.has("farmhouse")
     ? eraseHouseUpgradeOn(currentHouseUpgrades, date)
     : currentHouseUpgrades;
-  const greenhouseRepair = touchesRegion(spots.greenhouse, region)
+  const greenhouseRepair = erasedSpots.has("greenhouse")
     ? eraseRepairOn(currentGreenhouseRepair, date)
     : currentGreenhouseRepair;
 
@@ -66,21 +76,5 @@ export function planFixedErase(
         ? []
         : getSpotTiles("greenhouse", spots.greenhouse)),
     ],
-  };
-}
-
-export function planFarmErase(
-  currentItems: ICurrentItems,
-  farmMap: IFarmMap,
-  region: IDragRegion,
-  date: number,
-): IFarmErase {
-  return {
-    buildings: findBuildingsToErase(
-      currentItems.currentBuildings ?? [],
-      region,
-      date,
-    ),
-    fixed: planFixedErase(currentItems, farmMap, region, date),
   };
 }

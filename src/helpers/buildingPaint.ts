@@ -7,6 +7,7 @@ import { buildingIdBySpot, isInSpot } from "./defaultBuildings";
 import type { IDragRegion } from "./dragPlacement";
 import type { ICurrentItems } from "./itemPlacement";
 import { findBuildingAt, replaceBuilding } from "./plannedBuildings";
+import { getShownDays } from "./shownDays";
 
 // No skin: the look with no skin.
 export interface IPaintRequest {
@@ -53,6 +54,7 @@ function findPaintTarget({
     currentItems.currentBuildings ?? [],
     tile,
     date,
+    (building) => getShownDays(currentItems, building),
   );
 
   if (plannedBuilding?.buildingId === buildingId) {

@@ -1,31 +1,36 @@
 import { checkColorPaint } from "../../helpers/buildingColorPaint";
 import {
   checkBuildingOrder,
-  findNextOrderDate,
   type IOrderRequest,
 } from "../../helpers/buildingOrders";
 import { checkPaint, type IPaintRequest } from "../../helpers/buildingPaint";
 import type { IBuildingCheck } from "../../helpers/buildingPlacement";
-import {
-  describeNextGoodDate,
-  describeRefusal,
-  type IReasonLine,
-} from "../../helpers/buildingReasons";
+import { describeRefusal } from "../../helpers/buildingReasons";
 import type { TBuildingRefusal } from "../../helpers/buildingRules";
+import { describeEarlyEnds } from "../../helpers/earlyEndReasons";
 import {
   checkFixedOrder,
   type IFixedUpgradeItem,
   isFixedUpgradeItem,
 } from "../../helpers/fixedBuildingOrders";
 import type { ICurrentItems } from "../../helpers/itemPlacement";
+import { previewItems } from "../../helpers/itemPreview";
+import {
+  findEarlyEnd,
+  getShownPlanBuildings,
+  type IEarlyEnd,
+} from "../../helpers/shownDays";
+import type { ITooltipLine } from "../../helpers/tooltip";
 import type { IRegion } from "./Farm.region";
 
 // buildings, houseColorPaints and petBowlPaints are the plan as the click
 // would leave it, so an upgrade preview shows the new tier, and a paint
-// preview shows the new look or colours.
+// preview shows the new look or colours. earlyEnd is the end of the new
+// building when a later thing ends it (⏳).
 export interface IBuildingPreview {
   buildings: readonly IPlannedBuilding[];
   check: IBuildingCheck;
+  earlyEnd?: IEarlyEnd;
   houseColorPaints?: readonly IPlannedColorPaint[];
   newBuilding?: IPlannedBuilding;
   petBowlPaints?: readonly IPlannedPaint[];
@@ -34,7 +39,7 @@ export interface IBuildingPreview {
 
 // tile is the tile under the cursor.
 export interface IPlanNotice {
-  lines: IReasonLine[];
+  lines: ITooltipLine[];
   tile: IFarmTile;
 }
 
@@ -121,10 +126,7 @@ function getFixedPreview(
       };
 }
 
-// The sprite and the tiles of the preview share 1 check, because the check
-// reads the tiles on each day from the date, which is too slow to do 2 times
-// in each frame.
-export function getBuildingPreview(
+function findBuildingPreview(
   state: IPreviewState,
 ): IBuildingPreview | undefined {
   const { highlightedRegion, selectedItem } = state;
@@ -151,56 +153,87 @@ export function getBuildingPreview(
   const order = checkBuildingOrder(request);
   const isAllowed = order.refusal === undefined;
   const { click } = order;
+  const newBuilding =
+    isAllowed && click.type === "new" ? click.plannedBuilding : undefined;
 
   return {
     buildings:
       isAllowed && click.type === "upgrade" ? order.after : order.before,
     check: order.check,
-    newBuilding:
-      isAllowed && click.type === "new" ? click.plannedBuilding : undefined,
+    earlyEnd:
+      newBuilding === undefined
+        ? undefined
+        : findEarlyEnd(state.currentItems, newBuilding),
+    newBuilding,
     refusal: order.refusal,
   };
 }
 
-// Only a new building can fit on a later day, so only it gets a next good
-// day, and a building that has the picked look already changes only with a
-// paint.
-function findNextDate(
+// The sprite and the tiles of the preview share 1 check, because the check
+// reads the tiles on each day from the date, which is too slow to do 2 times
+// in each frame. The buildings of the preview are drawn, so they are the
+// buildings as they show.
+export function getBuildingPreview(
+  state: IPreviewState,
+): IBuildingPreview | undefined {
+  const preview = findBuildingPreview(state);
+
+  return preview === undefined
+    ? undefined
+    : {
+        ...preview,
+        buildings: getShownPlanBuildings(state.currentItems, preview.buildings),
+      };
+}
+
+function describeRefusalOf(refusal: TBuildingRefusal): ITooltipLine[] {
+  const line = describeRefusal(refusal);
+
+  return line === undefined ? [] : [line];
+}
+
+function describeEarlyEndsOf(
   state: IPreviewState,
   region: IRegion,
-): number | undefined {
-  const { selectedItem } = state;
+  preview: IBuildingPreview | undefined,
+): ITooltipLine[] {
+  const { currentItems, date, farmMap, selectedItem } = state;
 
-  if (selectedItem?.type !== "building") {
-    return undefined;
+  if (preview?.newBuilding !== undefined) {
+    return preview.earlyEnd === undefined
+      ? []
+      : describeEarlyEnds([preview.newBuilding], [preview.earlyEnd], date);
   }
 
-  const request = toOrderRequest(state, selectedItem, region);
+  const items =
+    selectedItem === undefined
+      ? undefined
+      : previewItems({ currentItems, date, farmMap, region, selectedItem });
 
-  return checkPaint(request) === undefined
-    ? findNextOrderDate(request)
-    : undefined;
+  return items === undefined
+    ? []
+    : describeEarlyEnds(items.placed, items.earlyEnds, date);
 }
 
 // preview is the building preview of the same state, when the caller has it.
+// A refused click puts nothing down, so only its reason shows.
 export function getPlanNotice(
   state: IPreviewState,
   preview = getBuildingPreview(state),
 ): IPlanNotice | undefined {
-  const { date, highlightedRegion } = state;
+  const { highlightedRegion } = state;
   const refusal = preview?.refusal;
 
-  if (highlightedRegion === undefined || refusal === undefined) {
+  if (highlightedRegion === undefined) {
     return undefined;
   }
 
-  const nextDate = findNextDate(state, highlightedRegion);
+  const lines =
+    refusal === undefined
+      ? describeEarlyEndsOf(state, highlightedRegion, preview)
+      : describeRefusalOf(refusal);
 
-  return {
-    lines: [
-      describeRefusal(refusal, date),
-      ...(nextDate === undefined ? [] : [describeNextGoodDate(nextDate, date)]),
-    ],
-    tile: { x: highlightedRegion.x1, y: highlightedRegion.y1 },
-  };
+  return lines.length === 0
+    ? undefined
+    : { lines, tile: { x: highlightedRegion.x1, y: highlightedRegion.y1 } };
 }

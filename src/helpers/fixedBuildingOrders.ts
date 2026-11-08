@@ -82,7 +82,6 @@ function spotCheck(
     blockedTiles: fits ? [] : tiles,
     fits,
     freeTiles: fits ? tiles : [],
-    removedFloors: [],
   };
 }
 

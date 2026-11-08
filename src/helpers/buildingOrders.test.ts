@@ -1,9 +1,6 @@
 import { testFarmMap } from "../__mocks__/testFarmMap";
-import {
-  checkBuildingOrder,
-  findNextOrderDate,
-  type IOrderRequest,
-} from "./buildingOrders";
+import { checkBuildingOrder, type IOrderRequest } from "./buildingOrders";
+import { getShownDays } from "./shownDays";
 
 const spring = 0;
 const summer = 28;
@@ -146,7 +143,7 @@ describe("the reasons", () => {
     });
 
     expect(order.refusal).toEqual({
-      blocker: { date: spring + 1, thing: "item", type: "thing" },
+      blocker: { type: "thing" },
       type: "tile",
     });
     expect(order.check.blockedTiles).toEqual([{ x: 41, y: 31 }]);
@@ -194,20 +191,23 @@ const floor = (x: number, y: number, dateDestroyed?: number) =>
   });
 
 describe("a Well on floors", () => {
-  it("keeps the floors that it takes off, with the end day that each had", () => {
-    const order = check("well", spring + 2, {
-      equipment: [floor(41, 31, spring + 20), floor(42, 32)],
-    });
-    const well = building("well", spring + 2, 40, {
-      endedFloors: [
-        { dateDestroyed: spring + 20, dateInstalled: 0, x: 41, y: 31 },
-        { dateInstalled: 0, x: 42, y: 32 },
-      ],
-    });
+  it("goes down on the floors with nothing more in the plan, because the floors end at its order day", () => {
+    const floors = [floor(41, 31, spring + 20), floor(42, 32)];
+    const wellRequest = request("well", spring + 2, { equipment: floors });
+    const order = checkBuildingOrder(wellRequest);
+    const well = building("well", spring + 2, 40);
+    const after = {
+      ...wellRequest.currentItems,
+      currentBuildings: order.after,
+    };
 
     expect(order.refusal).toBeUndefined();
-    expect(order.after).toEqual([well]);
+    expect(order.after).toStrictEqual([well]);
     expect(order.click).toEqual({ plannedBuilding: well, type: "new" });
+    expect(floors.map((each) => getShownDays(after, each).lastDay)).toEqual([
+      spring + 1,
+      spring + 1,
+    ]);
   });
 
   it("keeps no floors for a floor that is gone on the order day", () => {
@@ -215,51 +215,6 @@ describe("a Well on floors", () => {
       check("well", spring + 2, { equipment: [floor(41, 31, spring + 2)] })
         .after,
     ).toStrictEqual([building("well", spring + 2, 40)]);
-  });
-});
-
-describe("findNextOrderDate", () => {
-  it("finds the day after a thing on the tiles is gone", () => {
-    expect(
-      findNextOrderDate(
-        request("coop", spring + 2, {
-          equipment: [scarecrow(41, 31, { dateDestroyed: spring + 8 })],
-        }),
-      ),
-    ).toBe(spring + 8);
-  });
-
-  it("finds no day while a thing stays on the tiles", () => {
-    expect(
-      findNextOrderDate(
-        request("coop", spring + 2, { equipment: [scarecrow(41, 31)] }),
-      ),
-    ).toBeUndefined();
-  });
-
-  it("finds the day that a cabin is demolished for an 8th cabin, and no day while 7 stay", () => {
-    const [demolished, ...others] = cabins(7);
-
-    expect(
-      findNextOrderDate(
-        request("cabin", spring + 2, {
-          buildings: [{ ...demolished, dateDestroyed: spring + 10 }, ...others],
-        }),
-      ),
-    ).toBe(spring + 10);
-    expect(
-      findNextOrderDate(request("cabin", spring + 2, { buildings: cabins(7) })),
-    ).toBeUndefined();
-  });
-
-  it("finds no day for an upgrade, because the tiers only go up", () => {
-    const coop = building("coop", spring, 40, {
-      upgrades: [{ buildingId: "big_coop", datePlaced: spring }],
-    });
-
-    expect(
-      findNextOrderDate(request("big_coop", spring + 3, { buildings: [coop] })),
-    ).toBeUndefined();
   });
 });
 

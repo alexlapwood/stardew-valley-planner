@@ -1,8 +1,13 @@
 import { keepShownColorPaints } from "./buildingColors";
 import { keepPaintsBefore } from "./buildingSkins";
 import { withUpgrades } from "./buildingTiers";
+import { isOnDay } from "./daySpan";
 import type { IDragRegion } from "./dragPlacement";
-import { getFootprint, isBuildingHereToday } from "./plannedBuildings";
+import {
+  getBuildingDays,
+  getFootprint,
+  type TBuildingDays,
+} from "./plannedBuildings";
 
 // An erase on the date of the building takes it out of the plan, and an erase
 // on the date of an upgrade takes back that upgrade and the later ones, with
@@ -46,14 +51,16 @@ export function touchesRegion(
   );
 }
 
+// daysOf gives the days that each building shows.
 export function findBuildingsToErase(
   plannedBuildings: readonly IPlannedBuilding[],
   region: IDragRegion,
   date: number,
+  daysOf: TBuildingDays = getBuildingDays,
 ) {
   return plannedBuildings.filter(
     (plannedBuilding) =>
-      isBuildingHereToday(plannedBuilding, date) &&
+      isOnDay(daysOf(plannedBuilding), date) &&
       touchesRegion(getFootprint(plannedBuilding), region),
   );
 }
@@ -74,15 +81,4 @@ export function eraseEachBuilding(
 
     return kept === undefined ? [] : [kept];
   });
-}
-
-// The buildings that the erase takes out of the plan, because it is on the
-// date that they go down.
-export function getRemovedBuildings(
-  toErase: readonly IPlannedBuilding[],
-  date: number,
-) {
-  return toErase.filter(
-    (plannedBuilding) => eraseBuildingOn(plannedBuilding, date) === undefined,
-  );
 }

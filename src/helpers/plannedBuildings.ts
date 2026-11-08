@@ -89,6 +89,8 @@ export function getBuildingDays({
   };
 }
 
+export type TBuildingDays = (plannedBuilding: IPlannedBuilding) => IDaySpan;
+
 export function isBuildingHereToday(
   plannedBuilding: IPlannedBuilding,
   date: number,
@@ -223,13 +225,17 @@ export function buildingForRegion(
   return { ...orderChain(buildingId, date), x: region.x1, y: region.y1 };
 }
 
+// daysOf gives the days that each building shows.
 export function findBuildingAt(
   plannedBuildings: readonly IPlannedBuilding[],
   { x, y }: IFarmTile,
   date: number,
+  daysOf: TBuildingDays = getBuildingDays,
 ) {
-  return getBuildingsOn(plannedBuildings, date).find((plannedBuilding) =>
-    isInSpot(getFootprint(plannedBuilding), x, y),
+  return plannedBuildings.find(
+    (plannedBuilding) =>
+      isOnDay(daysOf(plannedBuilding), date) &&
+      isInSpot(getFootprint(plannedBuilding), x, y),
   );
 }
 
@@ -245,9 +251,15 @@ export function getUpgradeTarget(
   buildingId: string,
   region: IDragRegion,
   date: number,
+  daysOf: TBuildingDays = getBuildingDays,
 ) {
   return isUpgradeTier(buildingId)
-    ? findBuildingAt(plannedBuildings, { x: region.x1, y: region.y1 }, date)
+    ? findBuildingAt(
+        plannedBuildings,
+        { x: region.x1, y: region.y1 },
+        date,
+        daysOf,
+      )
     : undefined;
 }
 
@@ -256,8 +268,15 @@ export function getBuildingClick(
   buildingId: string,
   region: IDragRegion,
   date: number,
+  daysOf: TBuildingDays = getBuildingDays,
 ): TBuildingClick {
-  const target = getUpgradeTarget(plannedBuildings, buildingId, region, date);
+  const target = getUpgradeTarget(
+    plannedBuildings,
+    buildingId,
+    region,
+    date,
+    daysOf,
+  );
 
   if (target === undefined) {
     return {

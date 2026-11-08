@@ -1,9 +1,15 @@
 import type { IDaySpan } from "./daySpan";
-import { getDefaultBuildings, type IPlacedBuilding } from "./defaultBuildings";
+import {
+  getDefaultBuildings,
+  type IPlacedBuilding,
+  isSolidBuildingTile,
+} from "./defaultBuildings";
 import { isOnMap } from "./farmMap";
 import {
   getBuildingChangeDays,
+  getBuildingData,
   getBuildingsOn,
+  toPlacedBuilding,
   toPlacedBuildingOn,
 } from "./plannedBuildings";
 
@@ -15,6 +21,34 @@ interface IFlagChange {
 }
 
 const unchangedTile = ".";
+
+type TBuildingAt = Pick<IPlannedBuilding, "buildingId" | "x" | "y">;
+
+// Undefined: the building does not change the flags of the tile.
+function getTileChange(plannedBuilding: TBuildingAt, { x, y }: IFarmTile) {
+  const { changes, radius, rows } = getBuildingData(plannedBuilding).tileRules;
+  const dx = x - plannedBuilding.x;
+  const dy = y - plannedBuilding.y;
+  const key = rows[dy + radius]?.[dx + radius] ?? unchangedTile;
+
+  return key === unchangedTile ? undefined : changes[key];
+}
+
+// A floor stays under a building, unless the tile rules of the building take
+// the floorable flag away from that tile, as under the Well.
+export function keepsFloorAt(plannedBuilding: TBuildingAt, tile: IFarmTile) {
+  return getTileChange(plannedBuilding, tile)?.floorable !== false;
+}
+
+// An item can go on a tile of a building that the player walks over and that
+// the tile rules do not block, such as the open corner of the Cabin
+// (GameLocation.CanItemBePlacedHere, Building.isTilePassable).
+export function takesItemsAt(plannedBuilding: TBuildingAt, tile: IFarmTile) {
+  return (
+    !isSolidBuildingTile(toPlacedBuilding(plannedBuilding), tile.x, tile.y) &&
+    getTileChange(plannedBuilding, tile)?.blocked !== true
+  );
+}
 
 function getChangeableBits(ruleFlags: IFarmRuleFlags) {
   const bits = new Map<string, number>(Object.entries(ruleFlags));

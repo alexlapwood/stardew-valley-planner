@@ -1,14 +1,10 @@
-import { describeNextGoodDate, describeRefusal } from "./buildingReasons";
+import { describeRefusal } from "./buildingReasons";
 import type { TBuildingRefusal } from "./buildingRules";
 
-const spring = 0;
-const summer = 28;
-const nextYear = 112;
+const lineOf = (refusal: TBuildingRefusal) => {
+  const line = describeRefusal(refusal);
 
-const lineOf = (refusal: TBuildingRefusal, viewDate = spring + 2) => {
-  const { icon, text } = describeRefusal(refusal, viewDate);
-
-  return `${icon} ${text}`;
+  return line === undefined ? undefined : `${line.icon} ${line.text}`;
 };
 
 describe("describeRefusal", () => {
@@ -80,97 +76,17 @@ describe("describeRefusal", () => {
     ).toBe("🐴 Each Stable after the first needs a cabin");
   });
 
-  it.each<[TBuildingRefusal, string]>([
-    [
-      {
-        blocker: { date: spring + 2, thing: "crop", type: "thing" },
-        type: "tile",
-      },
-      "🌱 A crop is here",
-    ],
-    [
-      {
-        blocker: { date: summer + 2, thing: "crop", type: "thing" },
-        type: "tile",
-      },
-      "🌱 A crop is here on Su 3",
-    ],
-    [
-      {
-        blocker: { date: spring + 9, thing: "tree", type: "thing" },
-        type: "tile",
-      },
-      "🌳 A tree is here on Sp 10",
-    ],
-    [
-      {
-        blocker: { date: spring + 2, thing: "bush", type: "thing" },
-        type: "tile",
-      },
-      "🌿 A bush is here",
-    ],
-    [
-      {
-        blocker: { date: spring + 2, thing: "floor", type: "thing" },
-        type: "tile",
-      },
-      "🧱 A floor is here",
-    ],
-    [
-      {
-        blocker: { date: spring + 2, thing: "item", type: "thing" },
-        type: "tile",
-      },
-      "📦 An item is here",
-    ],
-    [
-      {
-        blocker: {
-          buildingId: "barn",
-          date: spring + 2,
-          isFixed: false,
-          type: "building",
-        },
-        type: "tile",
-      },
-      "🏡 A Barn is here",
-    ],
-    [
-      {
-        blocker: {
-          buildingId: "earth_obelisk",
-          date: spring + 20,
-          isFixed: false,
-          type: "building",
-        },
-        type: "tile",
-      },
-      "🏡 An Earth Obelisk is here on Sp 21",
-    ],
-    [
-      {
-        blocker: {
-          buildingId: "farmhouse",
-          date: spring + 2,
-          isFixed: true,
-          type: "building",
-        },
-        type: "tile",
-      },
-      "🏡 The Farmhouse is here",
-    ],
-    [
-      { blocker: { type: "door" }, type: "tile" },
-      "🚪 Keep the tile below the door clear",
-    ],
-    [{ blocker: { type: "ground" }, type: "tile" }, "🚫 You cannot build here"],
-    [
-      { blocker: { type: "water" }, type: "tile" },
-      "🌊 You cannot build on water",
-    ],
-  ])("gives the tile reason %#", (refusal, line) => {
-    expect(lineOf(refusal)).toBe(line);
-  });
+  it.each<TBuildingRefusal>([
+    { blocker: { type: "thing" }, type: "tile" },
+    { blocker: { type: "building" }, type: "tile" },
+    { blocker: { type: "door" }, type: "tile" },
+    { blocker: { type: "water" }, type: "tile" },
+  ])(
+    "gives no line for the tile refusal %#, because its red tiles show it",
+    (refusal) => {
+      expect(lineOf(refusal)).toBeUndefined();
+    },
+  );
 
   it.each<[TBuildingRefusal, string]>([
     [
@@ -183,20 +99,5 @@ describe("describeRefusal", () => {
     ],
   ])("gives the upgrade refusal %#", (refusal, line) => {
     expect(lineOf(refusal)).toBe(line);
-  });
-});
-
-describe("describeNextGoodDate", () => {
-  it("gives the next good day", () => {
-    expect(describeNextGoodDate(spring + 5, spring + 1)).toEqual({
-      icon: "📅",
-      text: "Next good day: Sp 6",
-    });
-  });
-
-  it("gives the year of a date in another year", () => {
-    expect(describeNextGoodDate(nextYear + 5, spring + 1).text).toBe(
-      "Next good day: Sp 6, Y2",
-    );
   });
 });

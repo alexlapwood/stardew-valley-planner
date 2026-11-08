@@ -220,7 +220,9 @@ export default function Farm(props: IProps) {
       : getPlanNextChange(map, {
           buildingPreview: buildingPreview(),
           buildings: buildings(),
+          crops: crops(),
           date: props.date,
+          equipment: equipment(),
           greenhouseRepair: greenhouseRepair(),
           houseColorPaints: houseColorPaints(),
           houseUpgrades: houseUpgrades(),

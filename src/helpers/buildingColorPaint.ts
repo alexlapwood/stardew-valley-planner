@@ -23,6 +23,7 @@ import {
 import type { ICurrentItems } from "./itemPlacement";
 import { toPaintColors } from "./paintBrush";
 import { findBuildingAt, replaceBuilding } from "./plannedBuildings";
+import { getShownDays } from "./shownDays";
 
 // No colors: the paint has no colour in any region.
 export interface IColorPaintRequest {
@@ -110,6 +111,7 @@ function findColorTarget(
     currentItems.currentBuildings ?? [],
     tile,
     date,
+    (building) => getShownDays(currentItems, building),
   );
 
   if (plannedBuilding !== undefined) {

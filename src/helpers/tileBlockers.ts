@@ -1,29 +1,19 @@
-import { trees } from "../data/game/trees.json";
-import { getTierOn } from "./buildingTiers";
 import { findBushOver } from "./bushes";
 import { type IDaySpan, isOverlapping } from "./daySpan";
 import { getDefaultBuildings, isInSpot } from "./defaultBuildings";
 import { getFarmItemDays } from "./farm";
 import { flagsAt, isOnMap } from "./farmMap";
-import { isFloorItem } from "./items";
 import type { IPlacementDays } from "./placementRules";
-import { getBuildingsOver, getFootprint } from "./plannedBuildings";
+import { isOnPlannedBuilding } from "./plannedBuildings";
 
-export type TBlockingThing = "bush" | "crop" | "floor" | "item" | "tree";
-
-// date is the first day of the new building on which the blocker is there.
 export type TTileBlocker =
-  | { buildingId: string; date: number; isFixed: boolean; type: "building" }
-  | { date: number; thing: TBlockingThing; type: "thing" }
+  | { type: "building" }
   | { type: "door" }
   | { type: "ground" }
+  | { type: "thing" }
   | { type: "water" };
 
 export type TFarmItemTest = (farmItem: TFarmItem) => boolean;
-
-export function isFloor(farmItem: TFarmItem): farmItem is IInstalledEquipment {
-  return farmItem.type === "equipment" && isFloorItem(farmItem.equipmentId);
-}
 
 export function findInTheWayOn(
   farmItems: readonly TFarmItem[],
@@ -41,21 +31,6 @@ export function findInTheWayOn(
     .at(0);
 }
 
-function getBlockingThing(farmItem: TFarmItem): TBlockingThing {
-  if (farmItem.type === "crop") {
-    return "crop";
-  }
-
-  if (farmItem.type === "tree") {
-    return trees[farmItem.treeId].type === "teaBush" ? "bush" : "tree";
-  }
-
-  return isFloor(farmItem) ? "floor" : "item";
-}
-
-const laterDay = (firstDay: number, { firstDay: buildingDay }: IDaySpan) =>
-  Math.max(firstDay, buildingDay);
-
 // The tile does not take a building on some of its days.
 export function findGroundBlocker(
   farmMap: IFarmMap,
@@ -68,36 +43,11 @@ export function findGroundBlocker(
     return { type: "water" };
   }
 
-  const fixed = getDefaultBuildings(farmMap).find(({ spot }) =>
-    isInSpot(spot, x, y),
-  );
+  const isUnderBuilding =
+    getDefaultBuildings(farmMap).some(({ spot }) => isInSpot(spot, x, y)) ||
+    isOnPlannedBuilding(otherBuildings, x, y, buildingDays);
 
-  if (fixed !== undefined) {
-    return {
-      buildingId: fixed.buildingId,
-      date: buildingDays.firstDay,
-      isFixed: true,
-      type: "building",
-    };
-  }
-
-  const planned = getBuildingsOver(otherBuildings, buildingDays)
-    .filter((other) => isInSpot(getFootprint(other), x, y))
-    .toSorted((a, b) => a.datePlaced - b.datePlaced)
-    .at(0);
-
-  if (planned === undefined) {
-    return { type: "ground" };
-  }
-
-  const date = laterDay(planned.datePlaced, buildingDays);
-
-  return {
-    buildingId: getTierOn(planned, date).buildingId,
-    date,
-    isFixed: false,
-    type: "building",
-  };
+  return isUnderBuilding ? { type: "building" } : { type: "ground" };
 }
 
 // The game needs the bushes cut before it builds on their tiles
@@ -109,7 +59,7 @@ export function findBushBlocker(
 ): TTileBlocker | undefined {
   return findBushOver(farmMap, tile, days, days.cutBushes) === undefined
     ? undefined
-    : { date: days.firstDay, thing: "bush", type: "thing" };
+    : { type: "thing" };
 }
 
 export function findThingBlocker(
@@ -117,13 +67,7 @@ export function findThingBlocker(
   buildingDays: IDaySpan,
   isInTheWay: TFarmItemTest,
 ): TTileBlocker | undefined {
-  const farmItem = findInTheWayOn(farmItems, buildingDays, isInTheWay);
-
-  return farmItem === undefined
+  return findInTheWayOn(farmItems, buildingDays, isInTheWay) === undefined
     ? undefined
-    : {
-        date: laterDay(getFarmItemDays(farmItem).firstDay, buildingDays),
-        thing: getBlockingThing(farmItem),
-        type: "thing",
-      };
+    : { type: "thing" };
 }

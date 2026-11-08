@@ -1,0 +1,88 @@
+import { crops } from "../data/game/crops.json";
+import { isSolidBuildingTile } from "./defaultBuildings";
+import { getItemSkin, isFloorItem } from "./items";
+import {
+  getDoorTile,
+  getFootprintTiles,
+  toPlacedBuildingOn,
+} from "./plannedBuildings";
+
+export type TPlanThing = IPlannedBuilding | TFarmItem;
+
+export function isBuilding(thing: TPlanThing): thing is IPlannedBuilding {
+  return "buildingId" in thing;
+}
+
+export function isFloorThing(thing: TPlanThing) {
+  return (
+    !isBuilding(thing) &&
+    thing.type === "equipment" &&
+    isFloorItem(thing.equipmentId)
+  );
+}
+
+export function getStartDay(thing: TPlanThing) {
+  if (isBuilding(thing)) {
+    return thing.datePlaced;
+  }
+
+  return thing.type === "equipment" ? thing.dateInstalled : thing.datePlanted;
+}
+
+export function getThingTiles(thing: TPlanThing): IFarmTile[] {
+  return isBuilding(thing)
+    ? getFootprintTiles(thing)
+    : [{ x: thing.x, y: thing.y }];
+}
+
+// The player walks over crops, but not over a crop on a trellis
+// (HoeDirt.isPassable), a fruit tree or a tea bush (FruitTree, Bush). The
+// export marks the items that the player walks over, such as floors and
+// torches, and the player can open a gate (Fence.isPassable).
+export function letsPlayerPass(farmItem: TFarmItem) {
+  if (farmItem.type === "crop") {
+    return !crops[farmItem.cropId].trellis;
+  }
+
+  if (farmItem.type === "tree") {
+    return false;
+  }
+
+  const skin = getItemSkin(farmItem.equipmentId, farmItem.skin);
+
+  return skin?.passable === true || skin?.fence?.gate === true;
+}
+
+// The game checks the tile below the door only on the order day
+// (GameLocation.buildStructure: isBuildable with onlyNeedsToBePassable, or
+// isPath).
+export function blocksDoorOn(
+  thing: TPlanThing,
+  { x, y }: IFarmTile,
+  date: number,
+) {
+  return isBuilding(thing)
+    ? isSolidBuildingTile(toPlacedBuildingOn(thing, date), x, y)
+    : !letsPlayerPass(thing);
+}
+
+// A building that goes down on the start day of a new thing needs the tile
+// below its door on that day.
+export function findDoorBlockedBy(
+  plannedBuildings: readonly IPlannedBuilding[],
+  thing: TPlanThing,
+  tile: IFarmTile,
+) {
+  const date = getStartDay(thing);
+
+  return plannedBuildings.find((plannedBuilding) => {
+    const doorTile = getDoorTile(plannedBuilding);
+
+    return (
+      plannedBuilding.datePlaced === date &&
+      doorTile?.x === tile.x &&
+      doorTile.y === tile.y &&
+      blocksDoorOn(thing, tile, date)
+    );
+  });
+}

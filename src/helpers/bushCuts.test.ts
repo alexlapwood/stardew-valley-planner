@@ -2,6 +2,7 @@ import { makeTestFarmMapFile } from "../__mocks__/testFarmMap";
 import { planBushErase } from "./bushCuts";
 import { decodeFarmMap } from "./farmMap";
 import type { ICurrentItems } from "./itemPlacement";
+import { getShownPlan } from "./shownDays";
 
 // The medium bush covers 20, 40 and 21, 40, and the large bush 30, 40 to
 // 32, 40.
@@ -89,7 +90,7 @@ describe("planBushErase", () => {
     });
   });
 
-  it("gives a bush back only until the next thing on its tiles starts", () => {
+  it("gives a bush back with no cut, and the next thing on its tiles ends it", () => {
     const parsnip: IPlantedCrop = {
       cropId: "parsnip",
       datePlanted: 15,
@@ -100,10 +101,35 @@ describe("planBushErase", () => {
     const plan = planWith([cutOf(medium, 10)], {
       currentCrops: { 40: { 21: [parsnip] } },
     });
+    const erase = planBushErase(farmMap, plan, at(20), 10);
 
-    expect(planBushErase(farmMap, plan, at(20), 10).cutBushes).toEqual([
-      cutOf(medium, 15),
-    ]);
+    expect(erase.cutBushes).toEqual([]);
+    expect(erase.backTiles).toHaveLength(2);
+    expect(
+      getShownPlan({ ...plan, currentCutBushes: erase.cutBushes }, farmMap)
+        .currentCutBushes,
+    ).toEqual([cutOf(medium, 15)]);
+  });
+
+  it("gives back a bush that a thing which the same erase takes off ended on the date", () => {
+    const parsnip: IPlantedCrop = {
+      cropId: "parsnip",
+      datePlanted: 10,
+      type: "crop",
+      x: 21,
+      y: 40,
+    };
+    const before = planWith([], { currentCrops: { 40: { 21: [parsnip] } } });
+    const erase = planBushErase(farmMap, before, at(21), 10, planWith([]));
+
+    expect(erase).toEqual({
+      backTiles: [
+        { x: 20, y: 40 },
+        { x: 21, y: 40 },
+      ],
+      cutBushes: [],
+      cutTiles: [],
+    });
   });
 
   it("does not give a bush back while a thing starts on its tiles on the date of the cut", () => {
@@ -134,15 +160,20 @@ describe("planBushErase", () => {
       y: 36,
     };
     const plan = planWith([cutOf(medium, 10)], { currentBuildings: [barn] });
+    const erase = planBushErase(farmMap, plan, at(20), 10);
 
-    expect(planBushErase(farmMap, plan, at(20), 10)).toEqual({
+    expect(erase).toEqual({
       backTiles: [
         { x: 20, y: 40 },
         { x: 21, y: 40 },
       ],
-      cutBushes: [cutOf(medium, 15)],
+      cutBushes: [],
       cutTiles: [],
     });
+    expect(
+      getShownPlan({ ...plan, currentCutBushes: erase.cutBushes }, farmMap)
+        .currentCutBushes,
+    ).toEqual([cutOf(medium, 15)]);
   });
 
   it("does not give a bush back while a building with the tile below its door on the bush goes down on the date of the cut", () => {

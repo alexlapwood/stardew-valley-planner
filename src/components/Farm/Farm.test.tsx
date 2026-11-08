@@ -10,6 +10,7 @@ import {
 import { items } from "../../data/game/items.json";
 import { atlasUrls } from "../../helpers/atlas";
 import { loadFarmScene, type TFarmId } from "../../helpers/farmMapLoader";
+import { getShownDays } from "../../helpers/shownDays";
 import {
   buildings,
   crops,
@@ -93,6 +94,27 @@ function scarecrow(
   };
 }
 
+function floorsWithScarecrows(eraseDrags: number) {
+  const layers: IFarmEquipment = {};
+  const flooring = { equipmentId: "flooring", skin: "wood_floor" };
+
+  [...regionTiles, ...tilesOutsideRegion].forEach(([x, y]) => {
+    const isInRegion = regionTiles.some(([rx, ry]) => rx === x && ry === y);
+    const erasedBy = (drag: number) =>
+      isInRegion && eraseDrags >= drag ? { dateDestroyed: date } : {};
+
+    layers[y] = {
+      ...layers[y],
+      [x]: [
+        scarecrow(x, y, { ...flooring, ...erasedBy(2) }),
+        scarecrow(x, y, erasedBy(1)),
+      ],
+    };
+  });
+
+  return layers;
+}
+
 function byTile<T extends { x: number; y: number }>(items: T[]) {
   const farmItems: IFarmItems<T[]> = {};
 
@@ -101,6 +123,14 @@ function byTile<T extends { x: number; y: number }>(items: T[]) {
   });
 
   return farmItems;
+}
+
+function currentPlan() {
+  return {
+    currentBuildings: buildings(),
+    currentCrops: crops(),
+    currentEquipment: equipment(),
+  };
 }
 
 const centreOfTile = (tile: number) => tile * 16 + 8;
@@ -409,10 +439,8 @@ describe("doing things with a selected region", () => {
     );
   });
 
-  it("erases crops and equipment with a right-button drag when no item is selected", () => {
-    const allTiles = [...regionTiles, ...tilesOutsideRegion];
-    setCrops(byTile(allTiles.map(([x, y]) => parsnip(x, y))));
-    setEquipment(byTile(allTiles.map(([x, y]) => scarecrow(x, y))));
+  it("erases only the top layer of each tile with a right-button drag when no item is selected, and the floors under them with a second drag", () => {
+    setEquipment(floorsWithScarecrows(0));
 
     render(() => (
       <Farm currentFarm="standard" date={date} images={mockImages} zoom={1} />
@@ -420,20 +448,11 @@ describe("doing things with a selected region", () => {
 
     dragAcrossTiles([0, 0], [1, 1], rightButton);
 
-    expect(crops()).toEqual(
-      byTile([
-        ...regionTiles.map(([x, y]) => parsnip(x, y, { dateDestroyed: date })),
-        ...tilesOutsideRegion.map(([x, y]) => parsnip(x, y)),
-      ]),
-    );
-    expect(equipment()).toEqual(
-      byTile([
-        ...regionTiles.map(([x, y]) =>
-          scarecrow(x, y, { dateDestroyed: date }),
-        ),
-        ...tilesOutsideRegion.map(([x, y]) => scarecrow(x, y)),
-      ]),
-    );
+    expect(equipment()).toEqual(floorsWithScarecrows(1));
+
+    dragAcrossTiles([0, 0], [1, 1], rightButton);
+
+    expect(equipment()).toEqual(floorsWithScarecrows(2));
   });
 
   it("erases with a right-button drag and keeps the selected crop", () => {
@@ -1456,11 +1475,13 @@ describe("placing floors", () => {
     renderFarmWithFloorSelected("stepping_stone_path");
 
     dragAcrossTiles([0, 0], [0, 0]);
+    const [erased] = getPlacedLooks();
     dragAcrossTiles([0, 0], [0, 0], rightButton);
     dragAcrossTiles([0, 0], [0, 0]);
 
-    const [erased, placed] = getPlacedLooks();
+    const [placed] = getPlacedLooks();
 
+    expect(getPlacedLooks()).toHaveLength(1);
     expect(erased.variant).toEqual(expect.any(Number));
     expect(placed.variant).toEqual(expect.any(Number));
     expect(placed.variant).not.toBe(erased.variant);
@@ -1668,15 +1689,10 @@ describe("placing buildings", () => {
     dragAcrossTiles([1, 1], [1, 1]);
 
     expect(buildings()).toEqual([
-      {
-        buildingId: "well",
-        datePlaced: date,
-        endedFloors: [{ dateInstalled: 0, x: 2, y: 2 }],
-        x: 1,
-        y: 1,
-      },
+      { buildingId: "well", datePlaced: date, x: 1, y: 1 },
     ]);
-    expect(equipment()).toEqual(byTile([{ ...floor, dateDestroyed: date }]));
+    expect(equipment()).toEqual(byTile([floor]));
+    expect(getShownDays(currentPlan(), floor).lastDay).toBe(date - 1);
   });
 
   it("highlights the footprint green, and red on each tile that is taken", () => {
@@ -1738,6 +1754,52 @@ describe("placing buildings", () => {
     expect(crops()).toEqual({});
   });
 
+  it("puts a building down on a crop that is planted on a later day, amber on the tile of the crop, and the crop ends it on that day (⏳)", () => {
+    setCrops(byTile([parsnip(2, 2, { datePlanted: 20 })]));
+    const canvas = renderFarmCanvas("standard", coop);
+
+    fireEvent.mouseMove(canvas, pointOnTile(1, 1));
+
+    expect(getHighlightedTiles("green")).toEqual(
+      coopFootprint(1, 1).filter(([x, y]) => x !== 2 || y !== 2),
+    );
+    expect(getHighlightedTiles("amber")).toEqual([[2, 2]]);
+    expect(getHighlightedTiles("red")).toEqual([]);
+    expect(getNoticeLines()).toEqual([
+      "🏚️ Ends on Sp 21",
+      "🌱 A Parsnip is here",
+    ]);
+
+    dragAcrossTiles([1, 1], [1, 1]);
+
+    expect(buildings()).toEqual([plannedCoop(1, 1)]);
+    expect(getShownDays(currentPlan(), buildings()[0]).lastDay).toBe(19);
+  });
+
+  it("plants a crop on the tile of a building that goes down on a later day, with an amber tile, and the building ends it on that day (U1)", () => {
+    const laterCoop = plannedCoop(1, 1, { datePlaced: date + 2 });
+    setBuildings([laterCoop]);
+    const canvas = renderFarmCanvas("standard", {
+      id: "parsnip",
+      type: "crop",
+    });
+
+    fireEvent.mouseMove(canvas, pointOnTile(2, 2));
+
+    expect(getHighlightedTiles("amber")).toEqual([[2, 2]]);
+    expect(getHighlightedTiles("green")).toEqual([]);
+    expect(getHighlightedTiles("red")).toEqual([]);
+    expect(getNoticeLines()).toEqual(["🌱 Ends on Sp 5", "🏡 A Coop is here"]);
+
+    dragAcrossTiles([2, 2], [2, 2]);
+
+    const [planted] = crops()[2][2];
+
+    expect(planted).toEqual(parsnip(2, 2, { datePlanted: date }));
+    expect(buildings()).toEqual([laterCoop]);
+    expect(getShownDays(currentPlan(), planted).lastDay).toBe(date + 1);
+  });
+
   it("takes a building out of the plan when the erase is on its date", () => {
     setBuildings([plannedCoop(1, 1)]);
     renderFarmCanvas("standard");
@@ -1778,11 +1840,10 @@ describe("placing buildings", () => {
 
   it("does not give back the floors when the erase demolishes a Well on a later day", () => {
     const floor = scarecrow(2, 2, {
-      dateDestroyed: 0,
       equipmentId: "flooring",
       skin: "wood_floor",
     });
-    const well = { buildingId: "well", datePlaced: 0, x: 1, y: 1 };
+    const well = { buildingId: "well", datePlaced: 1, x: 1, y: 1 };
     setEquipment(byTile([floor]));
     setBuildings([well]);
     renderFarmCanvas("standard");
@@ -1791,6 +1852,7 @@ describe("placing buildings", () => {
 
     expect(buildings()).toEqual([{ ...well, dateDestroyed: date }]);
     expect(equipment()).toEqual(byTile([floor]));
+    expect(getShownDays(currentPlan(), floor).lastDay).toBe(0);
   });
 
   it("shows all the tiles of a building red when the erase touches one of them", () => {
@@ -1873,7 +1935,7 @@ describe("upgrading buildings", () => {
     ],
     ["is of another type", readyCoop, 10, "big_barn"],
   ])(
-    "refuses the upgrade with red tiles and no next good day when the building %s",
+    "refuses the upgrade with red tiles and the reason when the building %s",
     (_, building, onDate, upgradeId) => {
       setBuildings([building]);
       renderFarmOn(onDate, { id: upgradeId, type: "building" });
@@ -1949,8 +2011,12 @@ function getNoticeLines() {
 
 const pickAxeTool: ISelectedItem = { id: "pick-axe", type: "tool" };
 
+// The Parsnip of Sp 21 ends a coop that goes down on its tile before it (⏳),
+// so the notice shows.
+const laterParsnip = () => parsnip(12, 6, { datePlanted: 20 });
+
 function renderNoticeInView(scrollLeft: number, scrollTop: number) {
-  setCrops(byTile([parsnip(12, 6)]));
+  setCrops(byTile([laterParsnip()]));
   renderFarmOn(1, coop);
   const canvas = screen.getByTestId("farm-canvas");
   const view = getScrollView();
@@ -1988,7 +2054,7 @@ describe("any day, and the notice", () => {
   });
 
   it("puts the notice above the tile under the cursor, and below it at the top of the view", () => {
-    setCrops(byTile([parsnip(12, 6)]));
+    setCrops(byTile([laterParsnip()]));
     renderFarmOn(1, coop);
     const canvas = screen.getByTestId("farm-canvas");
 
@@ -2005,7 +2071,7 @@ describe("any day, and the notice", () => {
   });
 
   it("shows the notice as the tooltip of the farm while the cursor is on the farm", () => {
-    setCrops(byTile([parsnip(12, 6)]));
+    setCrops(byTile([laterParsnip()]));
     renderFarmOn(1, coop);
     const canvas = screen.getByTestId("farm-canvas");
 
@@ -2055,19 +2121,17 @@ describe("any day, and the notice", () => {
     ]);
   });
 
-  it("gives the tile reason for a building that does not fit, and the day after the thing is gone", () => {
+  it("shows the taken tile of a building that does not fit red, with no notice", () => {
     setCrops(byTile([parsnip(12, 6, { dateDestroyed: 9 })]));
     renderFarmOn(date, coop);
 
     fireEvent.mouseMove(screen.getByTestId("farm-canvas"), pointOnTile(10, 5));
 
-    expect(getNoticeLines()).toEqual([
-      "🌱 A crop is here",
-      "📅 Next good day: Sp 10",
-    ]);
+    expect(getHighlightedTiles("red")).toEqual([[12, 6]]);
+    expect(screen.queryByTestId("farm-notice")).toBeNull();
   });
 
-  it("gives the count limit, and no next good day while the cabins stay", () => {
+  it("gives the count limit", () => {
     setBuildings(
       Array.from({ length: 7 }, (_, index) =>
         plannedCabin({ x: index * 6, y: 40 }),
@@ -2111,6 +2175,99 @@ describe("any day, and the notice", () => {
     dragAcrossTiles([3, 2], [3, 2], rightButton);
 
     expect(buildings()).toEqual([]);
+  });
+});
+
+const parsnipSeeds: ISelectedItem = { id: "parsnip", type: "crop" };
+
+const woodFence: ISelectedItem = {
+  id: "fence",
+  skin: "wood_fence",
+  type: "equipment",
+};
+
+// A Parsnip planted on the date shows until Sp 6, when it is ready.
+describe("the preview of the things that end early (⏳)", () => {
+  it("shows the crops of a drag that end early amber and the taken tile red, and counts the crops that end early for each cause and day", () => {
+    setCrops(
+      byTile([
+        parsnip(0, 0, { datePlanted: 4 }),
+        parsnip(1, 0, { datePlanted: 4 }),
+        parsnip(2, 0, { datePlanted: 3 }),
+        parsnip(0, 1),
+      ]),
+    );
+    renderFarmCanvas("standard", parsnipSeeds);
+
+    previewTreeDrag([0, 0], [2, 1]);
+
+    expect(getHighlightedTiles("amber").toSorted(byRowThenColumn)).toEqual([
+      [0, 0],
+      [1, 0],
+      [2, 0],
+    ]);
+    expect(getHighlightedTiles("green").toSorted(byRowThenColumn)).toEqual([
+      [1, 1],
+      [2, 1],
+    ]);
+    expect(getHighlightedTiles("red")).toEqual([[0, 1]]);
+    expect(getNoticeLines()).toEqual([
+      "⏳ 3 of 5 crops end early",
+      "🌱 Parsnip · Sp 4 · 1 tile",
+      "🌱 Parsnip · Sp 5 · 2 tiles",
+    ]);
+  });
+
+  it("keeps a crop green with no notice when the later thing starts after the crop is ready", () => {
+    setCrops(byTile([parsnip(0, 0, { datePlanted: 20 })]));
+    const canvas = renderFarmCanvas("standard", parsnipSeeds);
+
+    fireEvent.mouseMove(canvas, pointOnTile(0, 0));
+
+    expect(getHighlightedTiles("green")).toEqual([[0, 0]]);
+    expect(getHighlightedTiles("amber")).toEqual([]);
+    expect(screen.queryByTestId("farm-notice")).toBeNull();
+  });
+
+  it("shows a fence amber before a later building on its tile, and gives its end and the building", () => {
+    setBuildings([plannedCoop(1, 1, { datePlaced: 10 })]);
+    const canvas = renderFarmCanvas("standard", woodFence);
+
+    fireEvent.mouseMove(canvas, pointOnTile(2, 2));
+
+    expect(getHighlightedTiles("amber")).toEqual([[2, 2]]);
+    expect(getHighlightedTiles("green")).toEqual([]);
+    expect(getNoticeLines()).toEqual(["🪵 Ends on Sp 11", "🏡 A Coop is here"]);
+  });
+
+  it("shows a fruit tree amber before a later fruit tree that is too close, and gives its end and the later tree", () => {
+    setCrops(byTile([appleTree(2, 2, { datePlanted: 10, treeId: "cherry" })]));
+    const canvas = renderFarmCanvas("standard", apple);
+
+    fireEvent.mouseMove(canvas, pointOnTile(0, 0));
+
+    expect(getHighlightedTiles("amber")).toEqual([[0, 0]]);
+    expect(getHighlightedTiles("green")).toEqual([]);
+    expect(getOutlinedTiles()).toEqual([]);
+    expect(getNoticeLines()).toEqual([
+      "🌳 Ends on Sp 11",
+      "🌳 A Cherry Tree is planted too close",
+    ]);
+  });
+
+  it("shows no notice for a refused building, also when a later thing is on its tiles", () => {
+    setCrops(
+      byTile([
+        parsnip(12, 6, { dateDestroyed: 9 }),
+        parsnip(11, 6, { datePlanted: 20 }),
+      ]),
+    );
+    renderFarmOn(date, coop);
+
+    fireEvent.mouseMove(screen.getByTestId("farm-canvas"), pointOnTile(10, 5));
+
+    expect(getHighlightedTiles("amber")).toEqual([]);
+    expect(screen.queryByTestId("farm-notice")).toBeNull();
   });
 });
 
@@ -2207,7 +2364,7 @@ describe("upgrading the farmhouse", () => {
     expect(buildings()).toEqual([plannedCoop(10, 5, { datePlaced: 3 })]);
   });
 
-  it("refuses a level that the house has already, with no next good day", () => {
+  it("refuses a level that the house has already, and shows why", () => {
     setHouseUpgrades([{ datePlaced: 0, level: 1 }]);
     renderFarmOn(5, kitchen);
 

@@ -1,14 +1,16 @@
 import { testFarmMap } from "../__mocks__/testFarmMap";
-import { planFarmErase, planFixedErase } from "./fixedBuildingErase";
+import {
+  getErasableSpots,
+  planFixedErase,
+  type TFixedSpot,
+} from "./fixedBuildingErase";
 import type { ICurrentItems } from "./itemPlacement";
 
 const spring = 0;
 
-// The farmhouse of the test farm covers x 59-67 and y 12-16, and the
-// greenhouse covers x 25-31 and y 10-15.
-const onHouse = { x1: 62, x2: 62, y1: 14, y2: 14 };
-const onGreenhouse = { x1: 27, x2: 27, y1: 12, y2: 12 };
-const awayFromBoth = { x1: 40, x2: 40, y1: 30, y2: 30 };
+const onHouse: ReadonlySet<TFixedSpot> = new Set(["farmhouse"]);
+const onGreenhouse: ReadonlySet<TFixedSpot> = new Set(["greenhouse"]);
+const awayFromBoth: ReadonlySet<TFixedSpot> = new Set();
 
 const kitchen = { datePlaced: spring + 2, level: 1 };
 const nursery = { datePlaced: spring + 5, level: 2 };
@@ -30,10 +32,10 @@ const paintOn = (datePainted: number): IPlannedColorPaint => ({
 });
 
 const eraseOn = (
-  region: typeof onHouse,
+  erasedSpots: ReadonlySet<TFixedSpot>,
   date: number,
   fields: Partial<ICurrentItems> = {},
-) => planFixedErase(items(fields), testFarmMap, region, date);
+) => planFixedErase(items(fields), testFarmMap, erasedSpots, date);
 
 describe("planFixedErase on the farmhouse", () => {
   it("takes back the upgrade on its date and the later ones, and shows the house tiles", () => {
@@ -115,9 +117,9 @@ describe("planFixedErase on the greenhouse", () => {
   });
 });
 
-describe("planFixedErase away from the fixed buildings", () => {
+describe("planFixedErase with no fixed building to erase", () => {
   it("changes nothing", () => {
-    const erase = eraseOn(awayFromBoth, spring + 6);
+    const erase = eraseOn(awayFromBoth, spring + 5);
 
     expect(erase.houseUpgrades).toEqual([kitchen, nursery]);
     expect(erase.greenhouseRepair).toBe(repair);
@@ -125,23 +127,21 @@ describe("planFixedErase away from the fixed buildings", () => {
   });
 });
 
-describe("planFarmErase", () => {
-  const silo: IPlannedBuilding = {
-    buildingId: "silo",
-    datePlaced: spring,
-    x: 68,
-    y: 14,
-  };
-
-  it("erases the buildings and the house upgrade in the region on the same day, with no rules for Robin", () => {
-    const erase = planFarmErase(
-      items({ currentBuildings: [silo], currentHouseUpgrades: [kitchen] }),
-      testFarmMap,
-      { x1: 66, x2: 68, y1: 14, y2: 14 },
-      spring + 2,
-    );
-
-    expect(erase.fixed.houseUpgrades).toEqual([]);
-    expect(erase.buildings).toEqual([silo]);
-  });
+describe("getErasableSpots", () => {
+  it.each<[string, number, TFixedSpot[]]>([
+    ["the farmhouse on the date of an upgrade", spring + 2, ["farmhouse"]],
+    ["nothing between an upgrade and the repair", spring + 3, []],
+    ["the greenhouse on the repair day", spring + 4, ["greenhouse"]],
+    [
+      "both on an upgrade after the repair",
+      spring + 5,
+      ["farmhouse", "greenhouse"],
+    ],
+    ["the greenhouse on a later day", spring + 9, ["greenhouse"]],
+  ])(
+    "gives %s as the fixed buildings that an erase changes",
+    (_, date, spots) => {
+      expect(getErasableSpots(items(), date)).toEqual(spots);
+    },
+  );
 });

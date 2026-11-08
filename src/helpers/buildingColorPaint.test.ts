@@ -72,7 +72,6 @@ const fits = (footprint: Pick<IPlannedBuilding, "buildingId" | "x" | "y">) => ({
   blockedTiles: [],
   fits: true,
   freeTiles: getFootprintTiles(footprint),
-  removedFloors: [],
 });
 
 const blocked = (
@@ -81,7 +80,6 @@ const blocked = (
   blockedTiles: getFootprintTiles(footprint),
   fits: false,
   freeTiles: [],
-  removedFloors: [],
 });
 
 const houseTile = {

@@ -14,6 +14,7 @@ import {
 } from "./plannedBuildings";
 import { getSortRow, type ISortedDraw } from "./renderSorted";
 import { getRobinDraw } from "./robin";
+import { toStoredBuilding } from "./shownDays";
 import type { ITallSprite } from "./tallSprites";
 
 const tileSize = 16;
@@ -106,7 +107,8 @@ export function getBuildScene(
 }
 
 // The planned buildings on the date, with the stages of the animations in the
-// place of the buildings that they build.
+// place of the buildings that they build. The animations are made for the
+// stored buildings, and the list can have the shown copies.
 export function getDrawnBuildingsOn(
   plannedBuildings: readonly IPlannedBuilding[],
   date: number,
@@ -114,7 +116,9 @@ export function getDrawnBuildingsOn(
 ): IPlacedBuilding[] {
   return [
     ...getPlacedBuildingsOn(
-      plannedBuildings.filter((plannedBuilding) => !built.has(plannedBuilding)),
+      plannedBuildings.filter(
+        (plannedBuilding) => !built.has(toStoredBuilding(plannedBuilding)),
+      ),
       date,
     ),
     ...upgrading,

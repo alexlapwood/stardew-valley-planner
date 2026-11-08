@@ -26,6 +26,11 @@ import {
 } from "../../helpers/renderBuildingSites";
 import { getBushDraws } from "../../helpers/renderBushes";
 import {
+  previewErase,
+  renderEraseOver,
+  renderEraseUnder,
+} from "../../helpers/renderErase";
+import {
   getFrontRows,
   getPassCanvas,
   getPassesNextChange,
@@ -40,6 +45,7 @@ import {
   type ISortedDraw,
   renderSortedDraws,
 } from "../../helpers/renderSorted";
+import { getShownPlan } from "../../helpers/shownDays";
 import { fadeTallSprites } from "../../helpers/tallSprites";
 import { getTreeSchedule } from "../../helpers/treeGrowth";
 import { getFixedLooks, getShownBuildings } from "./Farm.buildings";
@@ -160,24 +166,29 @@ export function drawMap(
   context.drawImage(getPassCanvas(scene, "buildings", time), 0, 0);
 }
 
+// The things draw on the days that they show (shownDays). The checks of the
+// preview read the stored plan, as the edits do.
 export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
-  const { buildings, crops, date, equipment, highlightedRegion, scene, time } =
-    state;
+  const { buildings, date, highlightedRegion, scene, time } = state;
   const { map } = scene;
   const context = getContext(canvas);
   const season = getSeasonName(date);
 
   const images = findPlanImages(state.images);
-  const bushScene = { cutBushes: state.cutBushes, date, map };
+  const currentItems = getCurrentItems(state);
+  const shown = getShownPlan(currentItems, map);
+  const shownPlanBuildings = shown.currentBuildings ?? [];
+  const bushScene = { cutBushes: shown.currentCutBushes, date, map };
 
   context.clearRect(0, 0, canvas.width, canvas.height);
 
   const potentialEquipment = getPotentialEquipment(state) ?? {};
-  const plannedItems = mergeDeep(crops, equipment, potentialEquipment);
+  const equipment = mergeDeep(shown.currentEquipment, potentialEquipment);
+  const plannedItems = mergeDeep(shown.currentCrops, equipment);
   const buildingPreview =
     state.buildingPreview ??
     getBuildingPreview({
-      currentItems: getCurrentItems(state),
+      currentItems,
       date,
       farmMap: map,
       highlightedRegion,
@@ -195,20 +206,28 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
   };
 
   drawGround(context, images, {
-    buildings,
-    cutBushes: state.cutBushes,
+    buildings: shownPlanBuildings,
+    cutBushes: shown.currentCutBushes,
     date,
-    equipment: mergeDeep(equipment, potentialEquipment),
+    equipment,
     map,
     plannedItems,
     shownBuildings,
     sites: buildScene.sites,
   });
 
+  const erase = previewErase(
+    currentItems,
+    map,
+    date,
+    highlightedRegion,
+    state.selectedItem,
+  );
+
   if (highlightedRegion !== undefined && state.selectedItem !== undefined) {
     renderSelectedRegion(
       context,
-      getCurrentItems(state),
+      currentItems,
       map,
       date,
       highlightedRegion,
@@ -217,7 +236,13 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
     );
   }
 
-  const growthPlan = { ...getCurrentItems(state), farmMap: map };
+  if (erase !== undefined) {
+    renderEraseUnder(context, erase, images.highlight);
+  }
+
+  const growthPlan = { ...currentItems, farmMap: map };
+  const getScheduleOf = (plantedTree: IPlantedTree) =>
+    getTreeSchedule(growthPlan, plantedTree);
 
   const front = getPassCanvas(scene, "front", time);
   const frontRowDraws = getFrontRows(map).map((row): ISortedDraw => ({
@@ -232,9 +257,7 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
     fadeTallSprites(
       context,
       [
-        ...getItemDraws(context, images, plannedItems, date, (plantedTree) =>
-          getTreeSchedule(growthPlan, plantedTree),
-        ),
+        ...getItemDraws(context, images, plannedItems, date, getScheduleOf),
         ...getDefaultBuildingDraws(
           context,
           images.buildings,
@@ -261,16 +284,18 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
 
   context.drawImage(getPassCanvas(scene, "above", time), 0, 0);
 
-  if (highlightedRegion !== undefined && state.selectedItem !== undefined) {
-    renderBuildingSelection(
-      context,
-      getCurrentItems(state),
-      map,
+  renderBuildingSelection(
+    context,
+    images.highlight,
+    buildingPreview?.check,
+    buildingPreview?.earlyEnd,
+  );
+
+  if (erase !== undefined) {
+    renderEraseOver(context, erase, images, {
       date,
-      highlightedRegion,
-      images.highlight,
-      state.selectedItem,
-      buildingPreview?.check,
-    );
+      getTreeSchedule: getScheduleOf,
+      plannedItems,
+    });
   }
 }

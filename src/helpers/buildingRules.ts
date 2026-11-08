@@ -17,10 +17,6 @@ export type TBuildingRefusal =
   | { level: number; type: "houseBuilt" }
   | { type: "repaired" };
 
-// The next good day is in the year after the date, so that the search stays
-// quick for each move of the cursor.
-export const searchDays = 4 * 28;
-
 export function findLimitRefusal(
   before: readonly IPlannedBuilding[],
   after: readonly IPlannedBuilding[],
@@ -30,18 +26,4 @@ export function findLimitRefusal(
   return limitBreak === undefined
     ? undefined
     : { ...limitBreak, type: "limit" };
-}
-
-export function findNextGoodDate(
-  date: number,
-  isGoodOn: (date: number) => boolean,
-  firstDate = date + 1,
-) {
-  for (let day = firstDate; day <= date + searchDays; day += 1) {
-    if (isGoodOn(day)) {
-      return day;
-    }
-  }
-
-  return undefined;
 }

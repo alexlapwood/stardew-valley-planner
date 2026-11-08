@@ -8,9 +8,9 @@ import {
   isGroundBuilding,
   isPlannableBuilding,
 } from "../helpers/plannedBuildings";
+import { migratePlanFile } from "../migrations";
 import { readCutBushes } from "./bushCutsData";
 import { readHouseColorPaints } from "./colorPaintData";
-import { readEndedFloors } from "./endedFloorsData";
 import { readGreenhouseRepair, readHouseUpgrades } from "./fixedBuildingsData";
 import { readBuildingLooks, readPetBowlPaints } from "./paintData";
 
@@ -47,7 +47,7 @@ interface IFarmShape {
 
 type Cell = Record<string, unknown>;
 
-export const farmDataVersion = 4;
+export const farmDataVersion = 5;
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -186,9 +186,8 @@ function keepGoodBuildings(buildings: readonly unknown[]) {
     const path = `buildings[${index}]`;
     const read = readUpgrades(value, path);
     const looks = readBuildingLooks(read.plannedBuilding, path);
-    const floors = readEndedFloors(looks.plannedBuilding, path);
-    goodBuildings.push(floors.plannedBuilding);
-    badItems.push(...read.badItems, ...looks.badItems, ...floors.badItems);
+    goodBuildings.push(looks.plannedBuilding);
+    badItems.push(...read.badItems, ...looks.badItems);
   });
 
   return { badItems, goodBuildings };
@@ -268,6 +267,8 @@ function withoutBadVariant(cell: Cell) {
 }
 
 export function readFarmData(value: unknown) {
+  value = migratePlanFile(value);
+
   if (!isFarmShape(value)) {
     return undefined;
   }

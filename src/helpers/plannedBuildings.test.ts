@@ -1,9 +1,5 @@
 import { buildings } from "../data/game/buildings.json";
-import {
-  eraseEachBuilding,
-  findBuildingsToErase,
-  getRemovedBuildings,
-} from "./buildingErase";
+import { eraseEachBuilding, findBuildingsToErase } from "./buildingErase";
 import {
   buildingForRegion,
   getBuildingChangeDays,
@@ -193,7 +189,6 @@ describe("erasing buildings", () => {
     expect(eraseBuildings([barn(), other], cursorOn(12, 21), 5)).toEqual([
       other,
     ]);
-    expect(getRemovedBuildings([barn()], 5)).toEqual([barn()]);
   });
 
   it.each([6, 8])(
@@ -202,7 +197,6 @@ describe("erasing buildings", () => {
       expect(eraseBuildings([barn()], cursorOn(12, 21), date)).toEqual([
         barn({ dateDestroyed: date }),
       ]);
-      expect(getRemovedBuildings([barn()], date)).toEqual([]);
     },
   );
 
@@ -415,7 +409,6 @@ describe("erasing buildings with upgrades", () => {
     expect(eraseBuildings([upgradedBarn], cursorOn(12, 21), 9)).toEqual([
       barn(),
     ]);
-    expect(getRemovedBuildings([upgradedBarn], 9)).toEqual([]);
   });
 
   it("takes the whole building out of the plan on its date", () => {

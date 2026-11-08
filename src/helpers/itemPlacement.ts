@@ -1,14 +1,21 @@
-import { mergeDeep } from "immutable";
-
-import { crops } from "../data/game/crops.json";
-import { getCropsLastDay } from "./crop";
+import { type IDaySpan, isOnDay } from "./daySpan";
+import { isInSpot } from "./defaultBuildings";
 import {
   getCropsAtLocation,
   getEquipmentAtLocation,
-  getPlantedLastDay,
+  getFarmItemDays,
 } from "./farm";
-import { isFloorItem } from "./items";
-import { canInstallAt, canPlantAt } from "./placementRules";
+import {
+  canInstallAt,
+  canPlantAt,
+  type IPlacementDays,
+} from "./placementRules";
+import { getBuildingDays, getFootprint } from "./plannedBuildings";
+import { findDoorBlockedBy, getStartDay, type TPlanThing } from "./planThings";
+import { getNewThingDays, getShownPlan } from "./shownDays";
+import { isInTheWayOf } from "./tileSharing";
+
+export type TFarmItemDays = (farmItem: TFarmItem) => IDaySpan;
 
 export interface ICurrentItems {
   currentBuildings?: readonly IPlannedBuilding[];
@@ -21,317 +28,153 @@ export interface ICurrentItems {
   currentPetBowlPaints?: readonly IPlannedPaint[];
 }
 
-export function checkCropsToPlant(
-  cropsToPlant: IPlantedCrop[],
+// An old thing that cannot share the tile with a new thing and shows on the
+// start day of the new thing is in its way, so a click never ends a thing of
+// the plan. currentItems are the things as they show.
+export function findInTheWay(
   currentItems: ICurrentItems,
+  farmItem: TFarmItem,
+): TPlanThing | undefined {
+  const { x, y } = farmItem;
+  const tile = { x, y };
+  const date = getStartDay(farmItem);
+  const buildings = currentItems.currentBuildings ?? [];
+  const isInTheWay = (old: TPlanThing, days: IDaySpan) =>
+    isOnDay(days, date) && isInTheWayOf(old, farmItem, tile);
+
+  return (
+    [
+      ...getCropsAtLocation(currentItems.currentCrops, x, y),
+      ...getEquipmentAtLocation(currentItems.currentEquipment, x, y),
+    ].find((old) => isInTheWay(old, getFarmItemDays(old))) ??
+    buildings.find(
+      (old) =>
+        isInSpot(getFootprint(old), x, y) &&
+        isInTheWay(old, getBuildingDays(old)),
+    ) ??
+    findDoorBlockedBy(buildings, farmItem, tile)
+  );
+}
+
+// The days of a new thing end when a later thing that cannot share its tile
+// starts (shownDays), so its tile needs to take it only on those days.
+function checkNewItems<T extends TFarmItem>(
+  newItems: readonly T[],
+  plan: ICurrentItems,
+  farmMap: IFarmMap,
+  fitsTile: (newItem: T, days: IPlacementDays) => boolean,
+) {
+  const currentItems = getShownPlan(plan, farmMap);
+  const placed: T[] = [];
+  const refused: T[] = [];
+
+  newItems.forEach((newItem) => {
+    const days: IPlacementDays = {
+      ...getNewThingDays(plan, newItem),
+      buildings: currentItems.currentBuildings ?? [],
+      cutBushes: currentItems.currentCutBushes,
+    };
+    const fits =
+      findInTheWay(currentItems, newItem) === undefined &&
+      fitsTile(newItem, days);
+
+    (fits ? placed : refused).push(newItem);
+  });
+
+  return { placed, refused };
+}
+
+export function checkCropsToPlant(
+  cropsToPlant: readonly IPlantedCrop[],
+  plan: ICurrentItems,
   farmMap: IFarmMap,
 ) {
-  const buildings = currentItems.currentBuildings ?? [];
-
-  return cropsToPlant.reduce(
-    (
-      acc: {
-        plantableCrops: IPlantedCrop[];
-        unplantableCrops: IPlantedCrop[];
-      },
-      cropToPlant,
-    ) => {
-      const plantedCrops = getCropsAtLocation(
-        currentItems.currentCrops,
-        cropToPlant.x,
-        cropToPlant.y,
-      );
-
-      const installedEquipmentList = getEquipmentAtLocation(
-        currentItems.currentEquipment,
-        cropToPlant.x,
-        cropToPlant.y,
-      );
-
-      const plantedCropConflict = plantedCrops.find((plantedCrop) => {
-        const cropToPlantsDetails = crops[cropToPlant.cropId];
-
-        const plantedCropsLastDay = getPlantedLastDay(plantedCrop);
-
-        const cropToPlantsLastDay = getCropsLastDay(
-          cropToPlant,
-          cropToPlantsDetails,
-        );
-
-        const conflictWhilePlanting =
-          cropToPlant.datePlanted >= plantedCrop.datePlanted &&
-          (plantedCropsLastDay === undefined ||
-            cropToPlant.datePlanted <= plantedCropsLastDay);
-
-        const conflictDuringGrowth =
-          plantedCrop.datePlanted !== plantedCrop.dateDestroyed &&
-          cropToPlant.datePlanted < plantedCrop.datePlanted &&
-          (cropToPlantsLastDay === undefined ||
-            cropToPlantsLastDay >= plantedCrop.datePlanted);
-
-        if (conflictWhilePlanting || conflictDuringGrowth) {
-          return true;
-        }
-
-        return false;
-      });
-
-      const installedEquipmentConflict = installedEquipmentList.find(
-        (installedEquipment) => {
-          const cropToPlantsDetails = crops[cropToPlant.cropId];
-
-          const cropToPlantsLastDay = getCropsLastDay(
-            cropToPlant,
-            cropToPlantsDetails,
-          );
-
-          const conflictWhilePlanting =
-            cropToPlant.datePlanted >= installedEquipment.dateInstalled &&
-            (installedEquipment.dateDestroyed === undefined ||
-              cropToPlant.datePlanted <= installedEquipment.dateDestroyed - 1);
-
-          const conflictDuringGrowth =
-            installedEquipment.dateInstalled !==
-              installedEquipment.dateDestroyed &&
-            cropToPlant.datePlanted < installedEquipment.dateInstalled &&
-            (cropToPlantsLastDay === undefined ||
-              cropToPlantsLastDay >= installedEquipment.dateInstalled);
-
-          if (conflictWhilePlanting || conflictDuringGrowth) {
-            return true;
-          }
-
-          return false;
-        },
-      );
-
-      if (
-        plantedCropConflict === undefined &&
-        installedEquipmentConflict === undefined &&
-        canPlantAt(farmMap, cropToPlant.x, cropToPlant.y, {
-          buildings,
-          cutBushes: currentItems.currentCutBushes,
-          firstDay: cropToPlant.datePlanted,
-          lastDay: getCropsLastDay(cropToPlant, crops[cropToPlant.cropId]),
-        })
-      ) {
-        return mergeDeep(acc, {
-          plantableCrops: [cropToPlant],
-        });
-      }
-
-      return mergeDeep(acc, {
-        unplantableCrops: [cropToPlant],
-      });
-    },
-    { plantableCrops: [], unplantableCrops: [] },
+  const { placed, refused } = checkNewItems(
+    cropsToPlant,
+    plan,
+    farmMap,
+    ({ x, y }, days) => canPlantAt(farmMap, x, y, days),
   );
+
+  return { plantableCrops: placed, unplantableCrops: refused };
 }
 
 export function checkEquipmentToInstall(
-  equipmentToInstallList: IInstalledEquipment[],
-  currentItems: ICurrentItems,
+  equipmentToInstallList: readonly IInstalledEquipment[],
+  plan: ICurrentItems,
   farmMap: IFarmMap,
 ) {
-  const buildings = currentItems.currentBuildings ?? [];
-
-  return equipmentToInstallList.reduce(
-    (
-      acc: {
-        installableEquipment: IInstalledEquipment[];
-        notInstallableEquipment: IInstalledEquipment[];
-      },
-      equipmentToInstall,
-    ) => {
-      const plantedCrops = getCropsAtLocation(
-        currentItems.currentCrops,
+  const { placed, refused } = checkNewItems(
+    equipmentToInstallList,
+    plan,
+    farmMap,
+    (equipmentToInstall, days) =>
+      canInstallAt(
+        farmMap,
+        equipmentToInstall,
         equipmentToInstall.x,
         equipmentToInstall.y,
-      );
+        days,
+      ),
+  );
 
-      const installedEquipmentList = getEquipmentAtLocation(
-        currentItems.currentEquipment,
-        equipmentToInstall.x,
-        equipmentToInstall.y,
-      );
+  return { installableEquipment: placed, notInstallableEquipment: refused };
+}
 
-      const plantedCropConflictPast = plantedCrops.find((plantedCrop) => {
-        const plantedCropsLastDay = getPlantedLastDay(plantedCrop);
-
-        const conflictWhileInstalling =
-          equipmentToInstall.dateInstalled >= plantedCrop.datePlanted &&
-          (plantedCropsLastDay === undefined ||
-            equipmentToInstall.dateInstalled <= plantedCropsLastDay);
-
-        if (conflictWhileInstalling) {
-          return true;
-        }
-
-        return false;
-      });
-
-      const installedEquipmentConflictPast = installedEquipmentList.find(
-        (installedEquipment) => {
-          if (
-            isFloorItem(equipmentToInstall.equipmentId) !==
-            isFloorItem(installedEquipment.equipmentId)
-          ) {
-            return false;
-          }
-
-          const conflictWhileInstalling =
-            equipmentToInstall.dateInstalled >=
-              installedEquipment.dateInstalled &&
-            (installedEquipment.dateDestroyed === undefined ||
-              equipmentToInstall.dateInstalled <=
-                installedEquipment.dateDestroyed - 1);
-
-          if (conflictWhileInstalling) {
-            return true;
-          }
-
-          return false;
-        },
-      );
-
-      let dateDestroyed = plantedCrops.reduce(
-        (dateDestroyedAcc: number | undefined, plantedCrop) => {
-          const conflictInTheFuture =
-            equipmentToInstall.dateInstalled < plantedCrop.datePlanted;
-
-          if (
-            conflictInTheFuture &&
-            plantedCrop.datePlanted !== plantedCrop.dateDestroyed
-          ) {
-            return dateDestroyedAcc === undefined
-              ? plantedCrop.datePlanted
-              : Math.min(dateDestroyedAcc, plantedCrop.datePlanted);
-          }
-
-          return dateDestroyedAcc;
-        },
-        undefined,
-      );
-
-      dateDestroyed = installedEquipmentList.reduce(
-        (dateDestroyedAcc: number | undefined, installedEquipment) => {
-          const conflictInTheFuture =
-            equipmentToInstall.dateInstalled < installedEquipment.dateInstalled;
-
-          if (
-            conflictInTheFuture &&
-            installedEquipment.dateInstalled !==
-              installedEquipment.dateDestroyed
-          ) {
-            return dateDestroyedAcc === undefined
-              ? installedEquipment.dateInstalled
-              : Math.min(dateDestroyedAcc, installedEquipment.dateInstalled);
-          }
-
-          return dateDestroyedAcc;
-        },
-        dateDestroyed,
-      );
-
-      if (
-        plantedCropConflictPast === undefined &&
-        installedEquipmentConflictPast === undefined &&
-        canInstallAt(
-          farmMap,
-          equipmentToInstall,
-          equipmentToInstall.x,
-          equipmentToInstall.y,
-          {
-            buildings,
-            cutBushes: currentItems.currentCutBushes,
-            firstDay: equipmentToInstall.dateInstalled,
-            lastDay:
-              dateDestroyed === undefined ? undefined : dateDestroyed - 1,
-          },
-        )
-      ) {
-        return mergeDeep(acc, {
-          installableEquipment: [{ ...equipmentToInstall, dateDestroyed }],
-        });
-      }
-
-      return mergeDeep(acc, {
-        notInstallableEquipment: [equipmentToInstall],
-      });
-    },
-    { installableEquipment: [], notInstallableEquipment: [] },
+// daysOf gives the days that each thing shows.
+export function findCropToDestroy(
+  plantedCrops: readonly TPlantedItem[],
+  dateToDestroyOn: number,
+  daysOf: TFarmItemDays = getFarmItemDays,
+) {
+  return plantedCrops.find((plantedCrop) =>
+    isOnDay(daysOf(plantedCrop), dateToDestroyOn),
   );
 }
 
-export function findCropToDestroy(
-  plantedCrops: TPlantedItem[],
+export function findEquipmentToDestroy(
+  installedEquipmentList: readonly IInstalledEquipment[],
   dateToDestroyOn: number,
+  daysOf: TFarmItemDays = getFarmItemDays,
 ) {
-  return plantedCrops.find((plantedCrop) => {
-    const plantedCropsLastDay = getPlantedLastDay(plantedCrop);
-
-    if (
-      (plantedCrop.dateDestroyed === undefined ||
-        dateToDestroyOn < plantedCrop.dateDestroyed) &&
-      dateToDestroyOn >= plantedCrop.datePlanted &&
-      (plantedCropsLastDay === undefined ||
-        dateToDestroyOn <= plantedCropsLastDay)
-    ) {
-      return true;
-    }
-
-    return false;
-  });
+  return installedEquipmentList.find((installedEquipment) =>
+    isOnDay(daysOf(installedEquipment), dateToDestroyOn),
+  );
 }
 
-export function findEquipmentToDestroy(
-  installedEquipmentList: IInstalledEquipment[],
+// An erase on the first day of a thing takes it out of the plan, because a
+// thing on the plan ends the things before it on its tile, also when it never
+// shows.
+function destroyOn<T extends TFarmItem>(
+  farmItems: readonly T[],
   dateToDestroyOn: number,
-) {
-  return installedEquipmentList.find((installedEquipment) => {
-    if (
-      (installedEquipment.dateDestroyed === undefined ||
-        dateToDestroyOn < installedEquipment.dateDestroyed) &&
-      dateToDestroyOn >= installedEquipment.dateInstalled
-    ) {
-      return true;
+  daysOf: TFarmItemDays,
+): T[] {
+  return farmItems.flatMap((farmItem) => {
+    const days = daysOf(farmItem);
+
+    if (!isOnDay(days, dateToDestroyOn)) {
+      return [farmItem];
     }
 
-    return false;
+    return dateToDestroyOn === days.firstDay
+      ? []
+      : [{ ...farmItem, dateDestroyed: dateToDestroyOn }];
   });
 }
 
 export function destroyCrops(
-  plantedCrops: TPlantedItem[],
+  plantedCrops: readonly TPlantedItem[],
   dateToDestroyOn: number,
+  daysOf: TFarmItemDays = getFarmItemDays,
 ) {
-  return plantedCrops.map((plantedCrop) => {
-    const cropToChecksLastDay = getPlantedLastDay(plantedCrop);
-    if (
-      (plantedCrop.dateDestroyed === undefined ||
-        dateToDestroyOn < plantedCrop.dateDestroyed) &&
-      dateToDestroyOn >= plantedCrop.datePlanted &&
-      (cropToChecksLastDay === undefined ||
-        dateToDestroyOn <= cropToChecksLastDay)
-    ) {
-      plantedCrop.dateDestroyed = dateToDestroyOn;
-    }
-    return plantedCrop;
-  });
+  return destroyOn(plantedCrops, dateToDestroyOn, daysOf);
 }
 
 export function destroyEquipment(
-  installedEquipmentList: IInstalledEquipment[],
+  installedEquipmentList: readonly IInstalledEquipment[],
   dateToDestroyOn: number,
+  daysOf: TFarmItemDays = getFarmItemDays,
 ) {
-  return installedEquipmentList.map((installedEquipment) => {
-    if (
-      (installedEquipment.dateDestroyed === undefined ||
-        dateToDestroyOn < installedEquipment.dateDestroyed) &&
-      dateToDestroyOn >= installedEquipment.dateInstalled
-    ) {
-      installedEquipment.dateDestroyed = dateToDestroyOn;
-    }
-    return installedEquipment;
-  });
+  return destroyOn(installedEquipmentList, dateToDestroyOn, daysOf);
 }

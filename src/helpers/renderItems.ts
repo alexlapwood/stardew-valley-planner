@@ -20,7 +20,7 @@ import {
   type ITreeSprite,
 } from "./tree";
 
-interface IItemImages {
+export interface IItemImages {
   crops: CanvasImageSource;
   fences: CanvasImageSource;
   items: CanvasImageSource;
@@ -128,14 +128,16 @@ function getItemDraw(
       };
 }
 
+// fenceMap gives the fences that each fence joins to, which can be fences
+// that the draws do not have.
 export function getItemDraws(
   context: CanvasRenderingContext2D,
   images: IItemImages,
   farmItems: IFarmItems<TFarmItem[]>,
   date: number,
   getTreeSchedule: TGetTreeSchedule,
+  fenceMap = getFenceMap(farmItems, date),
 ) {
-  const fenceMap = getFenceMap(farmItems, date);
   const draws: ISortedDraw[] = [];
 
   forEachFarmItem<TFarmItem>(farmItems, (farmItem) => {
