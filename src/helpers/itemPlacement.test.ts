@@ -1458,6 +1458,63 @@ describe("a piece of furniture", () => {
   });
 });
 
+// The Oak Bench at 10, 20 covers x 10-11 at its front, and y 20-21 in its
+// side turn.
+const benchOn = (date: number, turn?: number): IInstalledEquipment => ({
+  ...itemOn("oak_bench", "oak_bench", tableTile, date),
+  ...(turn === undefined ? {} : { turn }),
+});
+const parsnipAt = (tile: IFarmTile, datePlanted: number): IPlantedCrop => ({
+  ...parsnipOn(datePlanted),
+  ...tile,
+});
+const belowTile = { x: 10, y: 21 };
+const besideTile = { x: 11, y: 20 };
+
+// The Mahogany Dining Table is 4 tiles high in its side turn.
+const longTableAt = (y: number) => ({
+  ...itemOn("mahogany_dining_table", "mahogany_dining_table", { x: 10, y }, 0),
+  turn: 1,
+});
+
+describe("a turned piece of furniture", () => {
+  it("is refused by a thing on a tile of its turned box, and not by a thing on a tile of its front box only", () => {
+    expect(
+      putDown(benchOn(5, 1), { crops: [parsnipAt(belowTile, 5)] }).isPlaced,
+    ).toBe(false);
+    expect(
+      putDown(benchOn(5, 1), { crops: [parsnipAt(besideTile, 5)] }).isPlaced,
+    ).toBe(true);
+    expect(
+      putDown(benchOn(5), { crops: [parsnipAt(belowTile, 5)] }).isPlaced,
+    ).toBe(true);
+  });
+
+  it("gives the tiles of its turned box that take it and that do not", () => {
+    const check = checkEquipmentToInstall(
+      [benchOn(5, 3)],
+      planOf({ crops: [parsnipAt(belowTile, 5)] }),
+      testFarmMap,
+    );
+
+    expect(check.freeTiles).toEqual([tableTile]);
+    expect(check.blockedTiles).toEqual([belowTile]);
+  });
+
+  it("refuses a thing on a tile of its turned box, and not on a tile of its front box only", () => {
+    const plan = { equipment: [benchOn(5, 1)] };
+
+    expect(putDown(parsnipAt(belowTile, 5), plan).isPlaced).toBe(false);
+    expect(putDown(parsnipAt(besideTile, 5), plan).isPlaced).toBe(true);
+  });
+
+  it("refuses a long table whose turned box goes off the bottom of the map", () => {
+    // The test farm is 65 tiles high.
+    expect(putDown(longTableAt(62), {}).isPlaced).toBe(false);
+    expect(putDown(longTableAt(61), {}).isPlaced).toBe(true);
+  });
+});
+
 // The Wrapper and the Aluminum Can are rugs.
 const rugOn = (date: number, tile = farTile, rugId = "wrapper") =>
   itemOn(rugId, rugId, tile, date);

@@ -169,6 +169,30 @@
     margin-right: 2px;
   }
 
+  /* As with the arrows of a building row, the hit area covers the row frame,
+     and the row does not grow. The colour is the outline of the arrow art. The
+     toggle after it reaches 7px to the left, so the z-index keeps all of this
+     button above the toggle. */
+  .EquipmentMenuItem--turn {
+    align-items: center;
+    align-self: stretch;
+    color: #5b2b2a;
+    display: flex;
+    flex-shrink: 0;
+    font-size: 10px;
+    height: auto;
+    justify-content: center;
+    line-height: 1;
+    margin: -5px 0;
+    position: relative;
+    width: 13px;
+    z-index: 1;
+
+    &:last-child {
+      margin-right: -4px;
+    }
+  }
+
   /* A clear 23x28 hit area on the row frame and the end of the name opens the
      list. The negative margins keep the old 11px space in the row, so the name
      and the 7px arrow stay where they were. The name text has a transform, so

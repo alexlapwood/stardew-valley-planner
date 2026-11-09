@@ -80,6 +80,95 @@ describe("getItemDraws with a piece of furniture", () => {
   });
 });
 
+function turnSpriteOf(equipmentId: string, turn: number) {
+  const sprite = items[equipmentId].skins[equipmentId]?.turns?.[turn]?.sprite;
+
+  if (sprite === undefined) {
+    throw new Error(`${equipmentId} has no turn ${turn}.`);
+  }
+
+  return sprite;
+}
+
+// The calls of the context, with the transforms of a mirrored draw.
+function contextCallsOf(farmItems: IFarmEquipment) {
+  const calls: unknown[][] = [];
+  const record =
+    (name: string) =>
+    (...args: unknown[]) => {
+      calls.push([name, ...args]);
+    };
+  const context = {
+    drawImage: record("drawImage"),
+    restore: record("restore"),
+    save: record("save"),
+    scale: record("scale"),
+    translate: record("translate"),
+  } as unknown as CanvasRenderingContext2D;
+  const draws = getItemDraws(context, images, farmItems, 0, noSchedule);
+
+  draws.forEach(({ draw }) => {
+    draw();
+  });
+
+  return { calls, draws };
+}
+
+// The Oak Bench at 10, 20 covers x 10 and y 20-21 in its side turn, and its
+// side sprite is 3 tiles high. The Mahogany Dining Table at 10, 20 covers x
+// 10-11 and y 20-23 in its side turn.
+const bench = (turn: number) => ({
+  ...installed("oak_bench", 10, 20),
+  turn,
+});
+
+describe("getItemDraws with a turned piece of furniture", () => {
+  it("draws the sprite of the turn with its bottom on the bottom of the turned box, so it goes up past the box", () => {
+    const sprite = turnSpriteOf("oak_bench", 1);
+    const [x, y, width, height] = sprite;
+    const { calls, draws } = drawsOf({ 20: { 10: [bench(1)] } });
+
+    expect(height).toBe(48);
+    expect(calls).toEqual([
+      [image, x, y, width, height, 10 * 16, 22 * 16 - height, width, height],
+    ]);
+    expect(22 * 16 - height).toBe(19 * 16);
+    expect(draws.map(({ row }) => row)).toEqual([21]);
+  });
+
+  it("draws a long table in its turn at the bottom of its 4 rows, and sorts it there", () => {
+    const [x, y, width, height] = turnSpriteOf("mahogany_dining_table", 1);
+    const table = { ...installed("mahogany_dining_table", 10, 20), turn: 1 };
+    const { calls, draws } = drawsOf({ 20: { 10: [table] } });
+
+    expect(calls).toEqual([
+      [image, x, y, width, height, 10 * 16, 24 * 16 - height, width, height],
+    ]);
+    expect(draws.map(({ row }) => row)).toEqual([23]);
+  });
+
+  it("draws a flipped look as its sprite mirrored in the same place", () => {
+    const [x, y, width, height] = turnSpriteOf("oak_bench", 3);
+    const { calls } = contextCallsOf({ 20: { 10: [bench(3)] } });
+
+    expect(turnSpriteOf("oak_bench", 3)).toEqual(turnSpriteOf("oak_bench", 1));
+    expect(calls).toEqual([
+      ["save"],
+      ["translate", 10 * 16 + width, 22 * 16 - height],
+      ["scale", -1, 1],
+      ["drawImage", image, x, y, width, height, 0, 0, width, height],
+      ["restore"],
+    ]);
+  });
+
+  it("draws a turn that is not flipped with no mirror", () => {
+    const { calls } = contextCallsOf({ 20: { 10: [bench(2)] } });
+
+    expect(calls.map(([name]) => name)).toEqual(["drawImage"]);
+    expect(calls[0]?.slice(2, 6)).toEqual(turnSpriteOf("oak_bench", 2));
+  });
+});
+
 // A rug is the sprite of the item and its tile.
 function rugsDrawnOn(equipment: IFarmEquipment, date: number) {
   const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();

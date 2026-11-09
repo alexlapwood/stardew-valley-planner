@@ -4,7 +4,8 @@ import { createSignal } from "solid-js";
 import { readTooltip } from "../../__helpers__/tooltip";
 import { crops } from "../../data/game/crops.json";
 import { items } from "../../data/game/items.json";
-import { isRugItem } from "../../helpers/furniture";
+import { getLookCount, isRugItem } from "../../helpers/furniture";
+import { pickEquipment, turnItemInHand } from "../../helpers/handTurn";
 import SideMenu from "./SideMenu";
 
 const spring = 0;
@@ -21,6 +22,7 @@ function renderSideMenu(date = spring) {
       selectEquipment={vitest.fn()}
       selectItem={vitest.fn()}
       selectTree={vitest.fn()}
+      turnEquipment={vitest.fn()}
     />
   ));
 }
@@ -192,10 +194,84 @@ function renderWithBuildingSelect() {
       selectEquipment={vitest.fn()}
       selectItem={vitest.fn()}
       selectTree={vitest.fn()}
+      turnEquipment={vitest.fn()}
     />
   ));
 
   return selectBuilding;
+}
+
+// The hand changes as the page changes it.
+function renderWithHand() {
+  const [selectedItem, setSelectedItem] = createSignal<ISelectedItem>();
+
+  render(() => (
+    <SideMenu
+      date={spring}
+      selectBuilding={vitest.fn()}
+      selectCrop={vitest.fn()}
+      selectEquipment={(id, skin) => {
+        setSelectedItem(pickEquipment(selectedItem(), id, skin));
+      }}
+      selectItem={vitest.fn()}
+      selectTree={vitest.fn()}
+      selectedItem={selectedItem()}
+      turnEquipment={() => {
+        setSelectedItem(turnItemInHand);
+      }}
+    />
+  ));
+
+  return selectedItem;
+}
+
+function turnButtonRows(tabId: string) {
+  return shownRows(tabId)
+    .filter((row) => row.querySelector("[aria-label='Turn']") !== null)
+    .map((row) => row.dataset.testid);
+}
+
+function clickTurn(itemId: string) {
+  fireEvent.click(
+    within(shownRow(itemId, "furniture")).getByTestId(
+      `equipment-turn--${itemId}`,
+    ),
+  );
+}
+
+function rowIcon(itemId: string) {
+  const icon = shownRow(itemId, "furniture").querySelector<HTMLElement>(
+    ".sdv-list-item-icon > .FitSprite",
+  );
+
+  return {
+    mirror: icon?.style.transform,
+    sprite:
+      icon?.querySelector<HTMLElement>(".sprite")?.style.backgroundPosition,
+  };
+}
+
+function frontIcon(itemId: string) {
+  return {
+    mirror: "",
+    sprite: spritePosition(items[itemId].skins[itemId]?.icon),
+  };
+}
+
+function lookIcon(itemId: string, turn: number) {
+  const look = items[itemId].skins[itemId]?.turns?.[turn];
+
+  return {
+    mirror: look?.flipped === true ? "scaleX(-1)" : "",
+    sprite: spritePosition(look?.sprite),
+  };
+}
+
+function spritePosition(rect: TSpriteRect | undefined) {
+  return rect
+    ?.slice(0, 2)
+    .map((position) => `-${position}px`)
+    .join(" ");
 }
 
 function shownSkin(buildingId: string) {
@@ -351,6 +427,7 @@ describe("<SideMenu />", () => {
           selectEquipment={selectEquipment}
           selectItem={vitest.fn()}
           selectTree={vitest.fn()}
+          turnEquipment={vitest.fn()}
         />
       ));
       openTab("furniture");
@@ -360,6 +437,82 @@ describe("<SideMenu />", () => {
         "oak_table",
         "oak_table",
       );
+    });
+
+    it("has the Turn button only on the rows of the pieces that turn", () => {
+      renderSideMenu();
+      openTab("furniture");
+
+      const turningRows = shownSkins("furniture")
+        .filter(({ itemId, skinKey }) => getLookCount(itemId, skinKey) > 1)
+        .map(({ itemId, skinKey }) => `equipment-${itemId}--${skinKey}`);
+
+      expect(turnButtonRows("furniture")).toEqual(turningRows);
+      expect(turningRows).toEqual(
+        expect.arrayContaining([
+          "equipment-oak_chair--oak_chair",
+          "equipment-mahogany_dining_table--mahogany_dining_table",
+        ]),
+      );
+      expect(turningRows).not.toContain("equipment-aluminum_can--aluminum_can");
+      expect(turningRows).not.toContain("equipment-oak_table--oak_table");
+      expect([
+        ...turnButtonRows("items"),
+        ...turnButtonRows("decorations"),
+      ]).toEqual([]);
+    });
+
+    it("has no title on a row or a Turn button, so that the browser shows no tooltip", () => {
+      const { container } = renderSideMenu();
+
+      openTab("furniture");
+
+      expect(turnButtonRows("furniture")).not.toEqual([]);
+      expect(container.querySelectorAll("[title]")).toHaveLength(0);
+    });
+
+    it("picks a row with its Turn button and turns it, and then turns the piece in hand", () => {
+      const selectedItem = renderWithHand();
+      const chair: ISelectedItem = {
+        id: "oak_chair",
+        skin: "oak_chair",
+        type: "equipment",
+      };
+
+      openTab("furniture");
+      clickTurn("oak_chair");
+
+      expect(selectedItem()).toEqual({ ...chair, turn: 1 });
+      expect(rowIcon("oak_chair")).toEqual(lookIcon("oak_chair", 1));
+
+      clickTurn("oak_chair");
+      clickTurn("oak_chair");
+
+      expect(selectedItem()).toEqual({ ...chair, turn: 3 });
+      expect(rowIcon("oak_chair")).toEqual(lookIcon("oak_chair", 3));
+      expect(rowIcon("oak_chair").mirror).toBe("scaleX(-1)");
+    });
+
+    it("shows the look in hand only on the row in hand, and the front again on a row that is no longer in hand", () => {
+      const selectedItem = renderWithHand();
+
+      openTab("furniture");
+      clickTurn("oak_chair");
+      clickTurn("oak_bench");
+
+      expect(selectedItem()).toEqual({
+        id: "oak_bench",
+        skin: "oak_bench",
+        turn: 1,
+        type: "equipment",
+      });
+      expect(rowIcon("oak_bench")).toEqual(lookIcon("oak_bench", 1));
+      expect(rowIcon("oak_chair")).toEqual(frontIcon("oak_chair"));
+
+      fireEvent.click(screen.getByTestId("equipment-oak_table--oak_table"));
+
+      expect(rowIcon("oak_bench")).toEqual(frontIcon("oak_bench"));
+      expect(rowIcon("oak_table")).toEqual(frontIcon("oak_table"));
     });
   });
 
@@ -412,6 +565,7 @@ describe("<SideMenu />", () => {
         selectItem={vitest.fn()}
         selectTree={selectTree}
         selectedItem={selectedItem()}
+        turnEquipment={vitest.fn()}
       />
     ));
 
@@ -483,6 +637,7 @@ describe("<SideMenu />", () => {
         selectEquipment={vitest.fn()}
         selectItem={vitest.fn()}
         selectTree={vitest.fn()}
+        turnEquipment={vitest.fn()}
       />
     ));
 
@@ -558,6 +713,7 @@ describe("<SideMenu />", () => {
           selectItem={vitest.fn()}
           selectTree={vitest.fn()}
           selectedItem={selectedItem()}
+          turnEquipment={vitest.fn()}
         />
       ));
 
@@ -646,6 +802,7 @@ describe("<SideMenu />", () => {
           selectItem={selectItem}
           selectTree={vitest.fn()}
           selectedItem={selectedItem()}
+          turnEquipment={vitest.fn()}
         />
       ));
 
@@ -711,6 +868,7 @@ describe("<SideMenu />", () => {
           selectEquipment={vitest.fn()}
           selectItem={selectItem}
           selectTree={vitest.fn()}
+          turnEquipment={vitest.fn()}
         />
       ));
 
@@ -1037,6 +1195,7 @@ describe("<SideMenu />", () => {
           selectEquipment={selectEquipment}
           selectItem={vitest.fn()}
           selectTree={vitest.fn()}
+          turnEquipment={vitest.fn()}
         />
       ));
 
@@ -1065,6 +1224,7 @@ describe("<SideMenu />", () => {
           selectEquipment={selectEquipment}
           selectItem={vitest.fn()}
           selectTree={vitest.fn()}
+          turnEquipment={vitest.fn()}
         />
       ));
 
@@ -1133,6 +1293,7 @@ describe("<SideMenu />", () => {
           selectEquipment={vitest.fn()}
           selectItem={vitest.fn()}
           selectTree={vitest.fn()}
+          turnEquipment={vitest.fn()}
         />
       ));
 

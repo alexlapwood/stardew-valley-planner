@@ -246,6 +246,37 @@ describe("planRegionErase", () => {
     });
   });
 
+  describe("with a turned piece of furniture", () => {
+    // The Mahogany Dining Table at 30, 44 covers x 30-31 and y 44-47 in its
+    // side turn, and x 30-34 and y 44-45 at its front.
+    const table: IInstalledEquipment = {
+      ...chest(30, 0, 44),
+      equipmentId: "mahogany_dining_table",
+      skin: "mahogany_dining_table",
+      turn: 1,
+    };
+    const plan = planWith({ currentEquipment: { 44: { 30: [table] } } });
+    const erasedOn = (x: number, y: number) =>
+      planRegionErase(plan, farmMap, { x1: x, x2: x, y1: y, y2: y }, 3)
+        .erasedItems;
+
+    it("takes the piece from any tile of its turned box", () => {
+      [
+        [30, 44],
+        [31, 45],
+        [30, 46],
+        [31, 47],
+      ].forEach(([x, y]) => {
+        expect(erasedOn(x, y)).toEqual([table]);
+      });
+    });
+
+    it("does not take the piece from a tile of its front box only", () => {
+      expect(erasedOn(32, 44)).toEqual([]);
+      expect(erasedOn(34, 45)).toEqual([]);
+    });
+  });
+
   describe("with a rug", () => {
     it("takes a chair, then the rug under it, then the floor under the rug", () => {
       const chair = {

@@ -13,6 +13,7 @@ interface IProps {
   // A search hides the other rows instead of removing them, so each row keeps
   // its picked skin.
   shownIds?: ReadonlySet<string>;
+  turnEquipment: () => void;
 }
 
 export default function EquipmentMenu(props: IProps) {
@@ -31,6 +32,7 @@ export default function EquipmentMenu(props: IProps) {
             setIsOpen={(isOpen) => {
               props.setOpenDropdownId(isOpen ? equipmentId : undefined);
             }}
+            turnEquipment={props.turnEquipment}
           />
         )}
       </For>

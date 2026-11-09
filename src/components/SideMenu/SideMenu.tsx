@@ -32,6 +32,7 @@ interface IProps {
   selectItem: (item: ISelectedItem) => void;
   selectTree: (treeId: string) => void;
   selectedItem?: ISelectedItem;
+  turnEquipment: () => void;
 }
 
 type TTabId = "buildings" | "crops" | TItemTabId;
@@ -195,6 +196,7 @@ export default function SideMenu(props: IProps) {
         selectedItem={props.selectedItem}
         setOpenDropdownId={setOpenDropdownId}
         shownIds={shownItemIds()[tabId]}
+        turnEquipment={props.turnEquipment}
       />
     );
   };

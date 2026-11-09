@@ -116,11 +116,14 @@ type TPlantedItem = IPlantedCrop | IPlantedTree;
 // no other end, because a later thing on the tile ends it (shownDays).
 type TFarmItem = TPlantedItem | IInstalledEquipment;
 
+// turn is the place of the look of a piece of furniture in the turns of its
+// skin. The plan keeps no turn for the front, turns[0].
 interface IInstalledEquipment {
   dateInstalled: number;
   dateDestroyed?: number;
   equipmentId: string;
   skin: string;
+  turn?: number;
   type: "equipment";
   variant?: number;
   x: number;
@@ -128,11 +131,13 @@ interface IInstalledEquipment {
 }
 
 // The id of a house upgrade is its level. colors are the colours of the
-// paint item.
+// paint item. turn is the look of the piece of furniture in hand, as the plan
+// keeps it (IInstalledEquipment).
 interface ISelectedItem {
   colors?: TBrushColors;
   id: string;
   skin?: string;
+  turn?: number;
   type:
     | "building"
     | "crop"

@@ -14,7 +14,9 @@ interface IUnderSprite extends ISpriteBox {
 }
 
 // under are the pieces that go under the sprite, at dx, dy from its top-left.
+// The game draws a flipped look as its sprite mirrored (SV › Furniture.draw).
 interface IProps extends ISpriteBox {
+  flipped?: boolean;
   size: number;
   under?: readonly IUnderSprite[];
 }
@@ -33,6 +35,7 @@ export default function FitSprite(props: IProps) {
         height: `${props.size}px`,
         overflow: "hidden",
         position: "relative",
+        transform: props.flipped === true ? "scaleX(-1)" : undefined,
         width: `${props.size}px`,
       }}
     >

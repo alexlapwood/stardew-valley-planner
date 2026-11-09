@@ -1,3 +1,4 @@
+import { equipmentForRegion } from "../helpers/equipmentPlacement";
 import { readFarmData, toSavedFarmData } from "./farmData";
 
 const validCrop = {
@@ -920,6 +921,64 @@ describe("Farm data", () => {
         expect(cell).not.toHaveProperty("variant");
       });
     });
+
+    // The Oak Bench has 4 looks, and the Oak Table does not turn.
+    describe("turns", () => {
+      const bench = {
+        ...validEquipment,
+        equipmentId: "oak_bench",
+        skin: "oak_bench",
+      };
+
+      it("keeps a turn of a look after the front", () => {
+        [1, 2, 3].forEach((turn) => {
+          const cell = { ...bench, turn };
+          const read = readFarmData(farmWithEquipment(cell));
+
+          expect(read?.badItems).toEqual([]);
+          expect(read?.data.equipment).toEqual({ 3: { 7: [cell] } });
+        });
+      });
+
+      it("drops a turn that the skin does not have, and keeps the cell at its front", () => {
+        const theories = [
+          { ...bench, turn: 0 },
+          { ...bench, turn: 4 },
+          { ...bench, turn: -1 },
+          { ...bench, turn: 1.5 },
+          { ...bench, turn: "1" },
+          { ...bench, turn: null },
+          { ...bench, turn: true },
+        ];
+
+        theories.forEach((theory) => {
+          const read = readFarmData(farmWithEquipment(theory));
+
+          expect(read?.badItems).toEqual([]);
+          expect(read?.data.equipment).toEqual({ 3: { 7: [bench] } });
+          expect(read?.data.equipment[3][7][0]).not.toHaveProperty("turn");
+        });
+
+        const table = {
+          ...validEquipment,
+          equipmentId: "oak_table",
+          skin: "oak_table",
+        };
+
+        expect(
+          readFarmData(farmWithEquipment({ ...table, turn: 1 }))?.data
+            .equipment,
+        ).toEqual({ 3: { 7: [table] } });
+      });
+
+      it("reads a piece of a plan from before the turns at its front, as it is", () => {
+        const read = readFarmData(farmWithEquipment(bench));
+
+        expect(read?.badItems).toEqual([]);
+        expect(read?.data.equipment[3][7][0]).toEqual(bench);
+        expect(read?.data.equipment[3][7][0]).not.toHaveProperty("turn");
+      });
+    });
   });
 
   describe("toSavedFarmData", () => {
@@ -1047,6 +1106,43 @@ describe("Farm data", () => {
       expect(readFarmData(saved)?.badItems).toEqual([]);
       expect(readFarmData(saved)?.data.equipment).toEqual({
         3: { 7: [table] },
+      });
+    });
+
+    it("saves the turn of a piece put down in a turn, and no turn for a piece put down at its front, and reads them back", () => {
+      const chairInHand: ISelectedItem = {
+        id: "oak_chair",
+        skin: "oak_chair",
+        type: "equipment",
+      };
+      const [front] = equipmentForRegion(
+        { ...chairInHand, turn: 0 },
+        { x1: 7, x2: 7, y1: 3, y2: 3 },
+        4,
+      );
+      const [back] = equipmentForRegion(
+        { ...chairInHand, turn: 2 },
+        { x1: 8, x2: 8, y1: 3, y2: 3 },
+        4,
+      );
+      const saved = JSON.parse(
+        toSavedFarmData({
+          buildings: [],
+          crops: {},
+          cutBushes: [],
+          date: 0,
+          equipment: { 3: { 7: [front], 8: [back] } },
+          farm: "beach",
+          houseUpgrades: [],
+          petBowlPaints,
+        }),
+      ) as { equipment: IFarmEquipment };
+
+      expect(saved.equipment[3][7][0]).not.toHaveProperty("turn");
+      expect(saved.equipment[3][8][0]).toHaveProperty("turn", 2);
+      expect(readFarmData(saved)?.badItems).toEqual([]);
+      expect(readFarmData(saved)?.data.equipment).toEqual({
+        3: { 7: [front], 8: [back] },
       });
     });
 

@@ -2,7 +2,6 @@ import { crops as cropDetails } from "../data/game/crops.json";
 import { trees as treeDetails } from "../data/game/trees.json";
 import { findBadUpgrade } from "../helpers/buildingTiers";
 import { isFarmId, type TFarmId } from "../helpers/farmMapLoader";
-import { isFloorVariant } from "../helpers/floorVariant";
 import { hasSkin, isItem } from "../helpers/items";
 import {
   isGroundBuilding,
@@ -11,6 +10,7 @@ import {
 import { migratePlanFile } from "../migrations";
 import { readCutBushes } from "./bushCutsData";
 import { readHouseColorPaints } from "./colorPaintData";
+import { cleanEquipmentCell } from "./equipmentData";
 import { readGreenhouseRepair, readHouseUpgrades } from "./fixedBuildingsData";
 import { readBuildingLooks, readPetBowlPaints } from "./paintData";
 
@@ -254,18 +254,6 @@ function isFarmShape(value: unknown): value is IFarmShape {
   );
 }
 
-// A bad variant is dropped, not the cell, because the draw code has a
-// fallback look for a floor cell with no variant.
-function withoutBadVariant(cell: Cell) {
-  if (cell.variant === undefined || isFloorVariant(cell.variant)) {
-    return cell;
-  }
-
-  const { variant: _variant, ...rest } = cell;
-
-  return rest;
-}
-
 export function readFarmData(value: unknown) {
   value = migratePlanFile(value);
 
@@ -278,7 +266,7 @@ export function readFarmData(value: unknown) {
     "equipment",
     value.equipment,
     isEquipmentCell,
-    withoutBadVariant,
+    cleanEquipmentCell,
   );
   const buildings = keepGoodBuildings(value.buildings);
   const house = readHouseUpgrades(value.houseUpgrades);

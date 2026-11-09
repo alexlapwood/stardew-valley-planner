@@ -2,15 +2,21 @@ import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { type ComponentProps, createSignal } from "solid-js";
 
 import { items } from "../../../../data/game/items.json";
+import { pickEquipment, turnItemInHand } from "../../../../helpers/handTurn";
 import EquipmentMenuItem from "./EquipmentMenuItem";
 
 type TItemProps = ComponentProps<typeof EquipmentMenuItem>;
 
-function renderItem(props: Partial<TItemProps> = {}) {
+// The hand changes as the page changes it, so a test can start with a piece in
+// hand.
+function renderItem(props: Partial<TItemProps> = {}, inHand?: ISelectedItem) {
   const [isOpen, setIsOpen] = createSignal(false);
-  const [selectedItem, setSelectedItem] = createSignal<ISelectedItem>();
+  const [selectedItem, setSelectedItem] = createSignal(inHand);
   const selectEquipment = vitest.fn((equipmentId: string, skin: string) => {
-    setSelectedItem({ id: equipmentId, skin, type: "equipment" });
+    setSelectedItem((current) => pickEquipment(current, equipmentId, skin));
+  });
+  const turnEquipment = vitest.fn(() => {
+    setSelectedItem(turnItemInHand);
   });
 
   const result = render(() => (
@@ -21,16 +27,68 @@ function renderItem(props: Partial<TItemProps> = {}) {
       selectEquipment={selectEquipment}
       selectedItem={selectedItem()}
       setIsOpen={setIsOpen}
+      turnEquipment={turnEquipment}
       {...props}
     />
   ));
 
-  return { ...result, isOpen, selectEquipment };
+  return { ...result, isOpen, selectedItem, selectEquipment, turnEquipment };
 }
 
 function trigger() {
   return screen.getByTestId("equipment-dropdown--trigger");
 }
+
+function turnButton(equipmentId: string) {
+  return screen.queryByTestId(`equipment-turn--${equipmentId}`);
+}
+
+function clickTurn(equipmentId: string) {
+  const button = turnButton(equipmentId);
+
+  if (button === null) {
+    throw new Error(`The ${equipmentId} row has no Turn button.`);
+  }
+
+  fireEvent.click(button);
+}
+
+function iconBox(container: HTMLElement) {
+  const box = shownRow(container).querySelector<HTMLElement>(
+    ".sdv-list-item-icon > .FitSprite",
+  );
+
+  if (box === null) {
+    throw new Error("The row has no fitted icon.");
+  }
+
+  return box;
+}
+
+function iconSprite(container: HTMLElement) {
+  return iconBox(container).querySelector<HTMLElement>(".sprite")?.style
+    .backgroundPosition;
+}
+
+function spritePosition(rect: TSpriteRect | undefined) {
+  return rect
+    ?.slice(0, 2)
+    .map((position) => `-${position}px`)
+    .join(" ");
+}
+
+function lookSprite(equipmentId: string, turn: number) {
+  return spritePosition(
+    items[equipmentId].skins[equipmentId]?.turns?.[turn]?.sprite,
+  );
+}
+
+const chairInHand = (turn?: number): ISelectedItem => ({
+  id: "oak_chair",
+  skin: "oak_chair",
+  type: "equipment",
+  ...(turn === undefined ? {} : { turn }),
+});
 
 function shownRow(container: HTMLElement) {
   const row = container.querySelector<HTMLElement>(":scope > div > div");
@@ -109,6 +167,208 @@ describe("<EquipmentMenuItem />", () => {
         "Skins for Stone Fence",
       );
     });
+  });
+
+  describe("Turn button", () => {
+    const benchInHand: ISelectedItem = {
+      id: "oak_bench",
+      skin: "oak_bench",
+      turn: 1,
+      type: "equipment",
+    };
+
+    it.each([
+      "oak_chair",
+      "oak_bench",
+      "mahogany_dining_table",
+      "dining_chair",
+    ])("is on the row of %s, which turns", (equipmentId) => {
+      renderItem({ equipmentId });
+
+      expect(turnButton(equipmentId)).not.toBeNull();
+    });
+
+    it.each(["aluminum_can", "oak_table", "decorative_lantern", "scarecrow"])(
+      "is not on the row of %s, which has 1 look",
+      (equipmentId) => {
+        renderItem({ equipmentId });
+
+        expect(turnButton(equipmentId)).toBeNull();
+      },
+    );
+
+    it("has the name Turn only for a screen reader, and no title", () => {
+      const { container } = renderItem({ equipmentId: "oak_chair" });
+      const button = turnButton("oak_chair");
+
+      expect(button?.getAttribute("aria-label")).toBe("Turn");
+      expect(button?.textContent).toBe("⟳");
+      expect(button?.firstElementChild?.getAttribute("aria-hidden")).toBe(
+        "true",
+      );
+      expect(container.querySelectorAll("[title]")).toHaveLength(0);
+    });
+
+    it("goes before the dropdown trigger, which stays at the right end of the row", () => {
+      const { container } = renderItem({ equipmentId: "dining_chair" });
+
+      expect(shownRow(container).lastElementChild).toBe(trigger());
+      expect(trigger().previousElementSibling).toBe(turnButton("dining_chair"));
+    });
+
+    it("turns the piece in hand, and does not select the row again", () => {
+      const { selectEquipment, selectedItem, turnEquipment } = renderItem(
+        { equipmentId: "oak_chair" },
+        chairInHand(1),
+      );
+
+      clickTurn("oak_chair");
+
+      expect(turnEquipment).toHaveBeenCalledOnce();
+      expect(selectEquipment).not.toHaveBeenCalled();
+      expect(selectedItem()).toEqual(chairInHand(2));
+    });
+
+    it.each([
+      ["an empty hand", undefined],
+      ["another piece in hand", benchInHand],
+    ])(
+      "picks the row once and turns it to its first side look, from %s",
+      (_, inHand) => {
+        const { selectEquipment, selectedItem, turnEquipment } = renderItem(
+          { equipmentId: "oak_chair" },
+          inHand,
+        );
+
+        clickTurn("oak_chair");
+
+        expect(selectEquipment).toHaveBeenCalledExactlyOnceWith(
+          "oak_chair",
+          "oak_chair",
+        );
+        expect(turnEquipment).toHaveBeenCalledOnce();
+        expect(selectedItem()).toEqual(chairInHand(1));
+      },
+    );
+
+    it("goes round the looks of the piece, and back to the front", () => {
+      const { selectedItem } = renderItem({ equipmentId: "oak_chair" });
+
+      const looks = [1, 2, 3, 4].map(() => {
+        clickTurn("oak_chair");
+
+        return selectedItem();
+      });
+
+      expect(looks).toEqual([
+        chairInHand(1),
+        chairInHand(2),
+        chairInHand(3),
+        chairInHand(),
+      ]);
+    });
+
+    it("closes the open dropdown of its row when it picks the row, as a row click does", () => {
+      const { container, isOpen } = renderItem({ equipmentId: "dining_chair" });
+
+      fireEvent.click(trigger());
+      clickTurn("dining_chair");
+
+      expect(isOpen()).toBe(false);
+      expect(options(container)).toHaveLength(0);
+    });
+
+    it("closes the open dropdown of its row when it turns the piece in hand", () => {
+      const { container, isOpen, selectEquipment, turnEquipment } = renderItem(
+        { equipmentId: "dining_chair" },
+        {
+          id: "dining_chair",
+          skin: "dining_chair_67",
+          turn: 1,
+          type: "equipment",
+        },
+      );
+
+      fireEvent.click(trigger());
+      clickTurn("dining_chair");
+
+      expect(isOpen()).toBe(false);
+      expect(options(container)).toHaveLength(0);
+      expect(turnEquipment).toHaveBeenCalledOnce();
+      expect(selectEquipment).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("icon of the piece in hand", () => {
+    it("shows the look in hand on the row of the piece in hand", () => {
+      const { container } = renderItem(
+        { equipmentId: "oak_chair" },
+        chairInHand(1),
+      );
+
+      expect(iconSprite(container)).toBe(lookSprite("oak_chair", 1));
+      expect(iconBox(container).style.transform).toBe("");
+    });
+
+    it("mirrors a flipped look", () => {
+      const { container } = renderItem(
+        { equipmentId: "oak_chair" },
+        chairInHand(3),
+      );
+
+      expect(items.oak_chair.skins.oak_chair?.turns?.[3]?.flipped).toBe(true);
+      expect(iconSprite(container)).toBe(lookSprite("oak_chair", 3));
+      expect(iconBox(container).style.transform).toBe("scaleX(-1)");
+    });
+
+    it("shows the front on a row that is not in hand", () => {
+      const { container } = renderItem(
+        { equipmentId: "oak_chair" },
+        { id: "oak_bench", skin: "oak_bench", turn: 3, type: "equipment" },
+      );
+
+      expect(iconSprite(container)).toBe(
+        spritePosition(items.oak_chair.skins.oak_chair?.icon),
+      );
+      expect(iconBox(container).style.transform).toBe("");
+    });
+
+    it("shows the front again when the piece in hand turns back to it", () => {
+      const { container } = renderItem(
+        { equipmentId: "oak_chair" },
+        chairInHand(3),
+      );
+
+      clickTurn("oak_chair");
+
+      expect(iconSprite(container)).toBe(
+        spritePosition(items.oak_chair.skins.oak_chair?.icon),
+      );
+      expect(iconBox(container).style.transform).toBe("");
+    });
+
+    it.each([
+      ["oak_bench", 3],
+      ["mahogany_dining_table", 1],
+    ])(
+      "fits the tall look of %s in the 16 px box, by its longest side as a wide front",
+      (equipmentId, turn) => {
+        const { container } = renderItem(
+          { equipmentId },
+          { id: equipmentId, skin: equipmentId, turn, type: "equipment" },
+        );
+        const [, , width = 0, height = 0] =
+          items[equipmentId].skins[equipmentId]?.turns?.[turn]?.sprite ?? [];
+        const fitted = iconBox(container).firstElementChild;
+
+        expect(height).toBeGreaterThan(width);
+        expect(iconBox(container).style.width).toBe("16px");
+        expect(iconBox(container).style.height).toBe("16px");
+        expect(
+          fitted instanceof HTMLElement ? fitted.style.transform : undefined,
+        ).toBe(`scale(${16 / height})`);
+      },
+    );
   });
 
   it("updates the selected equipment when equipment is clicked", () => {

@@ -18,6 +18,7 @@ describe("<EquipmentMenu />", () => {
         equipmentIds={["scarecrow", "sprinkler", "fence"]}
         selectEquipment={vitest.fn()}
         setOpenDropdownId={vitest.fn()}
+        turnEquipment={vitest.fn()}
       />
     ));
 
@@ -33,6 +34,7 @@ describe("<EquipmentMenu />", () => {
         equipmentIds={equipmentIds}
         selectEquipment={vitest.fn()}
         setOpenDropdownId={vitest.fn()}
+        turnEquipment={vitest.fn()}
       />
     ));
 
@@ -49,6 +51,7 @@ describe("<EquipmentMenu />", () => {
         openDropdownId="sprinkler"
         selectEquipment={vitest.fn()}
         setOpenDropdownId={vitest.fn()}
+        turnEquipment={vitest.fn()}
       />
     ));
 
@@ -72,6 +75,7 @@ describe("<EquipmentMenu />", () => {
         openDropdownId={openDropdownId()}
         selectEquipment={vitest.fn()}
         setOpenDropdownId={changeOpenDropdownId}
+        turnEquipment={vitest.fn()}
       />
     ));
 

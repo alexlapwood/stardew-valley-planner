@@ -33,6 +33,30 @@ describe("previewErase", () => {
     expect(preview?.emptyTiles).toEqual([{ x: 32, y: 45 }]);
   });
 
+  it("shows the whole turned box of a turned piece that goes, from the far tile of that box", () => {
+    // The Oak Bench at 30, 44 covers x 30 and y 44-45 in its side turn.
+    const bench: IInstalledEquipment = {
+      ...table,
+      equipmentId: "oak_bench",
+      skin: "oak_bench",
+      turn: 3,
+    };
+    const preview = previewErase(
+      { currentCrops: {}, currentEquipment: { 44: { 30: [bench] } } },
+      testFarmMap,
+      3,
+      { x1: 30, x2: 31, y1: 45, y2: 45 },
+      pickAxe,
+    );
+
+    expect(preview?.goneItems).toEqual([bench]);
+    expect(preview?.goneTiles).toEqual([
+      { x: 30, y: 44 },
+      { x: 30, y: 45 },
+    ]);
+    expect(preview?.emptyTiles).toEqual([{ x: 31, y: 45 }]);
+  });
+
   it("shows the tile of a 1 by 1 item that goes, and the empty tiles of the region", () => {
     const keg: IInstalledEquipment = {
       ...table,

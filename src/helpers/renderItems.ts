@@ -8,7 +8,7 @@ import {
   isCropHereToday,
   isEquipmentHereToday,
 } from "./farm";
-import { getBottomRow } from "./furniture";
+import { getBottomRow, getFurnitureLook } from "./furniture";
 import { getItem, getItemSkin, getSkinSprite } from "./items";
 import { isRugThing } from "./planThings";
 import { renderFenceToContext } from "./renderFences";
@@ -244,19 +244,22 @@ export function renderEquipmentToContext(
 }
 
 // The game draws a piece with the bottom-left corner of its sprite on the
-// bottom-left corner of its box (SV › Furniture.updateDrawPosition).
+// bottom-left corner of its box, also in a turn, so a tall turn goes up past
+// its box. A flipped look is mirrored in the same place
+// (SV › Furniture.updateDrawPosition, Furniture.draw).
 function renderFurnitureToContext(
   context: CanvasRenderingContext2D,
   itemsImage: CanvasImageSource,
   piece: IInstalledEquipment,
 ) {
-  const rect = getItemSkin(piece.equipmentId, piece.skin)?.sprite;
+  const { flipped, size, sprite } = getFurnitureLook(piece);
 
-  if (rect !== undefined) {
-    const [, , , height] = rect;
-    const bottom = (getBottomRow(piece) + 1) * 16;
+  if (sprite !== undefined) {
+    const [, , , height] = sprite;
+    const bottom = (piece.y + size.height) * 16;
+    const draw = flipped ? drawSpriteFlipped : drawSprite;
 
-    drawSprite(context, itemsImage, rect, piece.x * 16, bottom - height);
+    draw(context, itemsImage, sprite, piece.x * 16, bottom - height);
   }
 }
 

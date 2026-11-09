@@ -6,7 +6,15 @@ interface IBoxSize {
   width: number;
 }
 
-type TBoxedItem = Pick<IInstalledEquipment, "equipmentId" | "skin">;
+// The box and the sprite of a thing in its turn. A flipped look draws as the
+// sprite mirrored.
+export interface IFurnitureLook {
+  flipped: boolean;
+  size: IBoxSize;
+  sprite?: TSpriteRect;
+}
+
+type TBoxedItem = Pick<IInstalledEquipment, "equipmentId" | "skin" | "turn">;
 
 interface ITileItems {
   currentCrops: IFarmCrops;
@@ -30,9 +38,48 @@ export function isRugItem(itemId: string) {
   );
 }
 
+// A skin that does not turn has 1 look: its front.
+export function getLookCount(equipmentId: string, skin: string) {
+  return getItemSkin(equipmentId, skin)?.turns?.length ?? 1;
+}
+
+function findTurn(itemSkin: IItemSkin | undefined, turn: unknown) {
+  return typeof turn === "number" && Number.isInteger(turn) && turn >= 1
+    ? itemSkin?.turns?.at(turn)
+    : undefined;
+}
+
+// The plan keeps a turn only for a look after the front.
+export function isStoredTurn(
+  equipmentId: string,
+  skin: string,
+  turn: unknown,
+): turn is number {
+  return findTurn(getItemSkin(equipmentId, skin), turn) !== undefined;
+}
+
+// A turn that the skin does not have shows the front, as the read of the plan
+// makes it (equipmentData).
+export function getFurnitureLook({
+  equipmentId,
+  skin,
+  turn,
+}: TBoxedItem): IFurnitureLook {
+  const itemSkin = getItemSkin(equipmentId, skin);
+  const look = findTurn(itemSkin, turn);
+
+  return look === undefined
+    ? {
+        flipped: false,
+        size: itemSkin?.size ?? unitBox,
+        sprite: itemSkin?.sprite,
+      }
+    : { flipped: look.flipped === true, size: look.size, sprite: look.sprite };
+}
+
 // Only a piece of furniture has a box that is bigger than 1 tile.
-export function getBoxSize({ equipmentId, skin }: TBoxedItem): IBoxSize {
-  return getItemSkin(equipmentId, skin)?.size ?? unitBox;
+export function getBoxSize(boxedItem: TBoxedItem): IBoxSize {
+  return getFurnitureLook(boxedItem).size;
 }
 
 function getItemBox(farmItem: TFarmItem): IFarmSpot {
@@ -68,33 +115,43 @@ function isInBox(farmItem: TFarmItem, tile: IFarmTile) {
   );
 }
 
-const largestBox = Object.values(items).reduce(
-  (largest, { skinOrder, skins }) =>
-    skinOrder.reduce((box, skin) => {
-      const { height, width } = skins[skin]?.size ?? unitBox;
+const boxSizes = Object.values(items).flatMap(({ skinOrder, skins }) =>
+  skinOrder.flatMap((skin) => [
+    skins[skin]?.size ?? unitBox,
+    ...(skins[skin]?.turns ?? []).map(({ size }) => size),
+  ]),
+);
 
-      return {
-        height: Math.max(box.height, height),
-        width: Math.max(box.width, width),
-      };
-    }, largest),
+const largestBox = boxSizes.reduce(
+  (box, { height, width }) => ({
+    height: Math.max(box.height, height),
+    width: Math.max(box.width, width),
+  }),
   unitBox,
 );
 
+// The front of a long table is wide and its turn is tall, so the search reads
+// only the offsets that a box covers, not all of the largest box.
+const boxOffsets = Array.from({ length: largestBox.height }, (_, dy) =>
+  Array.from({ length: largestBox.width }, (__, dx): TTileOffset => [dx, dy]),
+)
+  .flat()
+  .filter(([dx, dy]) =>
+    boxSizes.some(({ height, width }) => dx < width && dy < height),
+  );
+
 // A thing whose box covers the tile can be kept on a tile up and to the left
-// of it, as far as the largest box goes.
+// of it, as far as the boxes go.
 export function getEquipmentOn(
   currentEquipment: IFarmEquipment,
   tile: IFarmTile,
 ) {
   const found: IInstalledEquipment[] = [];
 
-  for (let dy = 0; dy < largestBox.height; dy += 1) {
-    for (let dx = 0; dx < largestBox.width; dx += 1) {
-      const kept = currentEquipment[tile.y - dy]?.[tile.x - dx] ?? [];
+  for (const [dx, dy] of boxOffsets) {
+    const kept = currentEquipment[tile.y - dy]?.[tile.x - dx] ?? [];
 
-      found.push(...kept.filter((installed) => isInBox(installed, tile)));
-    }
+    found.push(...kept.filter((installed) => isInBox(installed, tile)));
   }
 
   return found;

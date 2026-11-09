@@ -3,7 +3,7 @@ import { mergeDeep } from "immutable";
 import type { IDragRegion } from "./dragPlacement";
 import { forEachTileInRegion } from "./farm";
 import { isRandomFloor, type TPickFloorVariant } from "./floorVariant";
-import { isFurnitureItem } from "./furniture";
+import { isFurnitureItem, isStoredTurn } from "./furniture";
 import { checkEquipmentToInstall, type ICurrentItems } from "./itemPlacement";
 import { getDefaultSkin } from "./items";
 
@@ -28,6 +28,9 @@ export function equipmentForRegion(
   const pickVariant = isRandomFloor(selectedItem.id, skin)
     ? pickFloorVariant
     : undefined;
+  const turn = isStoredTurn(selectedItem.id, skin, selectedItem.turn)
+    ? selectedItem.turn
+    : undefined;
   const region = getPutRegion(selectedItem.id, highlightedRegion);
 
   forEachTileInRegion(region, (x, y) => {
@@ -42,6 +45,10 @@ export function equipmentForRegion(
 
     if (pickVariant !== undefined) {
       equipmentToInstall.variant = pickVariant(x, y);
+    }
+
+    if (turn !== undefined) {
+      equipmentToInstall.turn = turn;
     }
 
     equipmentToInstallList.push(equipmentToInstall);

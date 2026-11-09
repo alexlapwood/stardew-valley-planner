@@ -31,9 +31,19 @@ interface IFloorSkin {
   winterBlock?: TSpriteRect;
 }
 
+// A look of a piece of furniture that the player can turn. The game draws a
+// flipped look as the sprite mirrored (SV › Furniture.draw).
+interface IItemTurn {
+  flipped?: true;
+  size: { height: number; width: number };
+  sprite: TSpriteRect;
+}
+
 // size is the box of a piece of furniture in tiles, in its default turn. The
 // game draws the sprite with its bottom-left corner on the bottom-left corner
-// of the box (SV › Furniture.updateDrawPosition).
+// of the box (SV › Furniture.updateDrawPosition). turns are the looks of a
+// piece that turns, in the order of the game (SV › Furniture.rotate), and
+// turns[0] is the front: the sprite and the size of the skin.
 interface IItemSkin {
   buy?: Partial<Record<string, IShopOffer>>;
   crowRange?: IItemRange;
@@ -47,6 +57,7 @@ interface IItemSkin {
   size?: { height: number; width: number };
   sprite?: TSpriteRect;
   spritesBySeason?: Partial<Record<string, TSpriteRect>>;
+  turns?: IItemTurn[];
   waterRange?: IItemRange;
 }
 

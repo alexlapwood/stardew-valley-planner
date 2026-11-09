@@ -21,6 +21,7 @@ import {
   hasDevFarmSwitch,
   parseDevFarmSwitch,
 } from "../../helpers/devFarmSwitch";
+import { pickEquipment, turnItemInHand } from "../../helpers/handTurn";
 import {
   date,
   openPlanFile,
@@ -214,7 +215,7 @@ export const StardewValleySeasonalPlanner: Component<Props> = ({
                       setSelectedItem({ id: cropId, type: "crop" });
                     }}
                     selectEquipment={(id: string, skin: string) => {
-                      setSelectedItem({ id, skin, type: "equipment" });
+                      setSelectedItem(pickEquipment(selectedItem(), id, skin));
                     }}
                     selectItem={(item: ISelectedItem) => {
                       setSelectedItem(item);
@@ -223,6 +224,9 @@ export const StardewValleySeasonalPlanner: Component<Props> = ({
                       setSelectedItem({ id: treeId, type: "tree" });
                     }}
                     selectedItem={selectedItem()}
+                    turnEquipment={() => {
+                      setSelectedItem(turnItemInHand);
+                    }}
                   />
                 </div>
               </div>

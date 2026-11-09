@@ -127,6 +127,26 @@ describe("getItemMarks", () => {
     ).toEqual(["rug", "floor", { layer: "item", row: 4 }]);
   });
 
+  it("puts each green tile of a turned piece at the bottom row of its turned box", () => {
+    // The Oak Bench at 3, 4 covers y 4-5 in its side turn.
+    const bench = { ...thingOn("oak_bench", "oak_bench", 3), turn: 1 };
+
+    expect(
+      getItemMarks(
+        makePreview({
+          placed: [bench],
+          placedTiles: [
+            { x: 3, y: 4 },
+            { x: 3, y: 5 },
+          ],
+        }),
+      ).map(({ depth }) => depth),
+    ).toEqual([
+      { layer: "item", row: 5 },
+      { layer: "item", row: 5 },
+    ]);
+  });
+
   it("keeps 1 amber mark for a blocked tree and 1 red mark for a refused tile, and gives no mark to a blocker", () => {
     expect(
       getItemMarks(

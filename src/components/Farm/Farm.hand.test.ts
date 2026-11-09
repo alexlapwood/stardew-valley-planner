@@ -2,6 +2,7 @@ import mockImages from "../../__helpers__/images";
 import { makeTestFarmMapFile } from "../../__mocks__/testFarmMap";
 import { buildings } from "../../data/game/buildings.json";
 import { crops } from "../../data/game/crops.json";
+import { items } from "../../data/game/items.json";
 import { atlasUrls } from "../../helpers/atlas";
 import { getCropSprites } from "../../helpers/crop";
 import { decodeFarmMap } from "../../helpers/farmMap";
@@ -223,6 +224,13 @@ const woodFloor: ISelectedItem = {
 
 const wrapper: ISelectedItem = { id: "wrapper", type: "equipment" };
 
+// The Oak Bench is 1 by 2 in its side turns, and its last look is flipped.
+const sideBench = (turn: number): ISelectedItem => ({
+  id: "oak_bench",
+  turn,
+  type: "equipment",
+});
+
 // The apple at 5, 6 is mature on day 28, and its crown covers 4-6, 2-5.
 const apple: IPlantedTree = {
   datePlanted: 0,
@@ -358,6 +366,55 @@ describe("drawPlan with a thing in hand", () => {
       "item 6,6",
       "red 6,6",
     ]);
+  });
+
+  it("draws a turned piece in hand on the green tiles of its turned box, at the bottom row of that box", () => {
+    const names = drawHand({
+      region: cursorOn(5, 5),
+      selectedItem: sideBench(1),
+    });
+
+    expect(names.filter(onTiles("5,5", "6,5", "5,6"))).toEqual([
+      "green 5,5",
+      "green 5,6",
+      "item 5,6",
+    ]);
+  });
+
+  it("draws no turned piece in hand when a tile of its turned box is red", () => {
+    const names = drawHand({
+      equipment: at(installed("scarecrow", 5, 6)),
+      region: cursorOn(5, 5),
+      selectedItem: sideBench(1),
+    });
+
+    expect(names.filter(onTiles("5,5", "5,6"))).toEqual([
+      "green 5,5",
+      "item 5,6",
+      "red 5,6",
+    ]);
+  });
+
+  it("draws a flipped look in hand mirrored, with its bottom on the bottom of its box", () => {
+    const [x, y, width, height] = items.oak_bench.skins.oak_bench?.turns?.[3]
+      ?.sprite ?? [0, 0, 0, 0];
+
+    expect(height).toBe(48);
+
+    mockContext.scale.mockClear();
+    mockContext.translate.mockClear();
+
+    const calls = draw({ region: cursorOn(5, 5), selectedItem: sideBench(3) });
+
+    expect(mockContext.scale.mock.calls).toEqual([[-1, 1]]);
+    expect(mockContext.translate.mock.calls).toEqual([
+      [5 * 16 + width, 7 * 16 - height],
+    ]);
+    expect(
+      calls
+        .filter(isDrawOf(atlasUrls.items))
+        .map(({ args }) => args.slice(0, 8)),
+    ).toEqual([[x, y, width, height, 0, 0, width, height]]);
   });
 
   it("draws a piece of furniture in hand over the farmhouse deck, at the row of the deck", () => {

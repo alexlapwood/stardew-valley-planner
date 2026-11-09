@@ -5,6 +5,7 @@ import { items } from "../../../../data/game/items.json";
 import { atlasSprite } from "../../../../helpers/atlas";
 import { createClickAway } from "../../../../helpers/clickAway";
 import { getSeasonName } from "../../../../helpers/date";
+import { getFurnitureLook, getLookCount } from "../../../../helpers/furniture";
 import { createEscapeKey } from "../../../../helpers/keyboard";
 import BigText from "../../../BigText/BigText";
 import FitSprite from "../../../FitSprite/FitSprite";
@@ -20,6 +21,7 @@ interface IProps {
   selectEquipment: (equipmentId: string, skin: string) => void;
   selectedItem?: ISelectedItem;
   setIsOpen: (isOpen: boolean) => void;
+  turnEquipment: () => void;
 }
 
 const iconSize = 16;
@@ -39,10 +41,43 @@ export default function EquipmentMenuItem(props: IProps) {
     props.selectedItem?.type === "equipment" &&
     props.selectedItem.id === props.equipmentId;
 
+  const isInHand = (skinKey: string) =>
+    isSelected() && props.selectedItem?.skin === skinKey;
+
   const close = () => {
     if (props.isOpen) {
       props.setIsOpen(false);
     }
+  };
+
+  const select = (skinKey: string) => {
+    close();
+    setPickedSkin(skinKey);
+    props.selectEquipment(props.equipmentId, skinKey);
+  };
+
+  // As the arrows of a building row do, the button also picks its row, so the
+  // first click on a row that is not in hand already shows the next look.
+  const turn = (skinKey: string) => {
+    close();
+
+    if (!isInHand(skinKey)) {
+      select(skinKey);
+    }
+
+    props.turnEquipment();
+  };
+
+  const getHandLook = (skinKey: string) => {
+    const turnInHand = props.selectedItem?.turn;
+
+    return isInHand(skinKey) && turnInHand !== undefined
+      ? getFurnitureLook({
+          equipmentId: props.equipmentId,
+          skin: skinKey,
+          turn: turnInHand,
+        })
+      : undefined;
   };
 
   createClickAway(
@@ -58,12 +93,21 @@ export default function EquipmentMenuItem(props: IProps) {
     ));
 
   // A piece of furniture can be many tiles wide, so it shrinks to fit the icon
-  // box, as a building does.
-  const renderIcon = (skin: IItemSkin) => {
+  // box, as a building does. The row of the piece in hand shows the look that
+  // goes on the farm.
+  const renderIcon = (skinKey: string, skin: IItemSkin) => {
     const rect = skin.spritesBySeason?.[getSeasonName(props.date)] ?? skin.icon;
 
     if (item().kind === "furniture") {
-      return <FitSprite {...atlasSprite("items", rect)} size={iconSize} />;
+      const handLook = getHandLook(skinKey);
+
+      return (
+        <FitSprite
+          {...atlasSprite("items", handLook?.sprite ?? rect)}
+          flipped={handLook?.flipped}
+          size={iconSize}
+        />
+      );
     }
 
     const scale = Math.min(1, iconSize / Math.max(rect[2], rect[3]));
@@ -93,35 +137,49 @@ export default function EquipmentMenuItem(props: IProps) {
     return (
       <div
         class={cn("sdv-list-item", "flex-horizontal", {
-          selected: isSelected() && props.selectedItem?.skin === skinKey,
+          selected: isInHand(skinKey),
         })}
         data-testid={`equipment-${props.equipmentId}--${skinKey}`}
         onClick={() => {
-          close();
-          setPickedSkin(skinKey);
-          props.selectEquipment(props.equipmentId, skinKey);
+          select(skinKey);
         }}
       >
-        <div class="sdv-list-item-icon">{renderIcon(skin)}</div>
+        <div class="sdv-list-item-icon">{renderIcon(skinKey, skin)}</div>
         <div class="EquipmentMenuItem--name flex">
           <BigText>{skin.name}</BigText>
         </div>
 
-        {isTrigger === true && hasSkins() && (
+        {isTrigger === true && (
           <>
-            <button
-              aria-expanded={props.isOpen}
-              aria-label={`Skins for ${skin.name}`}
-              class={cn("EquipmentMenuItem--toggle", {
-                "sdv-button-down": !props.isOpen,
-                "sdv-button-up": props.isOpen,
-              })}
-              data-testid="equipment-dropdown--trigger"
-              onClick={(event) => {
-                event.stopPropagation();
-                props.setIsOpen(!props.isOpen);
-              }}
-            />
+            {getLookCount(props.equipmentId, skinKey) > 1 && (
+              <button
+                aria-label="Turn"
+                class="EquipmentMenuItem--turn"
+                data-testid={`equipment-turn--${props.equipmentId}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  turn(skinKey);
+                }}
+                type="button"
+              >
+                <span aria-hidden="true">⟳</span>
+              </button>
+            )}
+            {hasSkins() && (
+              <button
+                aria-expanded={props.isOpen}
+                aria-label={`Skins for ${skin.name}`}
+                class={cn("EquipmentMenuItem--toggle", {
+                  "sdv-button-down": !props.isOpen,
+                  "sdv-button-up": props.isOpen,
+                })}
+                data-testid="equipment-dropdown--trigger"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  props.setIsOpen(!props.isOpen);
+                }}
+              />
+            )}
           </>
         )}
       </div>

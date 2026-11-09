@@ -10,6 +10,7 @@ import {
 import { items } from "../../data/game/items.json";
 import { atlasUrls } from "../../helpers/atlas";
 import { loadFarmScene, type TFarmId } from "../../helpers/farmMapLoader";
+import { turnItemInHand } from "../../helpers/handTurn";
 import { getShownDays } from "../../helpers/shownDays";
 import {
   buildings,
@@ -1519,6 +1520,62 @@ describe("placing floors", () => {
       expect(placedFloor).not.toHaveProperty("variant");
     });
     expect(random).not.toHaveBeenCalled();
+  });
+});
+
+describe("turning a piece of furniture in hand", () => {
+  // The Oak Bench is 2 by 1 at its front and 1 by 2 in its side turn.
+  const bench: ISelectedItem = {
+    id: "oak_bench",
+    skin: "oak_bench",
+    type: "equipment",
+  };
+
+  it("shows and puts down the turn that the hand has when the drag ends, and puts the next piece down in the same turn", () => {
+    const [selectedItem, setSelectedItem] = createSignal<
+      ISelectedItem | undefined
+    >(bench);
+    render(() => (
+      <Farm
+        currentFarm="standard"
+        date={date}
+        images={mockImages}
+        selectedItem={selectedItem()}
+        zoom={1}
+      />
+    ));
+    const canvas = screen.getByTestId("farm-canvas");
+
+    fireEvent.mouseDown(canvas, { button: leftButton, ...pointOnTile(3, 3) });
+    fireEvent.mouseMove(canvas, {
+      buttons: buttonsBitByButton[leftButton],
+      ...pointOnTile(3, 3),
+    });
+    expect(getHighlightedTiles("green")).toContainEqual([4, 3]);
+
+    drawImage.mockClear();
+    setSelectedItem(turnItemInHand);
+
+    expect(getHighlightedTiles("green")).toEqual([
+      [3, 3],
+      [3, 4],
+    ]);
+
+    fireEvent.mouseUp(canvas, { button: leftButton, ...pointOnTile(3, 3) });
+    dragAcrossTiles([6, 3], [6, 3]);
+
+    const sideBench = {
+      dateInstalled: date,
+      equipmentId: "oak_bench",
+      skin: "oak_bench",
+      turn: 1,
+      type: "equipment",
+      y: 3,
+    };
+
+    expect(equipment()).toEqual({
+      3: { 3: [{ ...sideBench, x: 3 }], 6: [{ ...sideBench, x: 6 }] },
+    });
   });
 });
 

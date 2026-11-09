@@ -93,6 +93,48 @@ function previewOf(
   });
 }
 
+describe("previewItems with a turned piece of furniture", () => {
+  // The Mahogany Dining Table is 2 by 4 in its side turn.
+  const longTable: ISelectedItem = {
+    id: "mahogany_dining_table",
+    skin: "mahogany_dining_table",
+    type: "equipment",
+  };
+
+  it("puts the piece down with its turn, and shows the tiles of its turned box", () => {
+    const check = previewOf({ ...longTable, turn: 1 }, onTableTile);
+
+    expect(check?.placed).toEqual([
+      {
+        dateInstalled: 5,
+        equipmentId: "mahogany_dining_table",
+        skin: "mahogany_dining_table",
+        turn: 1,
+        type: "equipment",
+        x: 10,
+        y: 20,
+      },
+    ]);
+    expect(check?.placedTiles).toEqual([
+      ...boxTiles,
+      { x: 10, y: 22 },
+      { x: 11, y: 22 },
+      { x: 10, y: 23 },
+      { x: 11, y: 23 },
+    ]);
+  });
+
+  it("puts the front down with no turn", () => {
+    [undefined, 0].forEach((turn) => {
+      const [placed] =
+        previewOf({ ...longTable, turn }, onTableTile)?.placed ?? [];
+
+      expect(placed).toBeDefined();
+      expect(placed).not.toHaveProperty("turn");
+    });
+  });
+});
+
 describe("getHandItems", () => {
   it("gives the piece in hand on its tile when all the tiles of its box are good", () => {
     expect(getHandItems(preview())).toEqual({
