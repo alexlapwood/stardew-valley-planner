@@ -1457,3 +1457,136 @@ describe("a piece of furniture", () => {
     });
   });
 });
+
+// The Wrapper and the Aluminum Can are rugs.
+const rugOn = (date: number, tile = farTile, rugId = "wrapper") =>
+  itemOn(rugId, rugId, tile, date);
+
+function partsOf(things: readonly TFarmItem[]): IPlanParts {
+  return {
+    crops: things.filter(
+      (thing): thing is TPlantedItem => thing.type !== "equipment",
+    ),
+    equipment: things.filter(
+      (thing): thing is IInstalledEquipment => thing.type === "equipment",
+    ),
+  };
+}
+
+const shownAlone = (thing: TFarmItem) =>
+  getShownDays(planOf(partsOf([thing])), thing);
+
+describe("a rug", () => {
+  it.each<[string, (date: number) => TFarmItem]>([
+    ["a floor", farFloorOn],
+    ["a chair", (date) => itemOn("oak_chair", "oak_chair", farTile, date)],
+    ["a table, on a far tile of its box", (date) => tableOn(date)],
+    ["an item", (date) => itemOn("keg", "keg", farTile, date)],
+    ["a fence", (date) => itemOn("fence", "wood_fence", farTile, date)],
+    ["a crop", farParsnipOn],
+  ])(
+    "goes under %s, and that thing on the rug, in both click orders and date orders, and ends neither (🧱)",
+    (_, thingOn) => {
+      [
+        [0, 5],
+        [5, 0],
+        [5, 5],
+      ].forEach(([rugDate, thingDate]) => {
+        const rug = rugOn(rugDate);
+        const thing = thingOn(thingDate);
+        const both = planOf(partsOf([rug, thing]));
+
+        expect([
+          putDown(rug, partsOf([thing])).isPlaced,
+          putDown(thing, partsOf([rug])).isPlaced,
+        ]).toEqual([true, true]);
+        expect([getShownDays(both, rug), getShownDays(both, thing)]).toEqual([
+          shownAlone(rug),
+          shownAlone(thing),
+        ]);
+      });
+    },
+  );
+
+  it.each(["apple", "tea_bush"])(
+    "goes under an earlier or a later %s, and ends neither (🧱)",
+    (treeId) => {
+      const tree: IPlantedTree = { ...appleTree, ...farTile, treeId };
+
+      expect([
+        putDown(rugOn(0), { crops: [tree] }),
+        putDown(rugOn(20), { crops: [tree] }),
+      ]).toEqual([
+        { isPlaced: true, lastDay: undefined },
+        { isPlaced: true, lastDay: undefined },
+      ]);
+      expect(
+        getShownDays(planOf({ crops: [tree], equipment: [rugOn(20)] }), tree)
+          .lastDay,
+      ).toBeUndefined();
+    },
+  );
+
+  it("refuses a rug on a rug that is there on its start day, in both click orders (🚫)", () => {
+    const can = rugOn(5, farTile, "aluminum_can");
+
+    expect([
+      putDown(rugOn(5), { equipment: [can] }).isPlaced,
+      putDown(can, { equipment: [rugOn(5)] }).isPlaced,
+      putDown(rugOn(8), { equipment: [can] }).isPlaced,
+    ]).toEqual([false, false, false]);
+  });
+
+  it("puts a rug down before a later rug, which ends it on its start day (⏳)", () => {
+    expect(
+      putDown(rugOn(0), { equipment: [rugOn(5, farTile, "aluminum_can")] }),
+    ).toEqual({ isPlaced: true, lastDay: 4 });
+  });
+
+  describe("on a planned building", () => {
+    // The barn at 10, 30 covers x 10-16 and y 30-33, which are all solid.
+    const barn: IPlannedBuilding = {
+      buildingId: "barn",
+      datePlaced: 10,
+      x: 10,
+      y: 30,
+    };
+    const solidTile = { x: 12, y: 31 };
+
+    it.each([
+      ["before the barn", 0],
+      ["on the order day of the barn", 10],
+      ["while the barn stands", 20],
+    ])(
+      "goes on a solid tile %s, and ends neither, because the barn goes on a rug in the game (🧱)",
+      (_, date) => {
+        const rug = rugOn(date, solidTile);
+
+        expect(putDown(rug, { buildings: [barn] })).toEqual({
+          isPlaced: true,
+          lastDay: undefined,
+        });
+        expect(
+          getShownDays(planOf({ buildings: [barn], equipment: [rug] }), barn)
+            .lastDay,
+        ).toBeUndefined();
+      },
+    );
+
+    it("goes on the porch of a Cabin while it stands, where a chair cannot go", () => {
+      const cabin = { ...barn, buildingId: "cabin" };
+
+      expect([
+        putDown(rugOn(20, { x: 11, y: 32 }), { buildings: [cabin] }).isPlaced,
+        putDown(porchChairOn(20), { buildings: [cabin] }).isPlaced,
+      ]).toEqual([true, false]);
+    });
+  });
+
+  it("does not go on a solid tile of the farmhouse, which stands from the first day, and goes on its deck", () => {
+    expect([
+      putDown(rugOn(0, { x: 61, y: 13 }), {}).isPlaced,
+      putDown(rugOn(0, { x: 60, y: 15 }), {}).isPlaced,
+    ]).toEqual([false, true]);
+  });
+});

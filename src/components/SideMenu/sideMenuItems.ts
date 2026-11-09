@@ -8,7 +8,6 @@ import { getBaseBuildingId } from "../../helpers/buildingTiers";
 import { isInSeedMenu } from "../../helpers/crop";
 import { getSeasonName } from "../../helpers/date";
 import { defaultFarmLooks } from "../../helpers/defaultBuildings";
-import { isRugItem } from "../../helpers/furniture";
 import {
   farmhouseId,
   getHouseLook,
@@ -260,6 +259,6 @@ export function searchBuildingRows(search: string) {
 
 export function getTabItemIds(tabId: TItemTabId) {
   return Object.keys(items)
-    .filter((itemId) => getItemTabId(itemId) === tabId && !isRugItem(itemId))
+    .filter((itemId) => getItemTabId(itemId) === tabId)
     .toSorted((a, b) => compareNames(getItemName(a), getItemName(b)));
 }

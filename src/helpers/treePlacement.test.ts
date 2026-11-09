@@ -192,6 +192,30 @@ describe("the sapling tiles", () => {
   });
 });
 
+// The Wrapper is a rug.
+const wrapper = (dateInstalled: number): IInstalledEquipment => ({
+  ...scarecrow(dateInstalled),
+  equipmentId: "wrapper",
+  skin: "wrapper",
+});
+
+describe("a sapling and a rug", () => {
+  it.each([
+    ["apple", 0],
+    ["apple", 20],
+    ["tea_bush", 0],
+    ["tea_bush", 20],
+  ])(
+    "plants a %s sapling with a rug from day %i on its tile, and the rug does not end it (🧱)",
+    (treeId, rugDate) => {
+      const sapling = tree(10, { treeId });
+
+      expect(canPlantTree(sapling, [], [wrapper(rugDate)])).toBe(true);
+      expect(lastDayWith(sapling, [], [wrapper(rugDate)])).toBeUndefined();
+    },
+  );
+});
+
 function canPlantNear(treeToPlant: IPlantedTree, otherTree: IPlantedTree) {
   return (
     checkTreesToPlant(

@@ -1,0 +1,61 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`getSoilMap > creates a soil map from the current farm items 1`] = `
+[
+  [
+    0,
+  ],
+  [
+    ,
+    0,
+    0,
+    0,
+    0,
+    0,
+  ],
+  [
+    ,
+    0,
+    0,
+    0,
+    0,
+    0,
+  ],
+  [
+    ,
+    0,
+    0,
+    undefined,
+    0,
+    0,
+  ],
+  [
+    ,
+    0,
+    0,
+    0,
+    0,
+    0,
+  ],
+  [
+    ,
+    0,
+    0,
+    0,
+    0,
+    0,
+  ],
+]
+`;
+
+exports[`getSoilMap > does not return soil under paths 1`] = `
+[
+  [
+    ,
+    0,
+  ],
+  [
+    0,
+  ],
+]
+`;

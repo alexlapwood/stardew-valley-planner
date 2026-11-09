@@ -11,7 +11,7 @@ import {
   type ICurrentItems,
 } from "./itemPlacement";
 import { getFootprintTiles } from "./plannedBuildings";
-import { isFloorThing, type TPlanThing } from "./planThings";
+import { isFloorThing, isRugThing, type TPlanThing } from "./planThings";
 import { getShownDays } from "./shownDays";
 
 // The thing on a tile that an erase takes.
@@ -40,15 +40,25 @@ function toTop(farmItem: TFarmItem | undefined): TTopThing | undefined {
   return farmItem === undefined ? undefined : { farmItem, type: "farmItem" };
 }
 
+type TEquipmentLayer = "floor" | "item" | "rug";
+
+function getEquipmentLayer(installed: IInstalledEquipment): TEquipmentLayer {
+  if (isFloorThing(installed)) {
+    return "floor";
+  }
+
+  return isRugThing(installed) ? "rug" : "item";
+}
+
 // A piece of furniture is a layer of each tile of its box.
 function findEquipment(
   { currentItems, date, daysOf }: ILayerScene,
   tile: IFarmTile,
-  isFloorLayer: boolean,
+  layer: TEquipmentLayer,
 ) {
   return findEquipmentToDestroy(
     getEquipmentOn(currentItems.currentEquipment, tile).filter(
-      (installed) => isFloorThing(installed) === isFloorLayer,
+      (installed) => getEquipmentLayer(installed) === layer,
     ),
     date,
     daysOf,
@@ -61,7 +71,7 @@ const findItem: TFindLayer = (scene, tile) =>
       getCropsAtLocation(scene.currentItems.currentCrops, tile.x, tile.y),
       scene.date,
       scene.daysOf,
-    ) ?? findEquipment(scene, tile, false),
+    ) ?? findEquipment(scene, tile, "item"),
   );
 
 const findBuilding: TFindLayer = ({ buildingAt, fixedSpots }, tile) => {
@@ -76,14 +86,23 @@ const findBuilding: TFindLayer = ({ buildingAt, fixedSpots }, tile) => {
   return fixed === undefined ? undefined : { spot: fixed.name, type: "fixed" };
 };
 
+const findRug: TFindLayer = (scene, tile) =>
+  toTop(findEquipment(scene, tile, "rug"));
+
 const findFloor: TFindLayer = (scene, tile) =>
-  toTop(findEquipment(scene, tile, true));
+  toTop(findEquipment(scene, tile, "floor"));
 
 // The layers of a tile from the top down. An item can stand on an open tile
-// of a building, such as the corner of the Cabin, and a floor stays under a
-// building. A crop, a tree and a bush of the farm map share their tile with
-// nothing, and the bush erase is in bushCuts.
-const tileLayers: readonly TFindLayer[] = [findItem, findBuilding, findFloor];
+// of a building, such as the corner of the Cabin. A rug lies under all the
+// other things but a floor, and a floor stays under a building. A crop and a
+// tree share their tile only with a rug, a bush of the farm map shares it
+// with nothing, and the bush erase is in bushCuts.
+const tileLayers: readonly TFindLayer[] = [
+  findItem,
+  findBuilding,
+  findRug,
+  findFloor,
+];
 
 // A thing that the erase cannot change, such as the farmhouse on a day with
 // no upgrade, is not a layer, so that the erase can still take the floor

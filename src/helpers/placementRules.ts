@@ -11,7 +11,7 @@ import {
   isSolidBuildingTile,
 } from "./defaultBuildings";
 import { flagsAt, isOnMap } from "./farmMap";
-import { isFurnitureItem } from "./furniture";
+import { isFurnitureItem, isRugItem } from "./furniture";
 import { getItemSkin, isFloorItem } from "./items";
 import {
   getPlacedBuildingsOver,
@@ -147,10 +147,25 @@ export function canWaterAt(
 // NoFurniture tiles, so a piece can go on an open tile of a building, such as
 // the deck of the farmhouse, as an item can (Furniture.canBePlacedHere,
 // GetAdditionalFurniturePlacementStatus, Building.isTilePassable).
-function canPlaceFurnitureAt(map: IFarmMap, { onSomeDay }: ITileFlagsOverDays) {
+function canPlaceFurnitureAt(map: IFarmMap, flags: number) {
   const { blocked, noFurniture, water } = map.ruleFlags;
 
-  return (onSomeDay & (blocked | noFurniture | water)) === 0;
+  return (flags & (blocked | noFurniture | water)) === 0;
+}
+
+// A planned building can go on a rug, so the plan takes a rug on any tile of
+// a planned building too (tileSharing). The fixed buildings stand from the
+// first day, so a rug can only come after them, and their blocked tiles
+// refuse it.
+function getFurnitureFlags(
+  map: IFarmMap,
+  { equipmentId }: TPlacedEquipment,
+  { x, y }: IFarmTile,
+  { onSomeDay }: ITileFlagsOverDays,
+) {
+  return isRugItem(equipmentId)
+    ? getPlacementFlags(map)[y * map.width + x]
+    : onSomeDay;
 }
 
 // x and y are 1 tile of the box of the equipment.
@@ -170,7 +185,10 @@ export function canInstallAt(
   const { blocked, floorable, noSprinklers } = map.ruleFlags;
 
   if (isFurnitureItem(equipment.equipmentId)) {
-    return canPlaceFurnitureAt(map, flags);
+    return canPlaceFurnitureAt(
+      map,
+      getFurnitureFlags(map, equipment, { x, y }, flags),
+    );
   }
 
   if (isFloorItem(equipment.equipmentId)) {

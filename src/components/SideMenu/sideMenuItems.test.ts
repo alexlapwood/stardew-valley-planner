@@ -207,29 +207,30 @@ describe("getTabItemIds", () => {
     expect(getTabItemIds("decorations")).not.toContain("oak_chair");
   });
 
-  it("lists each item that is not a rug in exactly 1 tab", () => {
+  it("lists each item in exactly 1 tab", () => {
     expect(
       [
         ...getTabItemIds("items"),
         ...getTabItemIds("decorations"),
         ...getTabItemIds("furniture"),
       ].toSorted(),
-    ).toEqual(
-      Object.keys(items)
-        .filter((itemId) => !isRugItem(itemId))
-        .toSorted(),
-    );
+    ).toEqual(Object.keys(items).toSorted());
   });
 
-  it("hides the rugs, which only the furniture tab has", () => {
+  it("lists the rugs in the furniture tab, A-Z with the other pieces", () => {
     const rugIds = Object.keys(items).filter(isRugItem);
+    const furnitureIds = getTabItemIds("furniture");
 
     expect(rugIds).not.toEqual([]);
     expect(rugIds.every((itemId) => getItemTabId(itemId) === "furniture")).toBe(
       true,
     );
-    expect(
-      getTabItemIds("furniture").filter((itemId) => rugIds.includes(itemId)),
-    ).toEqual([]);
+    expect(furnitureIds).toEqual(expect.arrayContaining(rugIds));
+    expect(furnitureIds.indexOf("wrapper")).toBeGreaterThan(
+      furnitureIds.indexOf("oak_chair"),
+    );
+    expect(furnitureIds.indexOf("aluminum_can")).toBeLessThan(
+      furnitureIds.indexOf("oak_chair"),
+    );
   });
 });

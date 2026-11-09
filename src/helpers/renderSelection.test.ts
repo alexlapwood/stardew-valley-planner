@@ -36,6 +36,19 @@ const appleOn = (x: number, y: number): IPlantedTree => ({
   y,
 });
 
+const thingOn = (
+  equipmentId: string,
+  skin: string,
+  x: number,
+): IInstalledEquipment => ({
+  dateInstalled: 0,
+  equipmentId,
+  skin,
+  type: "equipment",
+  x,
+  y: 4,
+});
+
 function makePreview(overrides: Partial<IItemPreview>): IItemPreview {
   return {
     blocked: [],
@@ -100,6 +113,20 @@ describe("drawBlockerTiles", () => {
 });
 
 describe("getItemMarks", () => {
+  it("puts the green tile of a rug under the rugs, of a floor under the floors, and of another thing at its row", () => {
+    const things = [
+      thingOn("wrapper", "wrapper", 1),
+      thingOn("flooring", "wood_floor", 2),
+      thingOn("oak_chair", "oak_chair", 3),
+    ];
+
+    expect(
+      getItemMarks(makePreview({ placed: things, placedTiles: things })).map(
+        ({ depth }) => depth,
+      ),
+    ).toEqual(["rug", "floor", { layer: "item", row: 4 }]);
+  });
+
   it("keeps 1 amber mark for a blocked tree and 1 red mark for a refused tile, and gives no mark to a blocker", () => {
     expect(
       getItemMarks(

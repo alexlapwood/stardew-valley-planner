@@ -1,6 +1,6 @@
 import { crops } from "../data/game/crops.json";
 import { isSolidBuildingTile } from "./defaultBuildings";
-import { getFarmItemTiles } from "./furniture";
+import { getFarmItemTiles, isRugItem } from "./furniture";
 import { getItemSkin, isFloorItem } from "./items";
 import {
   getDoorTile,
@@ -19,6 +19,14 @@ export function isFloorThing(thing: TPlanThing) {
     !isBuilding(thing) &&
     thing.type === "equipment" &&
     isFloorItem(thing.equipmentId)
+  );
+}
+
+export function isRugThing(thing: TPlanThing) {
+  return (
+    !isBuilding(thing) &&
+    thing.type === "equipment" &&
+    isRugItem(thing.equipmentId)
   );
 }
 

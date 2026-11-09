@@ -165,6 +165,7 @@ function drawKindOf(image: CanvasImageSource, sx: number, sy: number) {
     ["soil", "/images/hoeDirt.png"],
     ["highlight", "/images/highlight-green.png"],
     ["crop", atlasUrls.crops],
+    ["item", atlasUrls.items],
   ].find(([, path]) => image.src.includes(path))?.[0];
 }
 
@@ -602,6 +603,46 @@ describe("drawPlan", () => {
       "building",
     ]);
   });
+
+  it("draws a placed rug on the ground: over the floors, and under the soil of a crop on it, the shadows and all sprites", () => {
+    const canvas = document.createElement("canvas");
+    const parsnip: IPlantedCrop = {
+      cropId: "parsnip",
+      datePlanted: 0,
+      type: "crop",
+      x: 4,
+      y: 4,
+    };
+
+    drawPlan(canvas, {
+      buildings: [],
+      crops: { 4: { 4: [parsnip] } },
+      date: 0,
+      equipment: {
+        4: { 4: [installed("wrapper", "wrapper", 4, 4)] },
+        6: { 6: [installed("flooring", "wood_floor", 6, 6)] },
+      },
+      images: mockImages,
+      pickFloorVariant: () => 0,
+      scene: makeScene(),
+    });
+
+    const kinds = contextOf(canvas)
+      .drawImage.mock.calls.map(([image, sx, sy]) => drawKindOf(image, sx, sy))
+      .filter((kind) => kind !== undefined);
+    const runs = kinds.filter((kind, index) => kind !== kinds[index - 1]);
+
+    expect(runs).toEqual([
+      "base",
+      "floor",
+      "item",
+      "soil",
+      "shadow",
+      "building",
+      "crop",
+      "building",
+    ]);
+  });
 });
 
 const coopTop = 576;
@@ -933,6 +974,19 @@ describe("drawPlan with an erase", () => {
     expect(draws.indexOf("red item 2,4")).toBeGreaterThan(
       draws.indexOf("cabin"),
     );
+  });
+
+  it("draws a rug that goes on the ground, as a floor, with only its red tile over all the map and no red copy of it", () => {
+    const draws = drawErase(
+      [],
+      { 3: { 3: [installed("wrapper", "wrapper", 3, 3)] } },
+      cursorOn(3, 3),
+    );
+
+    expect(draws.filter((draw) => /^(red|item)/u.test(draw))).toEqual([
+      "item",
+      "red 3,3",
+    ]);
   });
 });
 

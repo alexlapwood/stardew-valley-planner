@@ -221,6 +221,8 @@ const woodFloor: ISelectedItem = {
   type: "equipment",
 };
 
+const wrapper: ISelectedItem = { id: "wrapper", type: "equipment" };
+
 // The apple at 5, 6 is mature on day 28, and its crown covers 4-6, 2-5.
 const apple: IPlantedTree = {
   datePlanted: 0,
@@ -385,6 +387,37 @@ describe("drawPlan with a thing in hand", () => {
       "floor 5,5",
       "item 5,5",
     ]);
+  });
+
+  it("draws a rug in hand with the rugs: over the floors and its green tile, and under the soil and the sprites", () => {
+    const parsnip: IPlantedCrop = {
+      cropId: "parsnip",
+      datePlanted: 0,
+      type: "crop",
+      x: 6,
+      y: 5,
+    };
+    const calls = draw({
+      crops: { 5: { 6: [parsnip] } },
+      equipment: at({ ...installed("flooring", 4, 5), skin: "wood_floor" }),
+      region: cursorOn(5, 5),
+      selectedItem: wrapper,
+    });
+    const names = calls.flatMap((call) =>
+      isDrawOf("/images/hoeDirt.png")(call) ? ["soil"] : namesOf([call]),
+    );
+
+    expect(
+      names.filter(
+        (name) => name === "soil" || onTiles("4,5", "5,5", "6,5")(name),
+      ),
+    ).toEqual(["floor 4,5", "green 5,5", "item 5,5", "soil", "crop 6,5"]);
+  });
+
+  it("draws no rug in hand on a red tile", () => {
+    const names = drawHand({ region: cursorOn(34, 11), selectedItem: wrapper });
+
+    expect(names.filter(onTiles("34,11"))).toEqual(["red 34,11"]);
   });
 
   it("draws a floor in hand over the base of the pet bowl, and under the bowl, which does not fade for a tile of its footprint", () => {

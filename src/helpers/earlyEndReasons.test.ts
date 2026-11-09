@@ -1,7 +1,7 @@
 import { describeEarlyEnds } from "./earlyEndReasons";
+import type { IEndCause } from "./endCauses";
 import type { TPlanThing } from "./planThings";
 import type { IEarlyEnd } from "./shownDays";
-import type { IEndCause } from "./tileSharing";
 import { getTooltipText } from "./tooltip";
 
 const viewDate = 2;
@@ -100,6 +100,8 @@ describe("describeEarlyEnds for 1 thing", () => {
     ["🌿", tree("tea_bush", 0, 0)],
     ["🪵", woodFence(0, 0)],
     ["🧱", equipment("flooring", "wood_floor", 0, 0)],
+    ["🪑", equipment("oak_chair", "oak_chair", 0, 0)],
+    ["🪑", equipment("wrapper", "wrapper", 0, 0)],
     ["📦", equipment("scarecrow", "scarecrow", 0, 0)],
     ["🏚️", building("well", 0, 0)],
   ])("gives the end with the icon %s of the new thing", (icon, newThing) => {
@@ -122,6 +124,12 @@ describe("describeEarlyEnds for 1 thing", () => {
       equipment("flooring", "stone_floor", 0, 0, 10),
       "tile",
     ],
+    [
+      "🪑 An Oak Chair is here",
+      equipment("oak_chair", "oak_chair", 0, 0, 10),
+      "tile",
+    ],
+    ["🪑 A Wrapper is here", equipment("wrapper", "wrapper", 0, 0, 10), "tile"],
     [
       "📦 An Iridium Sprinkler is here",
       equipment("sprinkler", "iridium_sprinkler", 0, 0, 10),
@@ -213,6 +221,7 @@ describe("describeEarlyEnds for a drag", () => {
     ["tea bushes", (x) => tree("tea_bush", x, 0)],
     ["fences", (x) => equipment("fence", "gate", x, 0)],
     ["floors", (x) => equipment("flooring", "wood_floor", x, 0)],
+    ["pieces of furniture", (x) => equipment("oak_chair", "oak_chair", x, 0)],
     ["items", (x) => equipment("scarecrow", "scarecrow", x, 0)],
   ])("names the new things %s", (plural, thingAt) => {
     const newThings = [thingAt(0), thingAt(1), thingAt(2)];

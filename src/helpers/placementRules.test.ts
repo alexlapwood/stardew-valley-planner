@@ -3,9 +3,9 @@ import {
   testFarmMap,
   testRuleFlags,
 } from "../__mocks__/testFarmMap";
-import { getScarecrowMap, getSoilMap } from "./farm";
 import { decodeFarmMap } from "./farmMap";
 import { canInstallAt, canPlantAt, canWalkAt } from "./placementRules";
+import { getScarecrowMap, getSoilMap } from "./soilMaps";
 
 type TKind = "crop" | "fence" | "floor" | "scarecrow" | "sprinkler";
 
@@ -325,6 +325,7 @@ function mapWithPlanes(row: string, furnitureRow: string) {
 describe("placement of a piece of furniture", () => {
   const chair = { equipmentId: "oak_chair", skin: "oak_chair" };
   const chest = { equipmentId: "chest", skin: "chest" };
+  const rug = { equipmentId: "wrapper", skin: "wrapper" };
 
   // z: tillable + buildable + floorable, N: tillable + blocked + floorable,
   // g: blocked, 4: water, w: floorable, 0: no flags
@@ -410,6 +411,51 @@ describe("placement of a piece of furniture", () => {
         expect(canInstallAt(testFarmMap, chair, x, y, days(0, 9))).toBe(true);
       },
     );
+
+    it.each([
+      ["the porch", 11, 32],
+      ["a solid tile", 10, 31],
+      ["the open corner", 10, 32],
+    ])(
+      "allows a rug on %s on any day, because the Cabin goes on a rug in the game (tileSharing)",
+      (_, x, y) => {
+        expect([
+          canInstallAt(testFarmMap, rug, x, y, days(20)),
+          canInstallAt(testFarmMap, rug, x, y, days(0)),
+        ]).toEqual([true, true]);
+      },
+    );
+  });
+
+  describe("a rug", () => {
+    it("is refused on the same tiles of the map as a piece", () => {
+      expect(
+        [0, 1, 2, 3, 4, 5, 6].map((x) => canInstallAt(map, rug, x, 0)),
+      ).toEqual([true, false, false, false, false, true, true]);
+    });
+
+    it.each([
+      ["the pet bowl", 53, 7],
+      ["the shipping bin", 72, 14],
+      ["the greenhouse", 28, 12],
+      ["the farmhouse wall", 60, 14],
+      ["the farmhouse porch", 63, 15],
+    ])(
+      "does not go on %s, which stands from the first day, also with planned buildings",
+      (_, x, y) => {
+        expect([
+          canInstallAt(testFarmMap, rug, x, y),
+          canInstallAt(testFarmMap, rug, x, y, {
+            buildings: [{ buildingId: "silo", datePlaced: 5, x: 0, y: 0 }],
+            firstDay: 0,
+          }),
+        ]).toEqual([false, false]);
+      },
+    );
+
+    it("goes on the deck of the farmhouse", () => {
+      expect(canInstallAt(testFarmMap, rug, 60, 15)).toBe(true);
+    });
   });
 });
 

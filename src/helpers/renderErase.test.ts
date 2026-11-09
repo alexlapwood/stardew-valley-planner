@@ -50,6 +50,32 @@ describe("previewErase", () => {
     expect(preview?.goneTiles).toEqual([{ x: 30, y: 44 }]);
     expect(preview?.emptyTiles).toEqual([{ x: 31, y: 44 }]);
   });
+
+  it("shows the tiles of a rug and of a floor that go, with no red copy of their sprites, as they draw on the ground", () => {
+    const preview = previewErase(
+      {
+        currentCrops: {},
+        currentEquipment: {
+          44: {
+            30: [{ ...table, equipmentId: "wrapper", skin: "wrapper" }],
+            31: [
+              { ...table, equipmentId: "flooring", skin: "wood_floor", x: 31 },
+            ],
+          },
+        },
+      },
+      testFarmMap,
+      3,
+      { x1: 30, x2: 31, y1: 44, y2: 44 },
+      pickAxe,
+    );
+
+    expect(preview?.goneItems).toEqual([]);
+    expect(preview?.goneTiles).toEqual([
+      { x: 30, y: 44 },
+      { x: 31, y: 44 },
+    ]);
+  });
 });
 
 describe("getEraseMarks", () => {

@@ -2,7 +2,7 @@ import type { IDragRegion } from "./dragPlacement";
 import { forEachTileInRegion, getFenceMap } from "./farm";
 import type { ICurrentItems } from "./itemPlacement";
 import { getFootprintTiles } from "./plannedBuildings";
-import { getThingTiles, isFloorThing } from "./planThings";
+import { getThingTiles, isFloorThing, isRugThing } from "./planThings";
 import { planRegionErase } from "./regionErase";
 import {
   getItemDraws,
@@ -19,7 +19,7 @@ import type { THighlight, TTileMark } from "./tileMarks";
 // without a thing that goes, so that no tile gets 2 highlights. goneTiles have
 // the whole box of a piece of furniture that goes, also out of the region.
 // goneItems are the crops, the trees and the items that go, but not the
-// floors.
+// floors and the rugs, which draw on the ground and only get the red tiles.
 export interface IErasePreview {
   backTiles: IFarmTile[];
   emptyTiles: IFarmTile[];
@@ -39,6 +39,9 @@ export interface IGoneItemsScene {
 type TItemAtlases = Record<keyof IItemImages, HTMLImageElement>;
 
 const tileKey = ({ x, y }: IFarmTile) => `${x},${y}`;
+
+const isOnGround = (farmItem: TFarmItem) =>
+  isFloorThing(farmItem) || isRugThing(farmItem);
 
 // The preview plans the whole erase, because whether a bush comes back
 // depends on the things that the same erase takes off its tiles.
@@ -80,7 +83,7 @@ export function previewErase(
   const preview: IErasePreview = {
     backTiles: bushes.backTiles,
     emptyTiles: [],
-    goneItems: erasedItems.filter((farmItem) => !isFloorThing(farmItem)),
+    goneItems: erasedItems.filter((farmItem) => !isOnGround(farmItem)),
     goneTiles: [...goneTiles.values()],
     wholeTiles,
   };

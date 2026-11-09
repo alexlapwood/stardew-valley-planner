@@ -13,9 +13,11 @@ export interface ISortDepth {
   row: number;
 }
 
-// "floor" is the depth of a floor, which draws on the ground, under all the
-// sprites.
-export type TTileDepth = ISortDepth | "floor";
+// "floor" and "rug" are the depths of a floor and of a rug, which draw on the
+// ground, under all the sprites, and a rug over the floors.
+type TGroundDepth = "floor" | "rug";
+
+export type TTileDepth = ISortDepth | TGroundDepth;
 
 export type THighlight = "amber" | "green" | "grey" | "red";
 
@@ -38,13 +40,15 @@ export interface ITopMark {
 
 export type TTileMark = IDepthMark | ITopMark;
 
-// The ground draws the marks of the floors: the marks under a floor go
-// before the floors, and the others after all of the ground. drawOverAll
-// draws the top marks, after all the map.
+// The ground draws the marks of the floors and the rugs: the marks under a
+// floor go before the floors, the marks under a rug before the rugs, and the
+// others after all of the ground. drawOverAll draws the top marks, after all
+// the map.
 export interface IMarkDraws {
   drawOverAll: () => void;
   drawOverGround: () => void;
   drawUnderFloors: () => void;
+  drawUnderRugs: () => void;
   sorted: ISortedDraw[];
 }
 
@@ -60,6 +64,9 @@ const tileKey = ({ x, y }: IFarmTile) => `${x},${y}`;
 const isTopMark = (mark: TTileMark): mark is ITopMark => mark.depth === "top";
 
 const isDepthMark = (mark: TTileMark): mark is IDepthMark => !isTopMark(mark);
+
+const isGroundDepth = (depth: TTileDepth): depth is TGroundDepth =>
+  typeof depth === "string";
 
 export function highlightTiles(
   context: CanvasRenderingContext2D,
@@ -85,7 +92,7 @@ function groupBySortDepth(marks: readonly IDepthMark[]) {
   const groups = new Map<string, IMarkGroup>();
 
   marks.forEach(({ colour, depth, place, tile }) => {
-    if (depth === "floor") {
+    if (isGroundDepth(depth)) {
       return;
     }
 
@@ -109,26 +116,24 @@ export function getMarkDraws(
   marks: readonly TTileMark[],
 ): IMarkDraws {
   const depthMarks = marks.filter(isDepthMark);
-  const floorMarks = depthMarks.filter(({ depth }) => depth === "floor");
+  const drawGroundMarks =
+    (depths: readonly TTileDepth[], at: TSortedPlace) => () => {
+      drawMarks(
+        context,
+        images,
+        depthMarks.filter(
+          ({ depth, place }) => depths.includes(depth) && place === at,
+        ),
+      );
+    };
 
   return {
     drawOverAll: () => {
       drawMarks(context, images, marks.filter(isTopMark));
     },
-    drawOverGround: () => {
-      drawMarks(
-        context,
-        images,
-        floorMarks.filter(({ place }) => place === "over"),
-      );
-    },
-    drawUnderFloors: () => {
-      drawMarks(
-        context,
-        images,
-        floorMarks.filter(({ place }) => place === "under"),
-      );
-    },
+    drawOverGround: drawGroundMarks(["floor", "rug"], "over"),
+    drawUnderFloors: drawGroundMarks(["floor"], "under"),
+    drawUnderRugs: drawGroundMarks(["rug"], "under"),
     sorted: groupBySortDepth(depthMarks).map(
       ({ colour, depth, place, tiles }): ISortedDraw => ({
         draw: () => {

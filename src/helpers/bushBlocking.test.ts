@@ -1,7 +1,6 @@
 import { makeTestFarmMapFile } from "../__mocks__/testFarmMap";
 import { checkBuildingOrder } from "./buildingOrders";
 import { checkBuildingToPlace } from "./buildingPlacement";
-import { getScarecrowMap, getWateredSoilMap } from "./farm";
 import { decodeFarmMap } from "./farmMap";
 import {
   checkCropsToPlant,
@@ -10,6 +9,7 @@ import {
 } from "./itemPlacement";
 import { getJunimoAreaMap } from "./junimoArea";
 import { toPlacedBuilding } from "./plannedBuildings";
+import { getScarecrowMap, getWateredSoilMap } from "./soilMaps";
 import { getTreeSchedule } from "./treeGrowth";
 import { checkTreesToPlant } from "./treePlacement";
 

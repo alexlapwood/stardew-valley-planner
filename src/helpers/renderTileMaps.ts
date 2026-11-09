@@ -1,4 +1,4 @@
-import { getSoilMap, getWateredSoilMap } from "./farm";
+import { getSoilMap, getWateredSoilMap } from "./soilMaps";
 
 interface INeighbours {
   e: boolean;

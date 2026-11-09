@@ -19,8 +19,8 @@ export function isFurnitureItem(itemId: string) {
   return getItem(itemId)?.kind === "furniture";
 }
 
-// The player walks over a rug, and other things go on it, which the planner
-// does not have yet, so the menu does not show the rugs.
+// A rug is the only piece of furniture that the player walks over, and other
+// things go on it (tileSharing).
 export function isRugItem(itemId: string) {
   const item = getItem(itemId);
 

@@ -46,6 +46,45 @@ function planWith(more: Partial<ICurrentItems>): ICurrentItems {
   };
 }
 
+// The Wrapper is a rug.
+const rugAt = (x: number, y: number) => ({
+  ...chest(x, 0, y),
+  equipmentId: "wrapper",
+  skin: "wrapper",
+});
+
+function eraseOn(plan: ICurrentItems, { x, y }: IFarmTile) {
+  const erase = planRegionErase(
+    plan,
+    farmMap,
+    { x1: x, x2: x, y1: y, y2: y },
+    3,
+  );
+
+  return {
+    plan: planWith({
+      currentBuildings: erase.buildings,
+      currentCrops: erase.crops,
+      currentEquipment: erase.equipment,
+    }),
+    taken: [...erase.erasedBuildings, ...erase.erasedItems],
+  };
+}
+
+function takenInTurn(plan: ICurrentItems, tile: IFarmTile, turns: number) {
+  return Array.from({ length: turns }).reduce<{
+    plan: ICurrentItems;
+    taken: (IPlannedBuilding | TFarmItem)[][];
+  }>(
+    (turn) => {
+      const next = eraseOn(turn.plan, tile);
+
+      return { plan: next.plan, taken: [...turn.taken, next.taken] };
+    },
+    { plan, taken: [] },
+  ).taken;
+}
+
 describe("planRegionErase", () => {
   it("leaves the plan that it reads as it is, because the preview runs it for each frame", () => {
     const crop = parsnip(19, 0);
@@ -204,6 +243,56 @@ describe("planRegionErase", () => {
 
       expect(erase.erasedItems).toEqual([table]);
       expect(erase.equipment).toEqual({ 44: { 30: [] }, 45: { 31: [floor] } });
+    });
+  });
+
+  describe("with a rug", () => {
+    it("takes a chair, then the rug under it, then the floor under the rug", () => {
+      const chair = {
+        ...chest(30, 0, 44),
+        equipmentId: "oak_chair",
+        skin: "oak_chair",
+      };
+      const rug = rugAt(30, 44);
+      const floor = woodFloor(30, 44);
+      const plan = planWith({
+        currentEquipment: { 44: { 30: [floor, rug, chair] } },
+      });
+
+      expect(takenInTurn(plan, { x: 30, y: 44 }, 4)).toEqual([
+        [chair],
+        [rug],
+        [floor],
+        [],
+      ]);
+    });
+
+    it("takes a crop, then the rug under it", () => {
+      const crop = { ...parsnip(30, 0), y: 44 };
+      const rug = rugAt(30, 44);
+      const plan = planWith({
+        currentCrops: { 44: { 30: [crop] } },
+        currentEquipment: { 44: { 30: [rug] } },
+      });
+
+      expect(takenInTurn(plan, { x: 30, y: 44 }, 2)).toEqual([[crop], [rug]]);
+    });
+
+    it("takes a building on a rug, then the rug", () => {
+      // The barn at 34, 47 covers x 34-40 and y 47-50.
+      const barn: IPlannedBuilding = {
+        buildingId: "barn",
+        datePlaced: 0,
+        x: 34,
+        y: 47,
+      };
+      const rug = rugAt(35, 48);
+      const plan = planWith({
+        currentBuildings: [barn],
+        currentEquipment: { 48: { 35: [rug] } },
+      });
+
+      expect(takenInTurn(plan, { x: 35, y: 48 }, 2)).toEqual([[barn], [rug]]);
     });
   });
 

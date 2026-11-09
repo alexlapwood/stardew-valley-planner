@@ -2,7 +2,7 @@ import { testFarmMap } from "../__mocks__/testFarmMap";
 import { buildings } from "../data/game/buildings.json";
 import { items } from "../data/game/items.json";
 import { defaultFarmLooks, getDefaultBuildingDraws } from "./defaultBuildings";
-import { getItemDraws } from "./renderItems";
+import { getItemDraws, renderRugsToContext } from "./renderItems";
 import { renderSortedDraws } from "./renderSorted";
 
 const image = {} as CanvasImageSource;
@@ -65,6 +65,63 @@ describe("getItemDraws with a piece of furniture", () => {
     const { draws } = drawsOf({ 20: { 10: [table], 11: [keg] } });
 
     expect(draws.map(({ row }) => row)).toEqual([21, 20]);
+  });
+
+  it("gives no sorted draw for a rug, which draws on the ground", () => {
+    const chair = installed("oak_chair", 10, 20);
+    const { calls, draws } = drawsOf({
+      20: { 10: [installed("wrapper", 10, 20), chair] },
+    });
+
+    expect(draws).toHaveLength(1);
+    expect(calls.map((call) => call.slice(1, 5))).toEqual([
+      spriteOf("oak_chair"),
+    ]);
+  });
+});
+
+// A rug is the sprite of the item and its tile.
+function rugsDrawnOn(equipment: IFarmEquipment, date: number) {
+  const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
+  const context = { drawImage } as unknown as CanvasRenderingContext2D;
+
+  renderRugsToContext(context, image, equipment, date);
+
+  return drawImage.mock.calls.map(
+    ([, sx, sy, , , dx, dy]) => `${sx},${sy} at ${dx / 16},${dy / 16}`,
+  );
+}
+
+function rugAt(equipmentId: string, x: number, y: number) {
+  const [sx, sy] = spriteOf(equipmentId);
+
+  return `${sx},${sy} at ${x},${y}`;
+}
+
+describe("renderRugsToContext", () => {
+  it("draws each rug on its tile, from the top row down, and no other thing", () => {
+    expect(
+      rugsDrawnOn(
+        {
+          1: { 4: [installed("flooring", 4, 1)] },
+          3: { 7: [installed("aluminum_can", 7, 3)] },
+          5: { 2: [installed("wrapper", 2, 5), installed("oak_chair", 2, 5)] },
+        },
+        0,
+      ),
+    ).toEqual([rugAt("aluminum_can", 7, 3), rugAt("wrapper", 2, 5)]);
+  });
+
+  it("draws a rug only on the days that it is on the farm", () => {
+    const wrapper = {
+      ...installed("wrapper", 2, 5),
+      dateDestroyed: 4,
+      dateInstalled: 2,
+    };
+
+    expect(
+      [1, 2, 3, 4].map((date) => rugsDrawnOn({ 5: { 2: [wrapper] } }, date)),
+    ).toEqual([[], [rugAt("wrapper", 2, 5)], [rugAt("wrapper", 2, 5)], []]);
   });
 });
 

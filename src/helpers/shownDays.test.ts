@@ -39,6 +39,8 @@ const woodFloor = (x: number, y: number, date: number) =>
   equipment("flooring", "wood_floor", x, y, date);
 const chair = (x: number, y: number, date: number) =>
   equipment("oak_chair", "oak_chair", x, y, date);
+const wrapper = (x: number, y: number, date: number) =>
+  equipment("wrapper", "wrapper", x, y, date);
 
 function parsnip(x: number, y: number, datePlanted: number): IPlantedCrop {
   return { cropId: "parsnip", datePlanted, type: "crop", x, y };
@@ -170,6 +172,38 @@ describe("canShareTile", () => {
       canShareTile(chair(14, 32, 0), cabin, { x: 14, y: 32 }),
       canShareTile(cabin, chair(10, 31, 0), { x: 10, y: 31 }),
     ]).toEqual([true, true, false, false, false]);
+  });
+
+  // The Wrapper is a rug. tile is a solid tile of the barn, the Well and the
+  // Cabin at 10, 30, and 11, 32 is the porch of the Cabin.
+  it.each<[string, IPlannedBuilding | TFarmItem, IFarmTile]>([
+    ["a floor", woodFloor(11, 31, 5), tile],
+    ["a piece of furniture", chair(11, 31, 5), tile],
+    ["a table", equipment("oak_table", "oak_table", 10, 30, 5), tile],
+    ["an item", chest(11, 31, 5), tile],
+    ["a fence", equipment("fence", "wood_fence", 11, 31, 5), tile],
+    ["a crop", parsnip(11, 31, 5), tile],
+    ["a fruit tree", tree("apple", 11, 31, 5), tile],
+    ["a tea bush", tree("tea_bush", 11, 31, 5), tile],
+    ["a solid tile of a barn", building("barn", 10, 30, 5), tile],
+    ["the Well, which takes the floors off", building("well", 10, 30, 5), tile],
+    ["a solid tile of a Cabin", building("cabin", 10, 30, 5), tile],
+    ["the porch of a Cabin", building("cabin", 10, 30, 5), { x: 11, y: 32 }],
+  ])("lets a rug share a tile with %s, in both orders", (_, other, at) => {
+    expect([
+      canShareTile(wrapper(at.x, at.y, 0), other, at),
+      canShareTile(other, wrapper(at.x, at.y, 9), at),
+    ]).toEqual([true, true]);
+  });
+
+  it("does not let 2 rugs share a tile, in either order", () => {
+    const can = equipment("aluminum_can", "aluminum_can", 1, 1, 0);
+
+    expect([
+      canShareTile(wrapper(1, 1, 0), wrapper(1, 1, 5), tile),
+      canShareTile(can, wrapper(1, 1, 5), tile),
+      canShareTile(wrapper(1, 1, 0), can, tile),
+    ]).toEqual([false, false, false]);
   });
 });
 
@@ -345,6 +379,33 @@ describe("getShownDays", () => {
         lastDayIn(plan, each),
       ),
     ).toEqual([undefined, undefined, undefined]);
+  });
+
+  it("ends a rug only at a later rug, and no thing at a later rug or a later thing at a rug (⏳)", () => {
+    const rug = wrapper(3, 3, 0);
+    const crop = parsnip(4, 3, 0);
+    const barn = building("barn", 10, 30, 10);
+    const items = [
+      woodFloor(3, 3, 2),
+      chair(3, 3, 5),
+      wrapper(4, 3, 1),
+      wrapper(11, 31, 0),
+      wrapper(12, 32, 20),
+    ];
+    const others = [barn, ...items];
+    const plan = planOf({
+      buildings: [barn],
+      crops: [crop],
+      equipment: [rug, wrapper(3, 3, 30), ...items],
+    });
+
+    expect(lastDayIn(plan, rug)).toBe(29);
+    expect(lastDayIn(plan, crop)).toBe(
+      lastDayIn(planOf({ crops: [crop] }), crop),
+    );
+    expect(others.map((thing) => lastDayIn(plan, thing))).toEqual(
+      others.map(() => undefined),
+    );
   });
 });
 

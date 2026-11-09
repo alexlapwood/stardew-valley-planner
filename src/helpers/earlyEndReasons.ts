@@ -4,10 +4,11 @@ import { trees } from "../data/game/trees.json";
 import { capitalise, withArticle } from "./buildingReasons";
 import { getTierOn } from "./buildingTiers";
 import { formatShortDate } from "./date";
+import type { IEndCause } from "./endCauses";
+import { isFurnitureItem } from "./furniture";
 import { getItem, getItemSkin, isFenceItem, isFloorItem } from "./items";
 import { isBuilding, type TPlanThing } from "./planThings";
 import type { IEarlyEnd } from "./shownDays";
-import type { IEndCause } from "./tileSharing";
 import type { ITooltipLine } from "./tooltip";
 
 type TThingKind =
@@ -16,6 +17,7 @@ type TThingKind =
   | "crop"
   | "fence"
   | "floor"
+  | "furniture"
   | "item"
   | "tree";
 
@@ -37,6 +39,7 @@ const kindWords: Record<TThingKind, IKindWords> = {
   crop: { icon: "🌱", plural: "crops" },
   fence: { icon: "🪵", plural: "fences" },
   floor: { icon: "🧱", plural: "floors" },
+  furniture: { icon: "🪑", plural: "pieces of furniture" },
   item: { icon: "📦", plural: "items" },
   tree: { icon: "🌳", plural: "trees" },
 };
@@ -56,6 +59,10 @@ function getKind(thing: TPlanThing): TThingKind {
 
   if (thing.type === "tree") {
     return trees[thing.treeId].type === "teaBush" ? "bush" : "tree";
+  }
+
+  if (isFurnitureItem(thing.equipmentId)) {
+    return "furniture";
   }
 
   if (isFloorItem(thing.equipmentId)) {

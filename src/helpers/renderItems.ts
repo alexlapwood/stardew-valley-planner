@@ -10,6 +10,7 @@ import {
 } from "./farm";
 import { getBottomRow } from "./furniture";
 import { getItem, getItemSkin, getSkinSprite } from "./items";
+import { isRugThing } from "./planThings";
 import { renderFenceToContext } from "./renderFences";
 import type { ISortedDraw } from "./renderSorted";
 import { getTreeTallSprite, type ITallSprite } from "./tallSprites";
@@ -121,11 +122,13 @@ function getItemDraw(
   }
 
   if (kind === "furniture") {
-    return {
-      draw: () => {
-        renderFurnitureToContext(context, images.items, farmItem);
-      },
-    };
+    return isRugThing(farmItem)
+      ? undefined
+      : {
+          draw: () => {
+            renderFurnitureToContext(context, images.items, farmItem);
+          },
+        };
   }
 
   return kind === "floor"
@@ -140,7 +143,8 @@ function getItemDraw(
 // fenceMap gives the fences that each fence joins to, which can be fences
 // that the draws do not have. A thing sorts in the bottom row of its box,
 // because the game sorts a piece of furniture just above the bottom of its box
-// (SV › Furniture.draw).
+// (SV › Furniture.draw). A floor and a rug draw on the ground, so they have no
+// sorted draw.
 export function getItemDraws(
   context: CanvasRenderingContext2D,
   images: IItemImages,
@@ -254,4 +258,20 @@ function renderFurnitureToContext(
 
     drawSprite(context, itemsImage, rect, piece.x * 16, bottom - height);
   }
+}
+
+// The game draws the rugs with the floors, after them, so a rug is under the
+// soil, the shadows and the sprites of the things on it
+// (SV › GameLocation.drawFloorDecorations). A lower rug covers a higher one.
+export function renderRugsToContext(
+  context: CanvasRenderingContext2D,
+  itemsImage: CanvasImageSource,
+  equipment: IFarmEquipment,
+  date: number,
+) {
+  forEachFarmItem<IInstalledEquipment>(equipment, (piece) => {
+    if (isRugThing(piece) && isEquipmentHereToday(piece, date)) {
+      renderFurnitureToContext(context, itemsImage, piece);
+    }
+  });
 }

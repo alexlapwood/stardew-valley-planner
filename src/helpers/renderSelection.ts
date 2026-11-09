@@ -1,7 +1,7 @@
 import type { IBuildingCheck } from "./buildingPlacement";
 import { getBottomRow } from "./furniture";
 import type { IItemPreview } from "./itemPreview";
-import { getThingTiles, isFloorThing } from "./planThings";
+import { getThingTiles, isFloorThing, isRugThing } from "./planThings";
 import type { IEarlyEnd } from "./shownDays";
 import {
   highlightTiles,
@@ -13,11 +13,15 @@ import {
 
 const tileKey = ({ x, y }: IFarmTile) => `${x},${y}`;
 
-// A thing sorts in the bottom row of its box (renderItems), and a floor
-// draws on the ground.
+// A thing sorts in the bottom row of its box (renderItems), and a floor and
+// a rug draw on the ground.
 function getThingDepth(thing: TFarmItem): TTileDepth {
-  return isFloorThing(thing)
-    ? "floor"
+  if (isFloorThing(thing)) {
+    return "floor";
+  }
+
+  return isRugThing(thing)
+    ? "rug"
     : { layer: "item", row: getBottomRow(thing) };
 }
 

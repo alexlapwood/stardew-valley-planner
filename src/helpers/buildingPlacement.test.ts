@@ -805,3 +805,51 @@ describe("a building and a piece of furniture", () => {
     ).toBe(19);
   });
 });
+
+// The Wrapper is a rug. 12, 31 is a solid tile of the barn.
+const rugsFrom = (dateInstalled: number) => [
+  equipment("wrapper", "wrapper", 12, 31, { dateInstalled }),
+  equipment("wrapper", "wrapper", barnDoorTile.x, barnDoorTile.y, {
+    dateInstalled,
+  }),
+];
+
+describe("a building and a rug", () => {
+  it.each([
+    ["an earlier day", 0],
+    ["the order day", 10],
+    ["a later day", 20],
+  ])(
+    "goes down on a solid tile and on the tile below its door with a rug from %s, and ends neither (🧱)",
+    (_, dateInstalled) => {
+      const rugs = rugsFrom(dateInstalled);
+      const plan = {
+        currentBuildings: [barn],
+        currentCrops: {},
+        currentEquipment: byTile(rugs),
+      };
+
+      expect(check(barn, { equipment: rugs }).fits).toBe(true);
+      expect(
+        [barn, ...rugs].map((thing) => getShownDays(plan, thing).lastDay),
+      ).toEqual([undefined, undefined, undefined]);
+    },
+  );
+
+  it("goes down on a rug under the Well, which takes the floors off", () => {
+    const well = building("well", 10, 30);
+    const rug = equipment("wrapper", "wrapper", 11, 31);
+
+    expect(check(well, { equipment: [rug] }).fits).toBe(true);
+    expect(
+      getShownDays(
+        {
+          currentBuildings: [well],
+          currentCrops: {},
+          currentEquipment: byTile([rug]),
+        },
+        rug,
+      ).lastDay,
+    ).toBeUndefined();
+  });
+});

@@ -1,24 +1,13 @@
 import { mergeDeep } from "immutable";
 
-import { testFarmMap } from "../__mocks__/testFarmMap";
 import {
   forEachFarmItem,
   forEachTileInRegion,
   getCropsAtLocation,
   getFenceMap,
   getFlooringMap,
-  getSoilMap,
-  getWateredSoilMap,
   isCropHereToday,
 } from "./farm";
-
-function soilTiles(soilMap: (number | undefined)[][]) {
-  return [...soilMap.keys()].flatMap((x) =>
-    [...(soilMap[x] ?? []).keys()]
-      .filter((y) => soilMap[x][y] === 0)
-      .map((y) => [x, y]),
-  );
-}
 
 describe("Farm helper", () => {
   describe("forEachTileInRegion", () => {
@@ -162,171 +151,6 @@ describe("Farm helper", () => {
       const actual = getCropsAtLocation(currentCrops, 5, 5);
 
       expect(actual).toEqual([]);
-    });
-  });
-
-  describe("getSoilMap", () => {
-    it("creates a soil map from the current farm items", () => {
-      const currentCrops: IFarmCrops = {
-        0: {
-          0: [
-            {
-              cropId: "parsnip",
-              datePlanted: 0,
-              type: "crop",
-              x: 0,
-              y: 0,
-            },
-          ],
-        },
-      };
-      const currentEquipment: IFarmEquipment = {
-        3: {
-          3: [
-            {
-              dateInstalled: 0,
-              equipmentId: "sprinkler",
-              skin: "sprinkler",
-              type: "equipment",
-              x: 3,
-              y: 3,
-            },
-            {
-              dateInstalled: 0,
-              equipmentId: "sprinkler",
-              skin: "quality_sprinkler",
-              type: "equipment",
-              x: 3,
-              y: 3,
-            },
-            {
-              dateInstalled: 0,
-              equipmentId: "sprinkler",
-              skin: "iridium_sprinkler",
-              type: "equipment",
-              x: 3,
-              y: 3,
-            },
-          ],
-        },
-      };
-
-      let farmItems: IFarmItems<Array<IPlantedCrop | IInstalledEquipment>> = {};
-
-      farmItems = mergeDeep(farmItems, currentCrops);
-      farmItems = mergeDeep(farmItems, currentEquipment);
-
-      const actual = getSoilMap(farmItems, 0, testFarmMap);
-
-      expect(actual).toMatchSnapshot();
-    });
-
-    it("does not return soil under paths", () => {
-      const currentEquipment: IFarmEquipment = {
-        0: {
-          0: [
-            {
-              dateInstalled: 0,
-              equipmentId: "sprinkler",
-              skin: "sprinkler",
-              type: "equipment",
-              x: 0,
-              y: 0,
-            },
-            {
-              dateInstalled: 0,
-              equipmentId: "flooring",
-              skin: "wood_floor",
-              type: "equipment",
-              x: 0,
-              y: 0,
-            },
-          ],
-        },
-      };
-
-      let farmItems: IFarmEquipment = {};
-
-      farmItems = mergeDeep(farmItems, currentEquipment);
-
-      const actual = getSoilMap(farmItems, 0, testFarmMap);
-
-      expect(actual).toMatchSnapshot();
-    });
-
-    describe("under trees", () => {
-      // The basic sprinkler waters the 4 tiles beside it: 5,4 4,5 6,5 and 5,6.
-      const sprinkler: IInstalledEquipment = {
-        dateInstalled: 0,
-        equipmentId: "sprinkler",
-        skin: "sprinkler",
-        type: "equipment",
-        x: 5,
-        y: 5,
-      };
-      const apple: IPlantedTree = {
-        dateDestroyed: 10,
-        datePlanted: 0,
-        treeId: "apple",
-        type: "tree",
-        x: 5,
-        y: 4,
-      };
-      const teaBush: IPlantedTree = {
-        datePlanted: 3,
-        treeId: "tea_bush",
-        type: "tree",
-        x: 6,
-        y: 5,
-      };
-      const parsnipUnderTeaBush: IPlantedCrop = {
-        cropId: "parsnip",
-        dateDestroyed: 3,
-        datePlanted: 0,
-        type: "crop",
-        x: 6,
-        y: 5,
-      };
-      const plantedItems: IFarmItems<TFarmItem[]> = {
-        4: { 5: [apple] },
-        5: { 6: [parsnipUnderTeaBush, teaBush] },
-      };
-      const farmItems = mergeDeep(plantedItems, { 5: { 5: [sprinkler] } });
-
-      it.each([
-        ["getSoilMap", getSoilMap],
-        ["getWateredSoilMap", getWateredSoilMap],
-      ])(
-        "%s has no soil on a tree or tea bush tile on the days the tree is there",
-        (_, getMap) => {
-          expect(soilTiles(getMap(farmItems, 5, testFarmMap))).toEqual([
-            [4, 5],
-            [5, 6],
-          ]);
-          expect(soilTiles(getMap(farmItems, 2, testFarmMap))).toEqual([
-            [4, 5],
-            [5, 6],
-            [6, 5],
-          ]);
-          expect(soilTiles(getMap(farmItems, 10, testFarmMap))).toEqual([
-            [4, 5],
-            [5, 4],
-            [5, 6],
-          ]);
-        },
-      );
-
-      it("waters only the sprinkler range, not the crop tiles", () => {
-        expect(
-          soilTiles(
-            getWateredSoilMap(
-              { 0: { 0: [{ ...parsnipUnderTeaBush, x: 0, y: 0 }] } },
-              1,
-              testFarmMap,
-            ),
-          ),
-        ).toEqual([]);
-      });
     });
   });
 

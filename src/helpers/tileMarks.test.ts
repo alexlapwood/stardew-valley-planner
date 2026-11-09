@@ -84,6 +84,25 @@ describe("getMarkDraws", () => {
     expect(drawn).toEqual(["green 1,1", "red 2,1"]);
   });
 
+  it("draws the marks of the rugs on the ground: under the rugs, or over all of the ground, and not under the floors", () => {
+    const { context, drawn } = mockContext();
+    const draws = getMarkDraws(context, images, [
+      { ...greenOn(1, 1), depth: "rug" },
+      { ...greenOn(2, 1), colour: "red", depth: "rug", place: "over" },
+      { ...greenOn(3, 1), depth: "floor" },
+    ]);
+
+    draws.drawUnderRugs();
+
+    expect(drawn).toEqual(["green 1,1"]);
+
+    draws.drawUnderFloors();
+    draws.drawOverGround();
+
+    expect(draws.sorted).toEqual([]);
+    expect(drawn).toEqual(["green 1,1", "green 3,1", "red 2,1"]);
+  });
+
   it("draws the marks at the top only in drawOverAll, and not in the sort or on the ground", () => {
     const { context, drawn } = mockContext();
     const draws = getMarkDraws(context, images, [
@@ -94,6 +113,7 @@ describe("getMarkDraws", () => {
     ]);
 
     draws.drawUnderFloors();
+    draws.drawUnderRugs();
     draws.drawOverGround();
 
     expect(drawn).toEqual([]);

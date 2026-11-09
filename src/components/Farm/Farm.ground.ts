@@ -8,7 +8,6 @@ import {
   getDefaultBuildings,
   type IPlacedBuilding,
 } from "../../helpers/defaultBuildings";
-import { getScarecrowMap } from "../../helpers/farm";
 import { getJunimoAreaMap } from "../../helpers/junimoArea";
 import {
   drawBuildingSiteFloors,
@@ -16,12 +15,14 @@ import {
 } from "../../helpers/renderBuildingSites";
 import { drawBushShadows } from "../../helpers/renderBushes";
 import { renderFloorsToContext } from "../../helpers/renderFloors";
+import { renderRugsToContext } from "../../helpers/renderItems";
 import {
   type ICropAreaImages,
   renderCropAreasToContext,
   renderSoilToContext,
   renderWateredSoilToContext,
 } from "../../helpers/renderTileMaps";
+import { getScarecrowMap } from "../../helpers/soilMaps";
 import type { IMarkDraws } from "../../helpers/tileMarks";
 import type { IHand } from "./Farm.hand";
 
@@ -33,12 +34,13 @@ interface IGroundImages {
   highlight: ICropAreaImages;
   hoeDirt: HTMLImageElement;
   hoeDirtSnow: HTMLImageElement;
+  items: HTMLImageElement;
 }
 
 // equipment and plannedItems have the things in hand in them, as they are
 // when placed, and shownBuildings have the stage of each build animation in
-// the place of its building. tiles draws the tiles of the floors in hand
-// and of the floors that an erase takes off.
+// the place of its building. tiles draws the tiles of the floors and the rugs
+// in hand.
 export interface IGround {
   buildings: readonly IPlannedBuilding[];
   cutBushes?: readonly ICutBush[];
@@ -50,7 +52,10 @@ export interface IGround {
   plannedItems: IFarmItems<TFarmItem[]>;
   shownBuildings: readonly IPlacedBuilding[];
   sites: readonly IBuildSite[];
-  tiles: Pick<IMarkDraws, "drawOverGround" | "drawUnderFloors">;
+  tiles: Pick<
+    IMarkDraws,
+    "drawOverGround" | "drawUnderFloors" | "drawUnderRugs"
+  >;
 }
 
 export function drawGround(
@@ -76,6 +81,8 @@ export function drawGround(
 
   tiles.drawUnderFloors();
   renderFloorsToContext(context, images, equipment, date, map);
+  tiles.drawUnderRugs();
+  renderRugsToContext(context, images.items, equipment, date);
   renderSoilToContext(
     context,
     soilImage,

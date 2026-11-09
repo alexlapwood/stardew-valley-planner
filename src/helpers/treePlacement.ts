@@ -49,7 +49,7 @@ function canPlantTreeAt({
 
 // The game checks the space when the tree is planted, so only the trees that
 // are there on the planting day are in the way. A later tree that is too close
-// ends this one (tileSharing).
+// ends this one (endRules).
 function hasTreeSpacing({
   currentItems,
   placedInDrag,

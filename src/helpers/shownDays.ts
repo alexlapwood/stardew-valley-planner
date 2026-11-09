@@ -1,5 +1,10 @@
 import { findCut } from "./bushes";
 import type { IDaySpan } from "./daySpan";
+import {
+  findNewThingCauses,
+  getFirstCutDay,
+  type IEndCause,
+} from "./endCauses";
 import { getFarmItemDays } from "./farm";
 import { getBuildingDays } from "./plannedBuildings";
 import { isBuilding, type TPlanThing } from "./planThings";
@@ -7,14 +12,11 @@ import {
   findBuildingCuts,
   findBushCuts,
   findItemCuts,
-  findNewThingCauses,
   getCut,
-  getFirstCutDay,
   type IBuildingCuts,
-  type IEndCause,
   type IItemCuts,
   type TCuts,
-} from "./tileSharing";
+} from "./tileCuts";
 
 // The plan keeps only what the player puts down and the ends that an erase
 // writes. A thing shows from its start until the earliest of its stored end,

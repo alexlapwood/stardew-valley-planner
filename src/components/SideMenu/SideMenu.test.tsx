@@ -309,18 +309,21 @@ describe("<SideMenu />", () => {
       expect(shownItemIds("furniture")).toContain("oak_table");
     });
 
-    it("has no rugs", () => {
+    it("has the rugs, A-Z with the other pieces", () => {
       renderSideMenu();
       openTab("furniture");
 
-      expect(shownItemIds("furniture")).toContain("oak_chair");
-      expect(
-        shownItemIds("furniture").filter((itemId) =>
-          Object.values(items[itemId].skins).some(
-            (skin) => skin?.passable === true,
-          ),
-        ),
-      ).toEqual([]);
+      const shown = shownItemIds("furniture");
+      const rugIds = Object.keys(items).filter(isRugItem);
+
+      expect(rugIds).not.toEqual([]);
+      expect(shown).toEqual(expect.arrayContaining(rugIds));
+      expect(shown.indexOf("aluminum_can")).toBeLessThan(
+        shown.indexOf("oak_chair"),
+      );
+      expect(shown.indexOf("wrapper")).toBeGreaterThan(
+        shown.indexOf("oak_chair"),
+      );
     });
 
     it("fits each icon in 16 px, as the building rows do", () => {
@@ -446,7 +449,7 @@ describe("<SideMenu />", () => {
     },
   );
 
-  it("shows each item that is not a rug in 1 tab", () => {
+  it("shows each item in 1 tab", () => {
     renderSideMenu();
     openTab("furniture");
 
@@ -456,11 +459,7 @@ describe("<SideMenu />", () => {
         ...shownItemIds("decorations"),
         ...shownItemIds("furniture"),
       ].toSorted(),
-    ).toEqual(
-      Object.keys(items)
-        .filter((itemId) => !isRugItem(itemId))
-        .toSorted(),
-    );
+    ).toEqual(Object.keys(items).toSorted());
   });
 
   it("shows only the crops in season, A-Z by name", () => {

@@ -44,7 +44,8 @@ export interface ITilesScene {
 }
 
 // The tiles of the preview are in the sort with the sprites (sorted), and
-// the tiles of the floors on the ground. drawTop goes over all the map.
+// the tiles of the floors and the rugs on the ground. drawTop goes over all
+// the map.
 // fadeTiles gives the tiles that fade the sprites in front of them.
 export interface IPreviewTiles extends Omit<IMarkDraws, "drawOverAll"> {
   drawTop: () => void;
