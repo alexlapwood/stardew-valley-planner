@@ -3,6 +3,7 @@ import { createSignal, For, Show } from "solid-js";
 
 import { buildings } from "../../../data/game/buildings.json";
 import { atlasSprite } from "../../../helpers/atlas";
+import { getBackgroundPieces } from "../../../helpers/buildingBackgrounds";
 import {
   getSkinName,
   hasSkins,
@@ -80,15 +81,23 @@ export default function BuildingMenu(props: IProps) {
       ? []
       : getBuildingTooltip({ ...row.item, skin: getShownSkin(row) });
 
-  const getIcon = (row: IBuildingRow) =>
-    atlasSprite(
-      "buildings",
-      getBuildingSprite(
-        buildings[row.buildingId],
-        getSeasonName(props.date),
-        getShownSkin(row) ?? row.lookKey,
-      ).rect,
-    );
+  // As in the game menu, the icon has the background layers under the sprite
+  // (SV › Building.drawInMenu).
+  const getIcon = (row: IBuildingRow) => {
+    const building = buildings[row.buildingId];
+    const season = getSeasonName(props.date);
+    const lookKey = getShownSkin(row) ?? row.lookKey;
+    const { offset, rect } = getBuildingSprite(building, season, lookKey);
+
+    return {
+      ...atlasSprite("buildings", rect),
+      under: getBackgroundPieces(building, season, lookKey).map((piece) => ({
+        ...atlasSprite("buildings", piece.sprite),
+        dx: piece.offset.x - offset.x,
+        dy: piece.offset.y - offset.y,
+      })),
+    };
+  };
 
   // As for an item, picking a skin also selects the row, so the next click on
   // the farm uses that skin.

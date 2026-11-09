@@ -3,6 +3,7 @@ import { makeTestFarmMapFile } from "../../__mocks__/testFarmMap";
 import { bushes as bushKinds } from "../../data/game/bushes.json";
 import { atlasUrls } from "../../helpers/atlas";
 import { decodeFarmMap } from "../../helpers/farmMap";
+import { getPassCanvas } from "../../helpers/renderFarmMap";
 import { drawPlan } from "./Farm.canvas";
 import { pickAxe } from "./Farm.drag";
 
@@ -103,6 +104,7 @@ function draw({
   selectedItem,
 }: IDrawOptions = {}) {
   const equipmentByTile: IFarmEquipment = {};
+  const scene = makeScene();
 
   drawImage.mockClear();
   equipment.forEach((installed) => {
@@ -120,15 +122,37 @@ function draw({
     highlightedRegion,
     images: mockImages,
     pickFloorVariant: () => 0,
-    scene: makeScene(),
+    scene,
     selectedItem,
   });
 
+  const above = getPassCanvas(scene, "above");
+
   return drawImage.mock.calls.flatMap(([image, ...args]) => {
-    const name = nameOf(image, args.map(Number));
+    const name = image === above ? "above" : nameOf(image, args.map(Number));
 
     return name === undefined ? [] : [name];
   });
+}
+
+function drawWithBushAlphas(options: IDrawOptions) {
+  const bushAlphas: number[] = [];
+  const savedAlphas: number[] = [];
+
+  mockContext.globalAlpha = 1;
+  mockContext.save.mockImplementation(() => {
+    savedAlphas.push(mockContext.globalAlpha);
+  });
+  mockContext.restore.mockImplementation(() => {
+    mockContext.globalAlpha = savedAlphas.pop() ?? 1;
+  });
+  drawImage.mockImplementation((image, ...args) => {
+    if (nameOf(image, args.map(Number)) === "bush") {
+      bushAlphas.push(mockContext.globalAlpha);
+    }
+  });
+
+  return { bushAlphas, names: draw(options) };
 }
 
 beforeEach(() => {
@@ -172,33 +196,57 @@ describe("drawPlan with the bushes of the farm map", () => {
     ).toHaveLength(1);
   });
 
-  it("shows the whole bush red over its sprite when an erase cuts it", () => {
+  it("shows the whole bush red when an erase cuts it, after all the sprites, also the things of the next row", () => {
     const names = draw({
+      equipment: [chest(12, 21)],
       highlightedRegion: { x1: 11, x2: 11, y1: 20, y2: 20 },
       selectedItem: pickAxe,
     });
 
-    expect(names.filter((name) => name.startsWith("red"))).toEqual([
-      "red 10,20",
-      "red 11,20",
-    ]);
+    expect(names.slice(-2)).toEqual(["red 10,20", "red 11,20"]);
     expect(names.indexOf("red 10,20")).toBeGreaterThan(
       names.lastIndexOf("bush"),
+    );
+    expect(names.indexOf("red 10,20")).toBeGreaterThan(
+      names.indexOf("item 21"),
     );
     expect(names).not.toContain("grey 11,20");
   });
 
-  it("shows the whole bush green when an erase on the date of its cut gives it back", () => {
+  it("shows the whole bush green when an erase on the date of its cut gives it back, over all the map, after all the sprites and the AlwaysFront tiles", () => {
     const names = draw({
       cutBushes: [{ dateCut: 5, x: 10, y: 20 }],
       date: 5,
+      equipment: [chest(12, 21)],
       highlightedRegion: { x1: 10, x2: 10, y1: 20, y2: 20 },
       selectedItem: pickAxe,
     });
 
-    expect(names.filter((name) => name.startsWith("green"))).toEqual([
+    expect(names.slice(-3)).toEqual(["above", "green 10,20", "green 11,20"]);
+    expect(names.indexOf("green 10,20")).toBeGreaterThan(
+      names.indexOf("item 21"),
+    );
+    expect(names.indexOf("green 10,20")).toBeGreaterThan(
+      names.lastIndexOf("bush"),
+    );
+    expect(names.filter((name) => name.startsWith("green"))).toHaveLength(2);
+  });
+
+  it("draws the tiles of an erase at the top in the order grey, green, red", () => {
+    const names = draw({
+      cutBushes: [{ dateCut: 5, x: 10, y: 20 }],
+      date: 5,
+      equipment: [chest(12, 20)],
+      highlightedRegion: { x1: 9, x2: 12, y1: 20, y2: 20 },
+      selectedItem: pickAxe,
+    });
+
+    expect(names.slice(-5)).toEqual([
+      "above",
+      "grey 9,20",
       "green 10,20",
       "green 11,20",
+      "red 12,20",
     ]);
   });
 
@@ -227,6 +275,30 @@ describe("drawPlan with the bushes of the farm map", () => {
       "grey 9,20",
       "grey 12,20",
     ]);
+  });
+
+  it("does not fade a bush for a red tile on its own tiles, and draws the red tile over the things in front of it", () => {
+    const { bushAlphas, names } = drawWithBushAlphas({
+      equipment: [chest(12, 21)],
+      highlightedRegion: { x1: 11, x2: 11, y1: 20, y2: 20 },
+      selectedItem: { id: "sprinkler", type: "equipment" },
+    });
+
+    expect(names.at(-1)).toBe("red 11,20");
+    expect(names.indexOf("red 11,20")).toBeGreaterThan(
+      names.indexOf("item 21"),
+    );
+    expect(bushAlphas).toEqual([1, 1]);
+  });
+
+  it("fades a bush for a tile behind its top", () => {
+    const { bushAlphas, names } = drawWithBushAlphas({
+      highlightedRegion: { x1: 11, x2: 11, y1: 19, y2: 19 },
+      selectedItem: { id: "sprinkler", type: "equipment" },
+    });
+
+    expect(names).toContain("green 11,19");
+    expect(bushAlphas).toEqual([0.4, 1]);
   });
 
   it("shows a bush that the game cannot cut as ground that the erase does not change", () => {

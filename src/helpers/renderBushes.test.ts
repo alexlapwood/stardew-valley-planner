@@ -4,7 +4,8 @@ import { isBushFlipped } from "./bushes";
 import { decodeFarmMap } from "./farmMap";
 import { drawBushShadows, getBushDraws } from "./renderBushes";
 import { type ISortedDraw, renderSortedDraws } from "./renderSorted";
-import { isTallSpriteFaded } from "./tallSprites";
+import { isTallSpriteFaded, isTallSpriteFadedBy } from "./tallSprites";
+import { getFadeTiles, type TTileMark } from "./tileMarks";
 
 const image = document.createElement("img");
 
@@ -152,6 +153,39 @@ describe("getBushDraws", () => {
     });
     expect(tall && isTallSpriteFaded(tall, cursorOn(6, 8))).toBe(true);
     expect(tall && isTallSpriteFaded(tall, cursorOn(7, 9))).toBe(false);
+  });
+
+  it("does not fade for a mark on its footprint at any depth, and fades for a mark behind it", () => {
+    const bush: IFarmBush = { destroyable: true, size: "large", x: 5, y: 9 };
+    const [{ tall }] = getBushDraws(asContext(makeContext()), image, {
+      date: spring,
+      map: mapWithBushes([bush]),
+    });
+    const isFadedBy = (depth: TTileMark["depth"], y = 9) => {
+      const tile = { x: 6, y };
+      const fadeTiles = getFadeTiles(
+        [
+          depth === "top"
+            ? { colour: "red", depth, tile }
+            : { colour: "red", depth, place: "over", tile },
+        ],
+        undefined,
+      );
+
+      return (
+        tall !== undefined &&
+        fadeTiles !== undefined &&
+        isTallSpriteFadedBy(tall, fadeTiles)
+      );
+    };
+
+    expect([
+      isFadedBy("top"),
+      isFadedBy("floor"),
+      isFadedBy({ layer: "item", row: 9 }),
+      isFadedBy({ layer: "afterRow", row: 9 }),
+    ]).toEqual([false, false, false, false]);
+    expect(isFadedBy("top", 8)).toBe(true);
   });
 });
 

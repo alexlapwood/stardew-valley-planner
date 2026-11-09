@@ -227,13 +227,15 @@ function renderCornerPatches(
 }
 
 // The game sorts floors by depth, so every shadow is under every tile and
-// every corner patch is over every tile (SV › Flooring.draw).
+// every corner patch is over every tile (SV › Flooring.draw). isDrawnAt picks
+// the floors to draw, and each one still joins to all the floors.
 export function renderFloorsToContext(
   context: CanvasRenderingContext2D,
   images: IFloorImages,
   farmItems: IFarmEquipment,
   date: number,
   mapSize: IMapSize,
+  isDrawnAt: (x: number, y: number) => boolean = () => true,
 ) {
   const { floorDrawing: drawing } = items.flooring;
 
@@ -241,7 +243,9 @@ export function renderFloorsToContext(
     return;
   }
 
-  const tiles = getFloorTiles(drawing, images, farmItems, date, mapSize);
+  const tiles = getFloorTiles(drawing, images, farmItems, date, mapSize).filter(
+    ({ x, y }) => isDrawnAt(x, y),
+  );
 
   renderShadows(context, drawing, tiles);
   renderTiles(context, tiles);

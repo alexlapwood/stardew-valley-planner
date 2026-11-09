@@ -27,7 +27,7 @@ function canPut(map: IFarmMap, kind: TKind, x: number, y: number) {
 
 function mapWithRow(row: string) {
   const file = makeTestFarmMapFile(row.length, 1);
-  file.farm.rules = { flags: testRuleFlags, rows: [row] };
+  file.farm.rules = { flags: testRuleFlags, planes: [[row]] };
 
   return decodeFarmMap("row", file);
 }
@@ -127,8 +127,8 @@ describe("placement on the default buildings", () => {
 
   it("allows a sprinkler where a building hides the noSprinklers of the map", () => {
     const file = makeTestFarmMapFile();
-    const porchRow = file.farm.rules.rows[15];
-    file.farm.rules.rows[15] = `${porchRow.slice(0, 60)}F${porchRow.slice(61)}`;
+    const porchRow = file.farm.rules.planes[0][15];
+    file.farm.rules.planes[0][15] = `${porchRow.slice(0, 60)}F${porchRow.slice(61)}`;
     const map = decodeFarmMap("porch", file);
 
     expect(canPut(map, "sprinkler", 60, 15)).toBe(true);
@@ -227,6 +227,33 @@ describe("ranges", () => {
     expect([4, 5, 9].map(wateredOn)).toEqual([0, undefined, 0]);
     expect([4, 5, 9].map(protectedOn)).toEqual([0, undefined, 0]);
   });
+
+  it("waters no tile under the box of a piece of furniture", () => {
+    const sprinkler: IInstalledEquipment = {
+      dateInstalled: 0,
+      equipmentId: "sprinkler",
+      skin: "sprinkler",
+      type: "equipment",
+      x: 10,
+      y: 10,
+    };
+    // The Oak Table at 8, 9 covers x 8-9 and y 9-10, so its far tile 9, 10 is
+    // beside the sprinkler.
+    const table: IInstalledEquipment = {
+      ...sprinkler,
+      equipmentId: "oak_table",
+      skin: "oak_table",
+      x: 8,
+      y: 9,
+    };
+    const soilMap = getSoilMap(
+      { 9: { 8: [table] }, 10: { 10: [sprinkler] } },
+      0,
+      testFarmMap,
+    );
+
+    expect([soilMap[9]?.[10], soilMap[11]?.[10]]).toEqual([undefined, 0]);
+  });
 });
 
 describe("placement on planned buildings", () => {
@@ -284,6 +311,105 @@ describe("placement on planned buildings", () => {
         firstDay: 0,
       }),
     ).toBe(false);
+  });
+});
+
+// The second plane holds the noFurniture flag of the export: 1.
+function mapWithPlanes(row: string, furnitureRow: string) {
+  const file = makeTestFarmMapFile(row.length, 1);
+  file.farm.rules = { flags: testRuleFlags, planes: [[row], [furnitureRow]] };
+
+  return decodeFarmMap("planes", file);
+}
+
+describe("placement of a piece of furniture", () => {
+  const chair = { equipmentId: "oak_chair", skin: "oak_chair" };
+  const chest = { equipmentId: "chest", skin: "chest" };
+
+  // z: tillable + buildable + floorable, N: tillable + blocked + floorable,
+  // g: blocked, 4: water, w: floorable, 0: no flags
+  const map = mapWithPlanes("zzNg4w0", "0100000");
+
+  it.each([
+    ["grass", 0, true],
+    ["a tile that the game marks NoFurniture", 1, false],
+    ["a blocked tile that takes a floor", 2, false],
+    ["a blocked tile", 3, false],
+    ["water", 4, false],
+    ["a tile that is only floorable", 5, true],
+    ["a tile with no flags", 6, true],
+  ] as const)("on %s, allows a piece: %j", (_, x, isAllowed) => {
+    expect(canInstallAt(map, chair, x, 0)).toBe(isAllowed);
+  });
+
+  it("does not allow a piece off the map", () => {
+    expect(
+      [
+        [-1, 0],
+        [7, 0],
+        [0, 1],
+      ].some(([x, y]) => canInstallAt(map, chair, x, y)),
+    ).toBe(false);
+  });
+
+  it.each([
+    ["the pet bowl", 53, 7],
+    ["the shipping bin", 72, 14],
+    ["the greenhouse", 28, 12],
+    ["the farmhouse wall", 60, 14],
+  ])("does not allow a piece on %s", (_, x, y) => {
+    expect(canInstallAt(testFarmMap, chair, x, y)).toBe(false);
+  });
+
+  // The farmhouse at 59, 12 has its deck at x 60-62 and y 15, which the
+  // player walks on, then its porch at x 63-66, the steps at 63-65, 16 and
+  // the tile below the door at 64, 17, which the game marks NoFurniture.
+  it.each([
+    ["the deck", 60, 15, true],
+    ["the far end of the deck", 62, 15, true],
+    ["the porch", 63, 15, false],
+    ["the steps", 64, 16, false],
+    ["the tile below the door", 64, 17, false],
+  ] as const)(
+    "on %s of the farmhouse, allows a piece as a chest: %j (Building.isTilePassable)",
+    (_, x, y, isAllowed) => {
+      expect([
+        canInstallAt(testFarmMap, chair, x, y),
+        canInstallAt(testFarmMap, chest, x, y),
+      ]).toEqual([isAllowed, isAllowed]);
+    },
+  );
+
+  describe("on a planned Cabin", () => {
+    // The Cabin at 10, 30 takes items on its corner at 10, 32, and blocks
+    // them on its porch at 11, 32 and on its solid tiles.
+    const cabin: IPlannedBuilding = {
+      buildingId: "cabin",
+      datePlaced: 10,
+      x: 10,
+      y: 30,
+    };
+    const days = (firstDay: number, lastDay?: number) => ({
+      buildings: [cabin],
+      firstDay,
+      lastDay,
+    });
+
+    it("allows a piece on its open corner while it stands, as a chest", () => {
+      expect(canInstallAt(testFarmMap, chair, 10, 32, days(20))).toBe(true);
+      expect(canInstallAt(testFarmMap, chest, 10, 32, days(20))).toBe(true);
+    });
+
+    it.each([
+      ["the porch", 11, 32],
+      ["a solid tile", 10, 31],
+    ])(
+      "does not allow a piece on %s while it stands, only before it",
+      (_, x, y) => {
+        expect(canInstallAt(testFarmMap, chair, x, y, days(20))).toBe(false);
+        expect(canInstallAt(testFarmMap, chair, x, y, days(0, 9))).toBe(true);
+      },
+    );
   });
 });
 

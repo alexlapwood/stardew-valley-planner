@@ -1,0 +1,117 @@
+import type { IItemPreview } from "./itemPreview";
+import { drawBlockerTiles, getItemMarks } from "./renderSelection";
+import type { IHighlightImages } from "./tileMarks";
+
+function image(name: string) {
+  const element = document.createElement("img");
+
+  element.alt = name;
+
+  return element;
+}
+
+const images: IHighlightImages = {
+  amber: image("amber"),
+  green: image("green"),
+  grey: image("grey"),
+  red: image("red"),
+};
+
+function mockContext() {
+  const drawn: string[] = [];
+  const context = {
+    drawImage: (source: HTMLImageElement, x: number, y: number) => {
+      drawn.push(`${source.alt} ${x / 16},${y / 16}`);
+    },
+  } as unknown as CanvasRenderingContext2D;
+
+  return { context, drawn };
+}
+
+const appleOn = (x: number, y: number): IPlantedTree => ({
+  datePlanted: 0,
+  treeId: "apple",
+  type: "tree",
+  x,
+  y,
+});
+
+function makePreview(overrides: Partial<IItemPreview>): IItemPreview {
+  return {
+    blocked: [],
+    blockerTiles: [],
+    earlyEnds: [],
+    placed: [],
+    placedTiles: [],
+    refused: [],
+    refusedTiles: [],
+    ...overrides,
+  };
+}
+
+// The apple at 10, 10 is blocked by the things at 9, 9 and 11, 11.
+const blockedApple = {
+  blocked: [appleOn(10, 10)],
+  blockerTiles: [
+    { x: 11, y: 11 },
+    { x: 9, y: 9 },
+  ],
+  placed: [appleOn(10, 10)],
+  placedTiles: [appleOn(10, 10)],
+};
+
+describe("drawBlockerTiles", () => {
+  it("draws 1 amber tile on each blocker", () => {
+    const { context, drawn } = mockContext();
+
+    drawBlockerTiles(context, images, makePreview(blockedApple));
+
+    expect(drawn).toEqual(["amber 11,11", "amber 9,9"]);
+  });
+
+  it("draws 2 amber tiles on a blocker tile that is also red, and 1 on the others", () => {
+    const { context, drawn } = mockContext();
+
+    drawBlockerTiles(
+      context,
+      images,
+      makePreview({
+        ...blockedApple,
+        refused: [appleOn(11, 11)],
+        refusedTiles: [appleOn(11, 11)],
+      }),
+    );
+
+    expect(drawn).toEqual(["amber 11,11", "amber 9,9", "amber 11,11"]);
+  });
+
+  it("draws nothing with no blockers, also on the red tiles", () => {
+    const { context, drawn } = mockContext();
+
+    drawBlockerTiles(context, images, undefined);
+    drawBlockerTiles(
+      context,
+      images,
+      makePreview({ refused: [appleOn(1, 1)], refusedTiles: [appleOn(1, 1)] }),
+    );
+
+    expect(drawn).toEqual([]);
+  });
+});
+
+describe("getItemMarks", () => {
+  it("keeps 1 amber mark for a blocked tree and 1 red mark for a refused tile, and gives no mark to a blocker", () => {
+    expect(
+      getItemMarks(
+        makePreview({
+          ...blockedApple,
+          refused: [appleOn(11, 11)],
+          refusedTiles: [appleOn(11, 11)],
+        }),
+      ),
+    ).toEqual([
+      { colour: "amber", depth: "top", tile: appleOn(10, 10) },
+      { colour: "red", depth: "top", tile: appleOn(11, 11) },
+    ]);
+  });
+});

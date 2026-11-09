@@ -1,6 +1,7 @@
 import { crops } from "../data/game/crops.json";
 import { getCropsLastDay } from "./crop";
 import type { IDaySpan } from "./daySpan";
+import { getFarmItemTiles } from "./furniture";
 import {
   getItemSkin,
   getRangeOffsets,
@@ -204,11 +205,15 @@ function clearSoilUnderItems(
   date: number,
 ) {
   forEachFarmItem<TFarmItem>(farmItems, (farmItem) => {
-    const { x, y } = farmItem;
-
-    if (soilMap[x]?.[y] !== undefined && isStandingOnTile(farmItem, date)) {
-      soilMap[x][y] = undefined;
+    if (!isStandingOnTile(farmItem, date)) {
+      return;
     }
+
+    getFarmItemTiles(farmItem).forEach(({ x, y }) => {
+      if (soilMap[x]?.[y] !== undefined) {
+        soilMap[x][y] = undefined;
+      }
+    });
   });
 }
 

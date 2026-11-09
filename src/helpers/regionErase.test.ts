@@ -159,6 +159,54 @@ describe("planRegionErase", () => {
     expect(erase.erasedBuildings).toEqual([silo]);
   });
 
+  describe("with a piece of furniture", () => {
+    // The Oak Table at 30, 44 covers x 30-31 and y 44-45.
+    const table: IInstalledEquipment = {
+      ...chest(30, 0, 44),
+      equipmentId: "oak_table",
+      skin: "oak_table",
+    };
+    const floor = woodFloor(31, 45);
+    const plan = planWith({
+      currentEquipment: { 44: { 30: [table] }, 45: { 31: [floor] } },
+    });
+    const onFarCorner = { x1: 31, x2: 31, y1: 45, y2: 45 };
+
+    it("takes the whole piece as 1 layer from any tile of its box, and leaves the floor under it", () => {
+      const erase = planRegionErase(plan, farmMap, onFarCorner, 3);
+
+      expect(erase.erasedItems).toEqual([table]);
+      expect(erase.equipment).toEqual({
+        44: { 30: [endedOn(table, 3)] },
+        45: { 31: [floor] },
+      });
+    });
+
+    it("takes the floor under the piece with the next erase", () => {
+      const first = planRegionErase(plan, farmMap, onFarCorner, 3);
+      const second = planRegionErase(
+        planWith({ currentEquipment: first.equipment }),
+        farmMap,
+        onFarCorner,
+        3,
+      );
+
+      expect(second.erasedItems).toEqual([floor]);
+    });
+
+    it("takes the piece 1 time when the region covers many tiles of its box, and takes it out of the plan on its start day", () => {
+      const erase = planRegionErase(
+        plan,
+        farmMap,
+        { x1: 30, x2: 31, y1: 44, y2: 45 },
+        0,
+      );
+
+      expect(erase.erasedItems).toEqual([table]);
+      expect(erase.equipment).toEqual({ 44: { 30: [] }, 45: { 31: [floor] } });
+    });
+  });
+
   it("gives a bush back on the date of its cut when the same erase takes the crop off its tile", () => {
     const plan = planWith({
       currentCrops: { 40: { 21: [parsnip(21, 5)] } },

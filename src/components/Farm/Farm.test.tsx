@@ -194,8 +194,25 @@ function getHighlightedTiles(colour: "amber" | "green" | "grey" | "red") {
   return getTilesDrawnWith(`highlight-${colour}`);
 }
 
-function getOutlinedTiles() {
-  return getTilesDrawnWith("blocker-outline");
+function getHighlightsOn(x: number, y: number) {
+  return drawImage.mock.calls.flatMap(([image, left, top]) => {
+    const colour =
+      image instanceof HTMLImageElement
+        ? /highlight-(\w+)\.png/u.exec(image.src)?.[1]
+        : undefined;
+
+    return colour !== undefined && left === x * 16 && top === y * 16
+      ? [colour]
+      : [];
+  });
+}
+
+function getLastDrawnTile() {
+  const [image, x, y] = drawImage.mock.calls.at(-1) ?? [];
+
+  return image instanceof HTMLImageElement
+    ? `${image.src.split("/").at(-1)} ${Number(x) / 16},${Number(y) / 16}`
+    : undefined;
 }
 
 function getDrawnEquipmentSprites() {
@@ -1204,11 +1221,11 @@ describe("drawing the farm", () => {
     expect(buildingDraws).toContainEqual([
       0,
       1168,
-      178,
+      160,
       144,
       59 * 16 - 16,
       12 * 16 - 62,
-      178,
+      160,
       144,
     ]);
   });
@@ -1229,10 +1246,12 @@ describe("drawing the farm", () => {
     const buildingRects = getDrawnBuildingRects();
 
     expect(buildingRects).toContainEqual([0, 1504, 112, 160]);
-    expect(buildingRects).toContainEqual([178, 1168, 178, 144]);
-    expect(buildingRects).toContainEqual([256, 1984, 32, 32]);
+    expect(buildingRects).toContainEqual([176, 1168, 160, 144]);
+    expect(buildingRects).toContainEqual([512, 1984, 32, 32]);
+    expect(buildingRects).toContainEqual([640, 1984, 32, 32]);
     expect(buildingRects).not.toContainEqual([112, 1504, 112, 160]);
     expect(buildingRects).not.toContainEqual([0, 1984, 32, 32]);
+    expect(buildingRects).not.toContainEqual([128, 1984, 32, 32]);
   });
 
   it("draws the new sprite at once when the pet bowl is painted, at the same spot", () => {
@@ -1258,7 +1277,7 @@ describe("drawing the farm", () => {
       { datePainted: date, skin: "stone_pet_bowl" },
     ]);
     expect(getDrawnBuildingRects(8)).toContainEqual([
-      128,
+      256,
       1984,
       32,
       32,
@@ -1585,22 +1604,23 @@ describe("planting trees", () => {
     ]);
     expect(getHighlightedTiles("red")).toEqual([[1, 1]]);
     expect(getHighlightedTiles("amber")).toEqual([]);
-    expect(getOutlinedTiles()).toEqual([]);
   });
 
-  it("highlights a fruit tree amber and outlines the things beside it that stop its growth", () => {
+  it("highlights a fruit tree amber, and the things beside it that stop its growth amber too", () => {
     setCrops(byTile([parsnip(1, 1)]));
     renderFarmCanvas("standard", apple);
 
     previewTreeDrag([0, 0], [3, 0]);
 
     expect(getHighlightedTiles("green")).toEqual([[3, 0]]);
-    expect(getHighlightedTiles("amber")).toEqual([[0, 0]]);
+    expect(getHighlightedTiles("amber")).toEqual([
+      [0, 0],
+      [1, 1],
+    ]);
     expect(getHighlightedTiles("red")).toEqual([
       [1, 0],
       [2, 0],
     ]);
-    expect(getOutlinedTiles()).toEqual([[1, 1]]);
 
     fireEvent.mouseUp(screen.getByTestId("farm-canvas"), {
       button: leftButton,
@@ -1614,6 +1634,33 @@ describe("planting trees", () => {
         parsnip(1, 1),
       ]),
     );
+  });
+
+  it("highlights the thing beside a fruit tree in hand amber, last of all, over the sprites", () => {
+    setCrops(byTile([parsnip(1, 1)]));
+    const canvas = renderFarmCanvas("standard", apple);
+
+    fireEvent.mouseMove(canvas, pointOnTile(0, 0));
+
+    expect(getHighlightedTiles("amber")).toEqual([
+      [0, 0],
+      [1, 1],
+    ]);
+    expect(getHighlightedTiles("red")).toEqual([]);
+    expect(getHighlightsOn(1, 1)).toEqual(["amber"]);
+    expect(getLastDrawnTile()).toBe("highlight-amber.png 1,1");
+  });
+
+  it("draws a red tile and then 2 amber tiles on a thing that stops the growth and takes a sapling of the drag", () => {
+    setCrops(byTile([parsnip(1, 1)]));
+    renderFarmCanvas("standard", apple);
+
+    previewTreeDrag([0, 0], [1, 1]);
+
+    expect(getHighlightsOn(1, 1)).toEqual(["red", "amber", "amber"]);
+    expect(getHighlightsOn(1, 0)).toEqual(["red"]);
+    expect(getHighlightsOn(0, 1)).toEqual(["red"]);
+    expect(getHighlightsOn(0, 0)).toEqual(["amber"]);
   });
 
   it("ends a tree when the pick-axe erases its trunk tile, and not its other tiles", () => {
@@ -2248,7 +2295,6 @@ describe("the preview of the things that end early (⏳)", () => {
 
     expect(getHighlightedTiles("amber")).toEqual([[0, 0]]);
     expect(getHighlightedTiles("green")).toEqual([]);
-    expect(getOutlinedTiles()).toEqual([]);
     expect(getNoticeLines()).toEqual([
       "🌳 Ends on Sp 11",
       "🌳 A Cherry Tree is planted too close",

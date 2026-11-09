@@ -1,7 +1,11 @@
-import { getSeasonName } from "../../helpers/date";
+import { drawBuildingBackgrounds } from "../../helpers/buildingBackgrounds";
 import {
   drawBuildingShadows,
   drawDefaultBuildingShadows,
+} from "../../helpers/buildingShadows";
+import { getSeasonName } from "../../helpers/date";
+import {
+  getDefaultBuildings,
   type IPlacedBuilding,
 } from "../../helpers/defaultBuildings";
 import { getScarecrowMap } from "../../helpers/farm";
@@ -18,6 +22,8 @@ import {
   renderSoilToContext,
   renderWateredSoilToContext,
 } from "../../helpers/renderTileMaps";
+import type { IMarkDraws } from "../../helpers/tileMarks";
+import type { IHand } from "./Farm.hand";
 
 interface IGroundImages {
   buildings: HTMLImageElement;
@@ -29,18 +35,22 @@ interface IGroundImages {
   hoeDirtSnow: HTMLImageElement;
 }
 
-// equipment and plannedItems have the equipment of the preview in them, and
-// shownBuildings have the building of the preview, and the stage of each
-// build animation in the place of its building.
+// equipment and plannedItems have the things in hand in them, as they are
+// when placed, and shownBuildings have the stage of each build animation in
+// the place of its building. tiles draws the tiles of the floors in hand
+// and of the floors that an erase takes off.
 export interface IGround {
   buildings: readonly IPlannedBuilding[];
   cutBushes?: readonly ICutBush[];
   date: number;
   equipment: IFarmEquipment;
+  hand: IHand;
+  looks: IFarmLooks;
   map: IFarmMap;
   plannedItems: IFarmItems<TFarmItem[]>;
   shownBuildings: readonly IPlacedBuilding[];
   sites: readonly IBuildSite[];
+  tiles: Pick<IMarkDraws, "drawOverGround" | "drawUnderFloors">;
 }
 
 export function drawGround(
@@ -48,19 +58,24 @@ export function drawGround(
   images: IGroundImages,
   ground: IGround,
 ) {
-  const { buildings, cutBushes, date, equipment, map, plannedItems } = ground;
-  const { shownBuildings } = ground;
-  const soilImage =
-    getSeasonName(date) === "winter" ? images.hoeDirtSnow : images.hoeDirt;
+  const { buildings, cutBushes, date, equipment, hand, map } = ground;
+  const { plannedItems, shownBuildings, tiles } = ground;
+  const season = getSeasonName(date);
+  const soilImage = season === "winter" ? images.hoeDirtSnow : images.hoeDirt;
+  const withHand = [...shownBuildings, ...hand.buildings];
 
   // The plan canvas is over the map canvas, so these shadows are under the
   // floors as long as they come first.
-  drawBuildingShadows(context, images.buildings, shownBuildings, "underFloors");
+  drawBuildingShadows(context, images.buildings, withHand, "underFloors");
+  drawBuildingBackgrounds(
+    context,
+    images.buildings,
+    [...getDefaultBuildings(map, ground.looks), ...withHand],
+    season,
+  );
 
-  renderFloorsToContext(context, images, equipment, date, {
-    height: map.height,
-    width: map.width,
-  });
+  tiles.drawUnderFloors();
+  renderFloorsToContext(context, images, equipment, date, map);
   renderSoilToContext(
     context,
     soilImage,
@@ -81,12 +96,13 @@ export function drawGround(
   );
 
   drawDefaultBuildingShadows(context, images.buildings, map, "overFloors");
-  drawBuildingShadows(context, images.buildings, shownBuildings, "overFloors");
+  drawBuildingShadows(context, images.buildings, withHand, "overFloors");
   drawBushShadows(context, images.bushes, { cutBushes, date, map });
   drawBuildingSiteFloors(context, images.buildings, ground.sites);
 
   renderCropAreasToContext(context, images.highlight, {
-    junimo: getJunimoAreaMap(shownBuildings, map, date, buildings, cutBushes),
+    junimo: getJunimoAreaMap(withHand, map, date, buildings, cutBushes),
     scarecrow: getScarecrowMap(equipment, date, map, buildings, cutBushes),
   });
+  tiles.drawOverGround();
 }

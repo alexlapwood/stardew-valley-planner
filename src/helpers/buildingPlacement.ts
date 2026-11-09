@@ -1,4 +1,4 @@
-import { getCropsAtLocation, getEquipmentAtLocation } from "./farm";
+import { getFarmItemsOn } from "./furniture";
 import type { ICurrentItems } from "./itemPlacement";
 import { canBuildAt, canWalkAt, type IPlacementDays } from "./placementRules";
 import { getDoorTile, getFootprintTiles } from "./plannedBuildings";
@@ -33,13 +33,6 @@ interface IBuildingDays {
   orderDay: IPlacementDays;
 }
 
-function getFarmItemsAt(currentItems: ICurrentItems, { x, y }: IFarmTile) {
-  return [
-    ...getCropsAtLocation(currentItems.currentCrops, x, y),
-    ...getEquipmentAtLocation(currentItems.currentEquipment, x, y),
-  ];
-}
-
 // A building never blocks itself, so the check can run again for a building
 // that is in the plan. The tile flags are cached for each list of buildings,
 // so the list stays the same when the building is not in it.
@@ -68,7 +61,7 @@ function canOpenDoorAt(
   return (
     canWalkAt(farmMap, doorTile.x, doorTile.y, orderDay) &&
     findInTheWayOn(
-      getFarmItemsAt(currentItems, doorTile),
+      getFarmItemsOn(currentItems, doorTile),
       orderDay,
       (farmItem) => !letsPlayerPass(farmItem),
     ) === undefined
@@ -87,7 +80,7 @@ function findTileBlocker(
 
   const thingBlocker =
     findBushBlocker(farmMap, tile, days) ??
-    findThingBlocker(getFarmItemsAt(currentItems, tile), orderDay, (farmItem) =>
+    findThingBlocker(getFarmItemsOn(currentItems, tile), orderDay, (farmItem) =>
       isInTheWayOf(farmItem, plannedBuilding, tile),
     );
 

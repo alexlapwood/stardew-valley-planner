@@ -41,14 +41,18 @@ interface IFarmRuleFlags {
   blocked: number;
   buildable: number;
   floorable: number;
+  noFurniture: number;
   noSprinklers: number;
   tillable: number;
   water: number;
 }
 
+// Each plane has 1 row for each map row and 1 character for each tile. Plane
+// k holds bits 6k to 6k + 5 of the flags, so that a new rule adds a plane and
+// the planes before it stay the same.
 interface IFarmRulesData {
   flags: IFarmRuleFlags;
-  rows: string[];
+  planes: string[][];
 }
 
 interface IFarmTile {
@@ -123,7 +127,7 @@ interface IFarmLayer {
 interface IFarmMap {
   animations: Map<number, IFarmAnimation>;
   bushes: IFarmBush[];
-  flags: Uint8Array;
+  flags: Uint32Array;
   greenhousePath: IFarmPathTile[];
   height: number;
   id: string;

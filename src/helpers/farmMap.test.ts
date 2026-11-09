@@ -4,12 +4,10 @@ import { isOnDefaultBuilding } from "./defaultBuildings";
 import {
   decodeFarmMap,
   decodeLayerTiles,
-  decodeRuleRows,
   flagsAt,
   isFarmMapFile,
   isOnMap,
   parseFarmMap,
-  ruleAlphabet,
 } from "./farmMap";
 import { farmIds } from "./farmMapLoader";
 import { hasSkin } from "./items";
@@ -42,39 +40,21 @@ describe("decodeLayerTiles", () => {
   });
 });
 
-describe("decodeRuleRows", () => {
-  it("reads one alphabet digit of flags for each tile", () => {
-    expect([...decodeRuleRows(["0av", "w-_"], 3, 2)]).toEqual([
-      0, 10, 31, 32, 62, 63,
-    ]);
-  });
-
-  it("gives each character its place in the alphabet", () => {
-    expect([...decodeRuleRows([ruleAlphabet], 64, 1)]).toEqual(
-      Array.from({ length: 64 }, (_, value) => value),
-    );
-  });
-
-  it.each([
-    ["a row too many", ["00", "00", "00"], "3 rows, not 2"],
-    ["a short row", ["00", "0"], "Rules row 1 has 1 tiles, not 2"],
-    ["an unknown character", ["00", "0!"], 'bad value "!" at 1, 1'],
-  ])("throws on %s", (_, rows, message) => {
-    expect(() => decodeRuleRows(rows, 2, 2)).toThrow(message);
-  });
-});
-
 describe("flagsAt", () => {
   const file = makeTestFarmMapFile(3, 2);
-  file.farm.rules.rows = ["01g", "238"];
+  file.farm.rules.planes = [
+    ["01g", "238"],
+    ["001", "100"],
+  ];
   const map = decodeFarmMap("small", file);
 
-  it("gives the flags of a tile on the map", () => {
+  it("gives the flags of a tile on the map, from all planes", () => {
     expect([
       flagsAt(map, 0, 0),
       flagsAt(map, 2, 0),
+      flagsAt(map, 0, 1),
       flagsAt(map, 2, 1),
-    ]).toEqual([0, 16, 8]);
+    ]).toEqual([0, 16 | 64, 2 | 64, 8]);
   });
 
   it.each([
@@ -101,7 +81,21 @@ describe("parseFarmMap", () => {
       (farm) => {
         const flags: Record<string, number> = { ...testRuleFlags };
         delete flags.floorable;
-        farm.rules = { flags, rows: ["z"] };
+        farm.rules = { flags, planes: [["z"]] };
+      },
+    ],
+    [
+      "no noFurniture rule flag",
+      (farm) => {
+        const flags: Record<string, number> = { ...testRuleFlags };
+        delete flags.noFurniture;
+        farm.rules = { flags, planes: [["z"], ["0"]] };
+      },
+    ],
+    [
+      "rule rows that are not in planes",
+      (farm) => {
+        farm.rules = { flags: testRuleFlags, rows: ["z"] };
       },
     ],
     [
@@ -336,6 +330,22 @@ describe("the exported farms", () => {
       });
 
       expect([...unknownGids]).toEqual([]);
+    },
+  );
+
+  it.each(farms)(
+    "%s refuses furniture on each tile that refuses a solid item",
+    (path, data) => {
+      const map = parseFarmMap(path, data);
+      const { blocked, noFurniture } = map.ruleFlags;
+      const flags = [...map.flags];
+
+      expect(flags.some((tile) => (tile & noFurniture) !== 0)).toBe(true);
+      expect(
+        flags.filter(
+          (tile) => (tile & blocked) !== 0 && (tile & noFurniture) === 0,
+        ),
+      ).toEqual([]);
     },
   );
 

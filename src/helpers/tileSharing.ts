@@ -67,8 +67,8 @@ function takesItemOn(building: TPlanThing, item: TPlanThing, tile: IFarmTile) {
 }
 
 // A floor stays under an item, and under a building whose tile rules keep the
-// floor on the tile, which the Well does not. An item stays on a tile of a
-// building that takes items. Nothing else shares a tile.
+// floor on the tile, which the Well does not. An item or a piece of furniture
+// stays on a tile of a building that takes items. Nothing else shares a tile.
 export function canShareTile(a: TPlanThing, b: TPlanThing, tile: IFarmTile) {
   if (isFloorThing(a) && isFloorThing(b)) {
     return false;
@@ -174,7 +174,9 @@ export function findItemCuts(
   const cuts: TCuts<TPlanThing> = new Map();
   const items: TTileIndex<TFarmItem> = new Map();
   const add = (farmItem: TFarmItem) => {
-    addTo(items, farmItem, farmItem);
+    getThingTiles(farmItem).forEach((tile) => {
+      addTo(items, tile, farmItem);
+    });
   };
 
   forEachFarmItem<TFarmItem>(crops, add);

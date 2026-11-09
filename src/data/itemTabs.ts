@@ -1,8 +1,12 @@
-export type TItemTabId = "decorations" | "items";
+import { items } from "./game/items.json";
+
+export type TItemTabId = "decorations" | "furniture" | "items";
+
+type TTableTabId = Exclude<TItemTabId, "furniture">;
 
 // The game data has no menu tabs, so this hand-made table puts each item from
-// items.json in one side panel tab.
-export const itemTabIds: Readonly<Record<string, TItemTabId>> = {
+// items.json in one side panel tab. Furniture goes in its own tab by its kind.
+export const itemTabIds: Readonly<Record<string, TTableTabId>> = {
   ancient_stool: "decorations",
   ancient_table: "decorations",
   anvil: "items",
@@ -137,3 +141,11 @@ export const itemTabIds: Readonly<Record<string, TItemTabId>> = {
   workbench: "items",
   worm_bin: "items",
 };
+
+export function getItemTabId(itemId: string): TItemTabId | undefined {
+  if (Object.hasOwn(items, itemId) && items[itemId].kind === "furniture") {
+    return "furniture";
+  }
+
+  return Object.hasOwn(itemTabIds, itemId) ? itemTabIds[itemId] : undefined;
+}

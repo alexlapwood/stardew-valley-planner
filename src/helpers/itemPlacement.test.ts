@@ -1271,3 +1271,189 @@ describe("an erase on the first day of a thing", () => {
     ]);
   });
 });
+
+// The Oak Table is 2 by 2, so the table at 10, 20 covers x 10-11 and y 20-21,
+// with its far tile at 11, 21.
+const tableTile = { x: 10, y: 20 };
+const farTile = { x: 11, y: 21 };
+const tableOn = (date: number, tile = tableTile) =>
+  itemOn("oak_table", "oak_table", tile, date);
+const farFloorOn = (date: number) =>
+  itemOn("flooring", "wood_floor", farTile, date);
+const farParsnipOn = (datePlanted: number): IPlantedCrop => ({
+  ...parsnipOn(datePlanted),
+  ...farTile,
+});
+const partsWith = (thing: TFarmItem): IPlanParts =>
+  thing.type === "equipment" ? { equipment: [thing] } : { crops: [thing] };
+
+// The Cabin at 10, 30 takes items on its corner at 10, 32, and blocks them on
+// its porch at 11, 32.
+const cornerChairOn = (date: number) =>
+  itemOn("oak_chair", "oak_chair", { x: 10, y: 32 }, date);
+const porchChairOn = (date: number) =>
+  itemOn("oak_chair", "oak_chair", { x: 11, y: 32 }, date);
+
+// The farmhouse at 59, 12 has its deck at x 60-62 and y 15, and its porch
+// from 63, 15, which the game marks NoFurniture.
+const deckBenchAt = (x: number) =>
+  itemOn("birch_bench", "birch_bench", { x, y: 15 }, 0);
+
+describe("a piece of furniture", () => {
+  it.each([
+    ["a table on an earlier floor", farFloorOn(0), tableOn(5)],
+    ["a floor under a later table", tableOn(5), farFloorOn(0)],
+    ["a table before a later floor", farFloorOn(5), tableOn(0)],
+    ["a floor under an earlier table", tableOn(0), farFloorOn(5)],
+  ])(
+    "puts %s down on a far tile of the box, and ends neither, because a floor shares a tile with a piece (🧱)",
+    (_, old, added) => {
+      expect(putDown(added, { equipment: [old] })).toEqual({
+        isPlaced: true,
+        lastDay: undefined,
+      });
+      expect(
+        getShownDays(planOf({ equipment: [old, added] }), old).lastDay,
+      ).toBeUndefined();
+    },
+  );
+
+  it.each<[string, TFarmItem]>([
+    ["a crop", farParsnipOn(5)],
+    ["an item", itemOn("keg", "keg", farTile, 5)],
+    [
+      "a 1 by 1 piece, which cannot go on a table yet",
+      itemOn("oak_chair", "oak_chair", farTile, 5),
+    ],
+    ["a piece whose box overlaps it", tableOn(5, farTile)],
+  ])(
+    "refuses a table on %s on a far tile of its box, and that thing on the table, on the same start day (🚫)",
+    (_, thing) => {
+      expect(putDown(tableOn(5), partsWith(thing)).isPlaced).toBe(false);
+      expect(putDown(thing, { equipment: [tableOn(5)] }).isPlaced).toBe(false);
+    },
+  );
+
+  it("refuses a table on a far tile of a tree", () => {
+    const tree = { ...appleTree, ...farTile, datePlanted: 0 };
+
+    expect(putDown(tableOn(5), { crops: [tree] }).isPlaced).toBe(false);
+  });
+
+  it("puts a table down before a later thing on a far tile of its box, which ends it on its start day (⏳)", () => {
+    expect(putDown(tableOn(0), { crops: [farParsnipOn(7)] })).toEqual({
+      isPlaced: true,
+      lastDay: 6,
+    });
+    expect(putDown(tableOn(0), { equipment: [tableOn(7, farTile)] })).toEqual({
+      isPlaced: true,
+      lastDay: 6,
+    });
+  });
+
+  it("puts a thing down on a far tile before a later table, which ends it on its start day (⏳)", () => {
+    expect(putDown(farParsnipOn(0), { equipment: [tableOn(2)] })).toEqual({
+      isPlaced: true,
+      lastDay: 1,
+    });
+  });
+
+  it("checks each tile of the box, and gives the tiles that take the table and the tiles that do not", () => {
+    const check = checkEquipmentToInstall(
+      [tableOn(5)],
+      planOf({ crops: [farParsnipOn(5)] }),
+      testFarmMap,
+    );
+
+    expect(check.notInstallableEquipment).toEqual([tableOn(5)]);
+    expect(check.blockedTiles).toEqual([farTile]);
+    expect(check.freeTiles).toEqual([
+      { x: 10, y: 20 },
+      { x: 11, y: 20 },
+      { x: 10, y: 21 },
+    ]);
+  });
+
+  it("refuses a table whose box goes off the map", () => {
+    // The test farm is 80 tiles wide.
+    expect(putDown(tableOn(0, { x: 79, y: 20 }), {}).isPlaced).toBe(false);
+    expect(putDown(tableOn(0, { x: 78, y: 20 }), {}).isPlaced).toBe(true);
+  });
+
+  describe("on a Cabin, which takes items and pieces on its open corner", () => {
+    const cabin: IPlannedBuilding = {
+      buildingId: "cabin",
+      datePlaced: 10,
+      x: 10,
+      y: 30,
+    };
+
+    it.each([
+      ["before the Cabin", 0],
+      ["while the Cabin stands", 20],
+    ])(
+      "puts a piece down on the open corner %s, and ends neither, because they share the tile in the game (🧱)",
+      (_, date) => {
+        const chair = cornerChairOn(date);
+
+        expect(putDown(chair, { buildings: [cabin] })).toEqual({
+          isPlaced: true,
+          lastDay: undefined,
+        });
+        expect(
+          getShownDays(
+            planOf({ buildings: [cabin], equipment: [chair] }),
+            cabin,
+          ).lastDay,
+        ).toBeUndefined();
+      },
+    );
+
+    it("refuses a piece on the porch while the Cabin stands (🚫), and ends an earlier piece there on the order day (⏳)", () => {
+      expect(putDown(porchChairOn(20), { buildings: [cabin] }).isPlaced).toBe(
+        false,
+      );
+      expect(putDown(porchChairOn(0), { buildings: [cabin] })).toEqual({
+        isPlaced: true,
+        lastDay: 9,
+      });
+    });
+
+    it("refuses a table whose box covers the open corner and a solid tile while the Cabin stands", () => {
+      // The table at 9, 31 covers x 9-10 and y 31-32: the corner at 10, 32
+      // and the solid tile at 10, 31.
+      const check = checkEquipmentToInstall(
+        [tableOn(20, { x: 9, y: 31 })],
+        planOf({ buildings: [cabin] }),
+        testFarmMap,
+      );
+
+      expect(check.installableEquipment).toEqual([]);
+      expect(check.blockedTiles).toEqual([{ x: 10, y: 31 }]);
+    });
+  });
+
+  describe("on the deck of the farmhouse", () => {
+    it("puts a piece down on the deck, also a 3 by 1 piece that fills it", () => {
+      expect(
+        putDown(itemOn("oak_chair", "oak_chair", { x: 60, y: 15 }, 0), {})
+          .isPlaced,
+      ).toBe(true);
+      expect(
+        putDown(itemOn("doghouse", "doghouse", { x: 60, y: 15 }, 0), {})
+          .isPlaced,
+      ).toBe(true);
+    });
+
+    it("refuses a bench whose box goes from the deck onto the porch, and gives the porch tile", () => {
+      const check = checkEquipmentToInstall(
+        [deckBenchAt(61), deckBenchAt(62)],
+        planOf({}),
+        testFarmMap,
+      );
+
+      expect(check.installableEquipment).toEqual([deckBenchAt(61)]);
+      expect(check.blockedTiles).toEqual([{ x: 63, y: 15 }]);
+    });
+  });
+});

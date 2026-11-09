@@ -2,16 +2,13 @@ import { testFarmMap } from "../__mocks__/testFarmMap";
 import { buildings } from "../data/game/buildings.json";
 import {
   defaultFarmLooks,
-  drawDefaultBuildingShadows,
   findDefaultBuildingAt,
   getBuildingDraws,
   getBuildingSprite,
-  getBuildingsNextChange,
   getDefaultBuildingDraws,
   getDefaultBuildings,
   type IBuildingMotion,
   type IPlacedBuilding,
-  type TShadowLayer,
 } from "./defaultBuildings";
 import { renderSortedDraws } from "./renderSorted";
 
@@ -41,14 +38,6 @@ function drawBuildings(season: string, looks = defaultFarmLooks) {
     calls: calls(),
     rows: draws.map(({ layer, row }) => [layer, row]),
   };
-}
-
-function drawShadows(layer: TShadowLayer) {
-  const { calls, context } = mockContext();
-
-  drawDefaultBuildingShadows(context, buildingsImage, testFarmMap, layer);
-
-  return calls();
 }
 
 describe("defaultFarmLooks", () => {
@@ -325,7 +314,7 @@ describe("getBuildingDraws", () => {
         21,
         {
           base: mill.spot,
-          drawn: { height: 128, width: 64, x: 160, y: 320 - 96 },
+          drawn: { height: 6 * 16 + 8, width: 64, x: 160, y: 320 - 96 },
         },
       ],
     ]);
@@ -349,7 +338,7 @@ describe("getBuildingDraws", () => {
         20,
         {
           base: fishPond.spot,
-          drawn: { height: 112, width: 80, x: 160, y: 320 - 32 },
+          drawn: { height: 2 * 16 + 8, width: 80, x: 160, y: 320 - 32 },
         },
       ],
     ]);
@@ -359,6 +348,31 @@ describe("getBuildingDraws", () => {
       [240, 3223, 80, 48],
     ]);
   });
+
+  // Data/Buildings gives the Cabin and the Stable a SortTileOffset of 1, and
+  // the Junimo Hut sorts 1 row up in its own draw (SV › Building.draw,
+  // JunimoHut.draw).
+  it.each([
+    ["cabin", 3, 31],
+    ["stable", 2, 30],
+    ["junimo_hut", 2, 30],
+    ["coop", 3, 32],
+  ])(
+    "sorts a %s at 10, 30, %i rows high, in row %i",
+    (buildingId, height, row) => {
+      const { context } = mockContext();
+      const placedBuilding: IPlacedBuilding = {
+        building: buildings[buildingId],
+        buildingId,
+        spot: { ...buildings[buildingId].size, x: 10, y: 30 },
+      };
+
+      expect(placedBuilding.spot.height).toBe(height);
+      expect(
+        getBuildingDraws(context, buildingsImage, [placedBuilding], "spring"),
+      ).toEqual([expect.objectContaining({ layer: "building", row })]);
+    },
+  );
 
   it("gives a fish pond its own faded draw, and no other building", () => {
     const { context } = mockContext();
@@ -417,54 +431,27 @@ describe("getBuildingDraws", () => {
   });
 });
 
-describe("getBuildingsNextChange", () => {
-  it("never changes with no animated buildings", () => {
-    const coop: IPlacedBuilding = {
-      building: buildings.coop,
-      buildingId: "coop",
-      spot: { height: 3, width: 6, x: 1, y: 1 },
-    };
-
-    expect(getBuildingsNextChange([coop], "spring")(0)).toBe(Infinity);
-    expect(getBuildingsNextChange([], "spring")(0)).toBe(Infinity);
-  });
-
-  it.each([
-    [0, 90],
-    [90, 180],
-    [935, 990],
-  ])("changes for a mill after %i ms at %i ms", (time, next) => {
-    expect(getBuildingsNextChange([mill, mill], "spring")(time)).toBe(next);
-  });
-
-  it.each([
-    ["the next water frame", 0, 200],
-    ["the next whole-pixel slide", 600, 667],
-    ["the next float frame", 1240, 1250],
-  ])("changes for a fish pond at %s: after %i ms at %i ms", (_, time, next) => {
-    expect(getBuildingsNextChange([fishPond], "spring")(time)).toBe(next);
-  });
-
-  it("changes at the earliest change of all the buildings", () => {
-    expect(getBuildingsNextChange([fishPond, mill], "spring")(100)).toBe(180);
-  });
-});
-
 describe("getDefaultBuildingDraws", () => {
-  it("draws each sprite with its offset from the top-left of the spot, sorted by its bottom row", () => {
+  // The farmhouse at 59, 12 is 5 rows high and sorts 2 rows up, and the pet
+  // bowl at 53, 7 is 2 rows high and sorts 1 row up (Data/Buildings
+  // SortTileOffset). The mailbox of the farmhouse sorts on its own, past its
+  // bottom row.
+  it("draws each sprite with its offset from the top-left of the spot, sorted by its bottom row less its SortTileOffset", () => {
     const { calls, rows } = drawBuildings("spring");
 
     expect(rows).toEqual([
-      ["building", 16],
-      ["building", 15],
-      ["building", 8],
       ["building", 14],
+      ["building", 15],
+      ["building", 7],
+      ["building", 14],
+      ["afterRow", 16],
     ]);
     expect(calls).toEqual([
       [0, 1984, 32, 32, 53 * 16, 7 * 16, 32, 32],
+      [0, 1168, 160, 144, 59 * 16 - 16, 12 * 16 - 62, 160, 144],
       [0, 2144, 32, 39, 71 * 16, 14 * 16 - 23, 32, 39],
       [112, 1504, 112, 160, 25 * 16, 10 * 16 - 64, 112, 160],
-      [0, 1168, 178, 144, 59 * 16 - 16, 12 * 16 - 62, 178, 144],
+      [160, 1168, 16, 32, 59 * 16 + 146, 12 * 16 + 48, 16, 32],
     ]);
   });
 
@@ -481,16 +468,18 @@ describe("getDefaultBuildingDraws", () => {
       house: "upgrade_2",
     });
 
-    expect(calls.slice(2)).toEqual([
-      [0, 1504, 112, 160, 25 * 16, 10 * 16 - 64, 112, 160],
-      [356, 1168, 178, 144, 59 * 16 - 16, 12 * 16 - 62, 178, 144],
-    ]);
+    expect(calls).toEqual(
+      expect.arrayContaining([
+        [0, 1504, 112, 160, 25 * 16, 10 * 16 - 64, 112, 160],
+        [336, 1168, 160, 144, 59 * 16 - 16, 12 * 16 - 62, 160, 144],
+      ]),
+    );
   });
 
   it.each([
-    ["hay_pet_bowl", "spring", 256],
-    ["hay_pet_bowl", "winter", 352],
-    ["stone_pet_bowl", "summer", 160],
+    ["hay_pet_bowl", "spring", 512],
+    ["hay_pet_bowl", "winter", 608],
+    ["stone_pet_bowl", "summer", 288],
     ["pet_bowl", "fall", 64],
   ] as const)(
     "draws the %s skin of the pet bowl in %s, at the same spot",
@@ -503,32 +492,4 @@ describe("getDefaultBuildingDraws", () => {
       expect(calls[0]).toEqual([x, 1984, 32, 32, 53 * 16, 7 * 16, 32, 32]);
     },
   );
-});
-
-describe("drawDefaultBuildingShadows", () => {
-  it("draws the shadow pieces over the floors from the top-left of each spot, in the order of the game", () => {
-    const farmhouseRow = 12 * 16 + 80;
-    const shippingBinRow = 14 * 16 + 16;
-    const middle: TSpriteRect = [128, 0, 16, 16];
-
-    expect(drawShadows("overFloors")).toEqual([
-      [112, 0, 16, 16, 59 * 16, farmhouseRow, 16, 16],
-      ...Array.from({ length: 7 }, (_, index) => [
-        ...middle,
-        59 * 16 + 16 * (index + 1),
-        farmhouseRow,
-        16,
-        16,
-      ]),
-      [144, 0, 16, 16, 59 * 16 + 128, farmhouseRow, 16, 16],
-      [112, 0, 16, 16, 71 * 16, shippingBinRow, 16, 16],
-      [144, 0, 16, 16, 71 * 16 + 16, shippingBinRow, 16, 16],
-    ]);
-  });
-
-  it("draws only the greenhouse shadow under the floors", () => {
-    expect(drawShadows("underFloors")).toEqual([
-      [224, 1504, 128, 144, 25 * 16 - 16, 10 * 16, 128, 144],
-    ]);
-  });
 });

@@ -4,6 +4,7 @@ import { createSignal } from "solid-js";
 import { readTooltip } from "../../__helpers__/tooltip";
 import { crops } from "../../data/game/crops.json";
 import { items } from "../../data/game/items.json";
+import { isRugItem } from "../../helpers/furniture";
 import SideMenu from "./SideMenu";
 
 const spring = 0;
@@ -131,9 +132,14 @@ function indentedRowKeys() {
 }
 
 function fadedTabIds() {
-  return ["crops", "items", "decorations", "buildings"].filter((tabId) =>
-    screen.getByTestId(`${tabId}-tab`).classList.contains("no-matches"),
+  return ["crops", "items", "decorations", "furniture", "buildings"].filter(
+    (tabId) =>
+      screen.getByTestId(`${tabId}-tab`).classList.contains("no-matches"),
   );
+}
+
+function openTab(tabId: string) {
+  fireEvent.click(screen.getByTestId(`${tabId}-tab`));
 }
 
 function shownRow(itemId: string, tabId = "items") {
@@ -235,6 +241,7 @@ describe("<SideMenu />", () => {
     ["crops", "Crops"],
     ["items", "Items"],
     ["decorations", "Decorations"],
+    ["furniture", "Furniture"],
     ["buildings", "Buildings"],
   ])("shows the %s tab, with its name as the tooltip", (tabId, name) => {
     renderSideMenu();
@@ -278,15 +285,80 @@ describe("<SideMenu />", () => {
     ).toEqual([]);
   });
 
-  it.each(["items", "decorations"])(
+  it.each(["items", "decorations", "furniture"])(
     "shows the %s tab as 1 list with no headings",
     (tabId) => {
       renderSideMenu();
+      openTab(tabId);
 
       expect(headings(list(tabId))).toEqual([]);
       expect(list(tabId).children).toHaveLength(1);
     },
   );
+
+  describe("furniture tab", () => {
+    it("draws its rows only when the user opens it for the first time, and keeps them after that", () => {
+      renderSideMenu();
+
+      expect(list("furniture").children).toHaveLength(0);
+      expect(shownRows("items")).not.toEqual([]);
+
+      openTab("furniture");
+      openTab("items");
+
+      expect(shownItemIds("furniture")).toContain("oak_table");
+    });
+
+    it("has no rugs", () => {
+      renderSideMenu();
+      openTab("furniture");
+
+      expect(shownItemIds("furniture")).toContain("oak_chair");
+      expect(
+        shownItemIds("furniture").filter((itemId) =>
+          Object.values(items[itemId].skins).some(
+            (skin) => skin?.passable === true,
+          ),
+        ),
+      ).toEqual([]);
+    });
+
+    it("fits each icon in 16 px, as the building rows do", () => {
+      renderSideMenu();
+      openTab("furniture");
+
+      const icons = shownRows("furniture").map(
+        (row) =>
+          row.querySelector<HTMLElement>(".sdv-list-item-icon > .FitSprite")
+            ?.style.width,
+      );
+
+      expect(icons).not.toEqual([]);
+      expect(icons.filter((width) => width !== "16px")).toEqual([]);
+    });
+
+    it("selects a piece with its default look", () => {
+      const selectEquipment = vitest.fn();
+
+      render(() => (
+        <SideMenu
+          date={spring}
+          selectBuilding={vitest.fn()}
+          selectCrop={vitest.fn()}
+          selectEquipment={selectEquipment}
+          selectItem={vitest.fn()}
+          selectTree={vitest.fn()}
+        />
+      ));
+      openTab("furniture");
+      fireEvent.click(screen.getByTestId("equipment-oak_table--oak_table"));
+
+      expect(selectEquipment).toHaveBeenCalledExactlyOnceWith(
+        "oak_table",
+        "oak_table",
+      );
+    });
+  });
 
   it("shows the crops, and then the trees under a Trees heading", () => {
     renderSideMenu();
@@ -354,10 +426,11 @@ describe("<SideMenu />", () => {
     ).toEqual(["tree--tea_bush"]);
   });
 
-  it.each(["items", "decorations"])(
+  it.each(["items", "decorations", "furniture"])(
     "shows the %s A-Z by the name on the row",
     (tabId) => {
       renderSideMenu();
+      openTab(tabId);
 
       const names = shownItemNames(tabId);
       const secretNames = names.filter(
@@ -373,12 +446,21 @@ describe("<SideMenu />", () => {
     },
   );
 
-  it("shows each item in 1 tab", () => {
+  it("shows each item that is not a rug in 1 tab", () => {
     renderSideMenu();
+    openTab("furniture");
 
     expect(
-      [...shownItemIds("items"), ...shownItemIds("decorations")].toSorted(),
-    ).toEqual(Object.keys(items).toSorted());
+      [
+        ...shownItemIds("items"),
+        ...shownItemIds("decorations"),
+        ...shownItemIds("furniture"),
+      ].toSorted(),
+    ).toEqual(
+      Object.keys(items)
+        .filter((itemId) => !isRugItem(itemId))
+        .toSorted(),
+    );
   });
 
   it("shows only the crops in season, A-Z by name", () => {
@@ -1002,11 +1084,30 @@ describe("<SideMenu />", () => {
 
       search("parsnip");
 
-      expect(fadedTabIds()).toEqual(["items", "decorations", "buildings"]);
+      expect(fadedTabIds()).toEqual([
+        "items",
+        "decorations",
+        "furniture",
+        "buildings",
+      ]);
 
       search("keg");
 
-      expect(fadedTabIds()).toEqual(["crops", "decorations", "buildings"]);
+      expect(fadedTabIds()).toEqual([
+        "crops",
+        "decorations",
+        "furniture",
+        "buildings",
+      ]);
+
+      search("oak table");
+
+      expect(fadedTabIds()).toEqual([
+        "crops",
+        "items",
+        "decorations",
+        "buildings",
+      ]);
 
       search("");
 

@@ -1,6 +1,7 @@
 import { crops } from "../../data/game/crops.json";
 import { items } from "../../data/game/items.json";
-import type { TItemTabId } from "../../data/itemTabs";
+import { getItemTabId, type TItemTabId } from "../../data/itemTabs";
+import { isRugItem } from "../../helpers/furniture";
 import {
   getCropIdsInSeason,
   getItemName,
@@ -176,7 +177,7 @@ describe("getItemName", () => {
 });
 
 describe("getTabItemIds", () => {
-  it.each(["items", "decorations"] as const)(
+  it.each(["items", "decorations", "furniture"] as const)(
     "sorts the %s A-Z by the name the user sees",
     (tabId) => {
       const names = itemNames(tabId).filter((name) => !name.startsWith("?"));
@@ -202,11 +203,33 @@ describe("getTabItemIds", () => {
     expect(getTabItemIds("items")).not.toContain("wood_chair");
     expect(getTabItemIds("decorations")).toContain("wood_chair");
     expect(getTabItemIds("decorations")).not.toContain("keg");
+    expect(getTabItemIds("furniture")).toContain("oak_chair");
+    expect(getTabItemIds("decorations")).not.toContain("oak_chair");
   });
 
-  it("lists each item in exactly 1 tab", () => {
+  it("lists each item that is not a rug in exactly 1 tab", () => {
     expect(
-      [...getTabItemIds("items"), ...getTabItemIds("decorations")].toSorted(),
-    ).toEqual(Object.keys(items).toSorted());
+      [
+        ...getTabItemIds("items"),
+        ...getTabItemIds("decorations"),
+        ...getTabItemIds("furniture"),
+      ].toSorted(),
+    ).toEqual(
+      Object.keys(items)
+        .filter((itemId) => !isRugItem(itemId))
+        .toSorted(),
+    );
+  });
+
+  it("hides the rugs, which only the furniture tab has", () => {
+    const rugIds = Object.keys(items).filter(isRugItem);
+
+    expect(rugIds).not.toEqual([]);
+    expect(rugIds.every((itemId) => getItemTabId(itemId) === "furniture")).toBe(
+      true,
+    );
+    expect(
+      getTabItemIds("furniture").filter((itemId) => rugIds.includes(itemId)),
+    ).toEqual([]);
   });
 });

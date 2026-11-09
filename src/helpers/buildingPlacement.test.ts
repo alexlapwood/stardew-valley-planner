@@ -58,8 +58,8 @@ const greenBean = (x: number, y: number) =>
 // k: blocked + water
 function mapWithTile({ x, y }: IFarmTile, flags: string) {
   const file = makeTestFarmMapFile();
-  const row = file.farm.rules.rows[y];
-  file.farm.rules.rows[y] = row.slice(0, x) + flags + row.slice(x + 1);
+  const row = file.farm.rules.planes[0][y];
+  file.farm.rules.planes[0][y] = row.slice(0, x) + flags + row.slice(x + 1);
 
   return decodeFarmMap("tile", file);
 }
@@ -706,5 +706,102 @@ describe("the blocker of checkBuildingToPlace", () => {
         equipment: [doorBlocker],
       }),
     ).toEqual({ type: "thing" });
+  });
+});
+
+const tableAt = (x: number, y: number, dateInstalled = 0) =>
+  equipment("oak_table", "oak_table", x, y, { dateInstalled });
+
+describe("a building and a piece of furniture", () => {
+  // The Oak Table is 2 by 2, so the table at 9, 29 covers x 9-10 and y
+  // 29-30, and its far tile 10, 30 is the top-left tile of the barn.
+  it("does not fit a building on a far tile of a piece that is there on the order day", () => {
+    const result = check(barn, { equipment: [tableAt(9, 29)] });
+
+    expect(result.fits).toBe(false);
+    expect(result.blockedTiles).toEqual([{ x: 10, y: 30 }]);
+    expect(result.blocker).toEqual({ type: "thing" });
+  });
+
+  it("does not fit a building with a piece on the tile below its door", () => {
+    // The table at 10, 34 covers the tile below the door at 11, 34.
+    const result = check(barn, { equipment: [tableAt(10, 34)] });
+
+    expect(result.fits).toBe(false);
+    expect(result.blockedTiles).toEqual([barnDoorTile]);
+  });
+
+  // The Cabin at 10, 30 takes items and pieces on its open corner at 10, 32,
+  // and blocks them on its porch at 11, 32 and on its solid tiles.
+  it("goes down on a piece that is only on its open corner, which shares that tile in the game, and keeps it (🧱)", () => {
+    const cabin = building("cabin", 10, 30);
+    const chair = equipment("oak_chair", "oak_chair", 10, 32);
+    const plan = {
+      currentBuildings: [cabin],
+      currentCrops: {},
+      currentEquipment: byTile([chair]),
+    };
+
+    expect(check(cabin, { equipment: [chair] }).fits).toBe(true);
+    expect([
+      getShownDays(plan, cabin).lastDay,
+      getShownDays(plan, chair).lastDay,
+    ]).toEqual([undefined, undefined]);
+  });
+
+  it.each([
+    [
+      "the porch",
+      equipment("oak_chair", "oak_chair", 11, 32),
+      [{ x: 11, y: 32 }],
+    ],
+    [
+      "the corner and a solid tile, with 1 box",
+      tableAt(9, 31),
+      [{ x: 10, y: 31 }],
+    ],
+  ])(
+    "does not go down on a piece on %s of the Cabin on the order day (🚫)",
+    (_, piece, blockedTiles) => {
+      const result = check(building("cabin", 10, 30), { equipment: [piece] });
+
+      expect(result.fits).toBe(false);
+      expect(result.blockedTiles).toEqual(blockedTiles);
+    },
+  );
+
+  it("goes down before a later piece on the porch of the Cabin, which ends the Cabin on that day (⏳)", () => {
+    const cabin = building("cabin", 10, 30);
+    const chair = equipment("oak_chair", "oak_chair", 11, 32, {
+      dateInstalled: 20,
+    });
+
+    expect(check(cabin, { equipment: [chair] }).fits).toBe(true);
+    expect(
+      getShownDays(
+        {
+          currentBuildings: [cabin],
+          currentCrops: {},
+          currentEquipment: byTile([chair]),
+        },
+        cabin,
+      ).lastDay,
+    ).toBe(19);
+  });
+
+  it("fits a building before a later piece on its footprint, which ends the building on the day that the piece goes down (⏳)", () => {
+    const table = tableAt(9, 29, 20);
+
+    expect(check(barn, { equipment: [table] }).fits).toBe(true);
+    expect(
+      getShownDays(
+        {
+          currentBuildings: [barn],
+          currentCrops: {},
+          currentEquipment: byTile([table]),
+        },
+        barn,
+      ).lastDay,
+    ).toBe(19);
   });
 });

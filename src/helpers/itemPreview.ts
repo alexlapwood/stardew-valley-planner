@@ -1,6 +1,7 @@
 import type { IDragRegion } from "./dragPlacement";
 import { equipmentForRegion } from "./equipmentPlacement";
 import { forEachTileInRegion } from "./farm";
+import type { TPickFloorVariant } from "./floorVariant";
 import {
   checkCropsToPlant,
   checkEquipmentToInstall,
@@ -9,22 +10,30 @@ import {
 import { findEarlyEnd, type IEarlyEnd } from "./shownDays";
 import { previewTreesToPlant, treesForRegion } from "./treePlacement";
 
+// pickFloorVariant gives the look of a random floor, which only the sprite
+// of the preview needs.
 export interface IItemRequest {
   currentItems: ICurrentItems;
   date: number;
   farmMap: IFarmMap;
+  pickFloorVariant?: TPickFloorVariant;
   region: IDragRegion;
   selectedItem: ISelectedItem;
 }
 
 // placed are the things that the click puts down, and refused the others.
 // blocked are the placed trees that a thing beside them stops from growing
-// (treeGrowth), and blockerTiles are the tiles of those things.
+// (treeGrowth), and blockerTiles are the tiles of those things. placedTiles
+// and refusedTiles are the tiles that take the new things and that do not,
+// so a piece of furniture that does not go down can still show the good
+// tiles of its box.
 interface IItemCheck {
   blocked: TFarmItem[];
   blockerTiles: IFarmTile[];
   placed: TFarmItem[];
+  placedTiles: IFarmTile[];
   refused: TFarmItem[];
+  refusedTiles: IFarmTile[];
 }
 
 // earlyEnds has the end of each placed thing that a later thing ends (⏳).
@@ -50,6 +59,7 @@ function checkItems({
   currentItems,
   date,
   farmMap,
+  pickFloorVariant,
   region,
   selectedItem,
 }: IItemRequest): IItemCheck | undefined {
@@ -64,7 +74,9 @@ function checkItems({
       blocked: [],
       blockerTiles: [],
       placed: plantableCrops,
+      placedTiles: plantableCrops,
       refused: unplantableCrops,
+      refusedTiles: unplantableCrops,
     };
   }
 
@@ -76,11 +88,15 @@ function checkItems({
         farmMap,
       );
 
+    const placed = [...freeTrees, ...blockedTrees];
+
     return {
       blocked: blockedTrees,
       blockerTiles,
-      placed: [...freeTrees, ...blockedTrees],
+      placed,
+      placedTiles: placed,
       refused: unplantableTrees,
+      refusedTiles: unplantableTrees,
     };
   }
 
@@ -88,19 +104,50 @@ function checkItems({
     return undefined;
   }
 
-  const { installableEquipment, notInstallableEquipment } =
-    checkEquipmentToInstall(
-      equipmentForRegion(selectedItem, region, date),
-      currentItems,
-      farmMap,
-    );
+  const check = checkEquipmentToInstall(
+    equipmentForRegion(selectedItem, region, date, pickFloorVariant),
+    currentItems,
+    farmMap,
+  );
 
   return {
     blocked: [],
     blockerTiles: [],
-    placed: installableEquipment,
-    refused: notInstallableEquipment,
+    placed: check.installableEquipment,
+    placedTiles: check.freeTiles,
+    refused: check.notInstallableEquipment,
+    refusedTiles: check.blockedTiles,
   };
+}
+
+// crops has the seeds and the saplings in hand.
+export interface IHandItems {
+  crops: IFarmCrops;
+  equipment: IFarmEquipment;
+}
+
+function addAt<T extends TFarmItem>(farmItems: IFarmItems<T[]>, thing: T) {
+  const row = (farmItems[thing.y] ??= {});
+
+  row[thing.x] = [...(row[thing.x] ?? []), thing];
+}
+
+// The preview shows each thing that the click puts down as it is when placed,
+// so a seed shows its first stage. A thing shows on its own: only a thing
+// with a red tile of its own has no sprite, as a piece of furniture with 1
+// red tile in its box. An amber tile (⏳) is not red.
+export function getHandItems(preview: IItemPreview | undefined): IHandItems {
+  const hand: IHandItems = { crops: {}, equipment: {} };
+
+  preview?.placed.forEach((thing) => {
+    if (thing.type === "equipment") {
+      addAt(hand.equipment, thing);
+    } else {
+      addAt(hand.crops, thing);
+    }
+  });
+
+  return hand;
 }
 
 // The amber tiles of the canvas and the count of the notice must agree, so

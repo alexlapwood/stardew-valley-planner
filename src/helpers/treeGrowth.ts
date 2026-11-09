@@ -3,12 +3,8 @@ import { findBushAt, getBushDays } from "./bushes";
 import { type IDaySpan, isOnDay } from "./daySpan";
 import { isInSpot, isOnDefaultBuilding } from "./defaultBuildings";
 import { squareAround } from "./dragPlacement";
-import {
-  forEachTileInRegion,
-  getCropsAtLocation,
-  getEquipmentAtLocation,
-  getFarmItemDays,
-} from "./farm";
+import { forEachTileInRegion, getFarmItemDays } from "./farm";
+import { getFarmItemsOn, isFurnitureItem } from "./furniture";
 import { isFloorItem } from "./items";
 import { getBuildingDays, getFootprint } from "./plannedBuildings";
 import { getShownPlan } from "./shownDays";
@@ -26,8 +22,8 @@ interface IBlockerSpan extends IDaySpan, IFarmTile {}
 
 const alwaysThere: IDaySpan = { firstDay: Number.NEGATIVE_INFINITY };
 
-// The planner has no furniture, and the game keeps every item that is not a
-// floor as an object.
+// The game keeps every item that is not a floor or a piece of furniture as an
+// object.
 function getBlockerKind(farmItem: TFarmItem): TTreeGrowthBlocker {
   if (farmItem.type === "crop") {
     return "crop";
@@ -35,6 +31,10 @@ function getBlockerKind(farmItem: TFarmItem): TTreeGrowthBlocker {
 
   if (farmItem.type === "tree") {
     return trees[farmItem.treeId].type;
+  }
+
+  if (isFurnitureItem(farmItem.equipmentId)) {
+    return "furniture";
   }
 
   return isFloorItem(farmItem.equipmentId) ? "floor" : "object";
@@ -64,8 +64,9 @@ function getBushSpans(
   return bush === undefined ? [] : [getBushDays(bush, currentCutBushes)];
 }
 
+// Each tile of the box of a thing is a blocker, so a big piece of furniture
+// stops a tree beside any of its tiles.
 function getGrowthBlockerSpans(plan: IGrowthPlan, plantedTree: IPlantedTree) {
-  const { currentCrops, currentEquipment } = plan;
   const { growthBlockers, growthClearance } =
     trees[plantedTree.treeId].placement;
   const spans: IBlockerSpan[] = [];
@@ -93,10 +94,7 @@ function getGrowthBlockerSpans(plan: IGrowthPlan, plantedTree: IPlantedTree) {
       });
     }
 
-    [
-      ...getCropsAtLocation(currentCrops, x, y),
-      ...getEquipmentAtLocation(currentEquipment, x, y),
-    ]
+    getFarmItemsOn(plan, { x, y })
       .filter((farmItem) => blockers.has(getBlockerKind(farmItem)))
       .forEach((farmItem) => {
         spans.push({ x, y, ...getFarmItemDays(farmItem) });

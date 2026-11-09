@@ -33,7 +33,7 @@ function makeScene(
   file.farm.spots.greenhouse = { height: 6, width: 7, x: 10, y: 5 };
 
   if (firstRow !== undefined) {
-    file.farm.rules.rows[0] = firstRow.padEnd(width, "z");
+    file.farm.rules.planes[0][0] = firstRow.padEnd(width, "z");
   }
 
   return {

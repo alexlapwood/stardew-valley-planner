@@ -1021,6 +1021,35 @@ describe("Farm data", () => {
       expect(readFarmData(saved)?.data.buildings).toEqual(buildings);
     });
 
+    it("saves a piece of furniture as an item, with its item ID, its top-left tile and its start day, with version 5, and reads it back", () => {
+      const table: IInstalledEquipment = {
+        dateInstalled: 4,
+        equipmentId: "modern_dining_table",
+        skin: "modern_dining_table",
+        type: "equipment",
+        x: 7,
+        y: 3,
+      };
+      const saved: unknown = JSON.parse(
+        toSavedFarmData({
+          buildings: [],
+          crops: {},
+          cutBushes: [],
+          date: 0,
+          equipment: { 3: { 7: [table] } },
+          farm: "beach",
+          houseUpgrades: [],
+          petBowlPaints,
+        }),
+      );
+
+      expect(saved).toEqual(farmWithEquipment(table));
+      expect(readFarmData(saved)?.badItems).toEqual([]);
+      expect(readFarmData(saved)?.data.equipment).toEqual({
+        3: { 7: [table] },
+      });
+    });
+
     it("does not save the plan ID or the plan name", () => {
       const saved: unknown = JSON.parse(
         toSavedFarmData({

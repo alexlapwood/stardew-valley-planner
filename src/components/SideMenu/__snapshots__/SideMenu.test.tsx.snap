@@ -73,6 +73,27 @@ exports[`<SideMenu /> > renders correctly 1`] = `
         </div>
       </div>
       <div
+        aria-label="Furniture"
+        aria-selected="false"
+        class="sdv-tab"
+        data-testid="furniture-tab"
+        role="tab"
+      >
+        <div
+          class="FitSprite"
+          style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+        >
+          <div
+            style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(0.5);"
+          >
+            <div
+              class="sprite"
+              style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -272px -384px; height: 32px; width: 32px;"
+            />
+          </div>
+        </div>
+      </div>
+      <div
         aria-label="Buildings"
         aria-selected="false"
         class="sdv-tab"
@@ -12320,6 +12341,12 @@ exports[`<SideMenu /> > renders correctly 1`] = `
         </div>
       </div>
       <div
+        aria-label="Furniture"
+        class="SideMenu--list hidden"
+        data-testid="side-menu--list-furniture"
+        role="tabpanel"
+      />
+      <div
         aria-label="Buildings"
         class="SideMenu--list hidden"
         data-testid="side-menu--list-buildings"
@@ -13047,11 +13074,11 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                   style="overflow: hidden; position: relative; height: 16px; width: 16px;"
                 >
                   <div
-                    style="position: absolute; transform-origin: top left; left: 0px; top: 1.5280898876404496px; transform: scale(0.0898876404494382);"
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0.7999999999999998px; transform: scale(0.1);"
                   >
                     <div
                       class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1168px; height: 144px; width: 178px;"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1168px; height: 144px; width: 160px;"
                     />
                   </div>
                 </div>
@@ -13121,11 +13148,11 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                   style="overflow: hidden; position: relative; height: 16px; width: 16px;"
                 >
                   <div
-                    style="position: absolute; transform-origin: top left; left: 0px; top: 1.5280898876404496px; transform: scale(0.0898876404494382);"
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0.7999999999999998px; transform: scale(0.1);"
                   >
                     <div
                       class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: -178px -1168px; height: 144px; width: 178px;"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: -176px -1168px; height: 144px; width: 160px;"
                     />
                   </div>
                 </div>
@@ -13187,11 +13214,11 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                   style="overflow: hidden; position: relative; height: 16px; width: 16px;"
                 >
                   <div
-                    style="position: absolute; transform-origin: top left; left: 0px; top: 1.5280898876404496px; transform: scale(0.0898876404494382);"
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0.7999999999999998px; transform: scale(0.1);"
                   >
                     <div
                       class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: -356px -1168px; height: 144px; width: 178px;"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: -336px -1168px; height: 144px; width: 160px;"
                     />
                   </div>
                 </div>
@@ -13253,11 +13280,11 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                   style="overflow: hidden; position: relative; height: 16px; width: 16px;"
                 >
                   <div
-                    style="position: absolute; transform-origin: top left; left: 0px; top: 1.5280898876404496px; transform: scale(0.0898876404494382);"
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0.7999999999999998px; transform: scale(0.1);"
                   >
                     <div
                       class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: -356px -1168px; height: 144px; width: 178px;"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: -336px -1168px; height: 144px; width: 160px;"
                     />
                   </div>
                 </div>
@@ -13822,6 +13849,14 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                   <div
                     style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(0.5);"
                   >
+                    <div
+                      style="position: absolute; z-index: -1; left: 0px; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: -128px -1984px; height: 32px; width: 32px;"
+                      />
+                    </div>
                     <div
                       class="sprite"
                       style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1984px; height: 32px; width: 32px;"

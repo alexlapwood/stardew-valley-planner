@@ -58,6 +58,14 @@ function rowName(testId: string) {
   ).join("");
 }
 
+const iconSprites = (testId: string) =>
+  Array.from(
+    screen
+      .getByTestId(testId)
+      .querySelectorAll<HTMLElement>(".FitSprite .sprite"),
+    ({ style }) => style.backgroundPosition,
+  );
+
 describe("<BuildingMenu />", () => {
   it("shows the cost tooltip on each row that can be selected", () => {
     renderBuildingMenu();
@@ -243,6 +251,22 @@ describe("<BuildingMenu />", () => {
       });
       expect(slider("Building", "hue").value).toBe("90");
     });
+  });
+
+  it("draws the base of the pet bowl under its bowl in the row icon, in the picked skin, as in the game menu", () => {
+    renderBuildingMenu();
+
+    expect(iconSprites("building--pet_bowl")).toEqual([
+      "-128px -1984px",
+      "0px -1984px",
+    ]);
+
+    fireEvent.click(screen.getByTestId("building-skin--pet_bowl--next"));
+
+    expect(iconSprites("building--pet_bowl")).toEqual([
+      "-640px -1984px",
+      "-512px -1984px",
+    ]);
   });
 
   it("shows the tooltip of the row while the focus is on a skin arrow", () => {

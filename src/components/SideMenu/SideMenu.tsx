@@ -1,7 +1,7 @@
 import "./SideMenu.css";
 
 import cn from "clsx";
-import { createMemo, createSignal, For } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 
 import { buildings } from "../../data/game/buildings.json";
 import { crops } from "../../data/game/crops.json";
@@ -81,6 +81,11 @@ const tabs: readonly ITab[] = [
     id: "decorations",
     name: "Decorations",
   },
+  {
+    icon: atlasSprite("items", getDefaultIcon("oak_bench")),
+    id: "furniture",
+    name: "Furniture",
+  },
   // No 16 px part of a building is easy to see, so the tab shows a whole barn,
   // shrunk to fit.
   {
@@ -92,13 +97,32 @@ const tabs: readonly ITab[] = [
 
 const tabItemIds: Record<TItemTabId, string[]> = {
   decorations: getTabItemIds("decorations"),
+  furniture: getTabItemIds("furniture"),
   items: getTabItemIds("items"),
 };
+
+// The Furniture tab has hundreds of rows, so that the side panel opens fast it
+// draws them only when the user opens the tab for the first time.
+const lateTabIds: ReadonlySet<TTabId> = new Set<TTabId>(["furniture"]);
 
 export default function SideMenu(props: IProps) {
   const [currentTabId, setCurrentTabId] = createSignal(tabs[0].id);
   const [searchText, setSearchText] = createSignal("");
   const [openDropdownId, setOpenDropdownId] = createSignal<string>();
+  const [openedTabIds, setOpenedTabIds] = createSignal<ReadonlySet<TTabId>>(
+    new Set([tabs[0].id]),
+  );
+
+  const isDrawn = (tabId: TTabId) =>
+    !lateTabIds.has(tabId) || openedTabIds().has(tabId);
+
+  const openTab = (tabId: TTabId) => {
+    setCurrentTabId(tabId);
+
+    if (!openedTabIds().has(tabId)) {
+      setOpenedTabIds(new Set([...openedTabIds(), tabId]));
+    }
+  };
 
   const isSearching = () => searchText().trim() !== "";
 
@@ -111,6 +135,7 @@ export default function SideMenu(props: IProps) {
   const shownItemIds = createMemo(() => ({
     buildings: new Set(searchBuildingRows(searchText())),
     decorations: new Set(searchItemIds(tabItemIds.decorations, searchText())),
+    furniture: new Set(searchItemIds(tabItemIds.furniture, searchText())),
     items: new Set(searchItemIds(tabItemIds.items, searchText())),
   }));
 
@@ -192,7 +217,7 @@ export default function SideMenu(props: IProps) {
                   })}
                   data-testid={`${tab.id}-tab`}
                   onClick={() => {
-                    setCurrentTabId(tab.id);
+                    openTab(tab.id);
                   }}
                   ref={tabRef}
                   role="tab"
@@ -224,7 +249,7 @@ export default function SideMenu(props: IProps) {
               data-testid={`side-menu--list-${tab.id}`}
               role="tabpanel"
             >
-              {renderList(tab.id)}
+              <Show when={isDrawn(tab.id)}>{renderList(tab.id)}</Show>
             </div>
           )}
         </For>

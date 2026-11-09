@@ -1,92 +1,115 @@
 import type { IBuildingCheck } from "./buildingPlacement";
-import type { IDragRegion } from "./dragPlacement";
-import type { ICurrentItems } from "./itemPlacement";
-import { previewItems } from "./itemPreview";
+import { getBottomRow } from "./furniture";
+import type { IItemPreview } from "./itemPreview";
+import { getThingTiles, isFloorThing } from "./planThings";
 import type { IEarlyEnd } from "./shownDays";
-
-export interface IHighlightImages {
-  amber: HTMLImageElement;
-  blockerOutline: HTMLImageElement;
-  green: HTMLImageElement;
-  grey: HTMLImageElement;
-  red: HTMLImageElement;
-}
+import {
+  highlightTiles,
+  type IHighlightImages,
+  type ISortDepth,
+  type TTileDepth,
+  type TTileMark,
+} from "./tileMarks";
 
 const tileKey = ({ x, y }: IFarmTile) => `${x},${y}`;
 
-export function highlightTiles(
-  context: CanvasRenderingContext2D,
-  image: HTMLImageElement,
-  tiles: readonly { x: number; y: number }[],
-) {
-  tiles.forEach(({ x, y }) => {
-    context.drawImage(image, x * 16, y * 16);
-  });
+// A thing sorts in the bottom row of its box (renderItems), and a floor
+// draws on the ground.
+function getThingDepth(thing: TFarmItem): TTileDepth {
+  return isFloorThing(thing)
+    ? "floor"
+    : { layer: "item", row: getBottomRow(thing) };
 }
 
-// The highlights mix where they overlap, so a tile is green or amber.
-function highlightPlaced(
-  context: CanvasRenderingContext2D,
-  images: IHighlightImages,
-  placedTiles: readonly IFarmTile[],
-  amberTiles: readonly IFarmTile[],
-) {
-  const amber = new Map(amberTiles.map((tile) => [tileKey(tile), tile]));
+function getDepthByTile(things: readonly TFarmItem[]) {
+  const depths = new Map<string, TTileDepth>();
 
-  highlightTiles(
-    context,
-    images.green,
-    placedTiles.filter((tile) => !amber.has(tileKey(tile))),
-  );
-  highlightTiles(context, images.amber, [...amber.values()]);
+  things.forEach((thing) => {
+    getThingTiles(thing).forEach((tile) => {
+      depths.set(tileKey(tile), getThingDepth(thing));
+    });
+  });
+
+  return depths;
 }
 
 const getEndTiles = (earlyEnds: readonly IEarlyEnd[]) =>
   earlyEnds.flatMap(({ tiles }) => tiles);
 
-export function renderSelectedRegion(
-  context: CanvasRenderingContext2D,
-  currentItems: ICurrentItems,
-  farmMap: IFarmMap,
-  date: number,
-  highlightedRegion: IDragRegion,
-  images: IHighlightImages,
-  selectedItem: ISelectedItem,
-) {
-  const preview = previewItems({
-    currentItems,
-    date,
-    farmMap,
-    region: highlightedRegion,
-    selectedItem,
-  });
+// A red or an amber tile (⏳) is a warning, so no thing of the plan or of
+// the map hides it.
+const warningMark = (colour: "amber" | "red", tile: IFarmTile): TTileMark => ({
+  colour,
+  depth: "top",
+  tile,
+});
 
-  if (preview !== undefined) {
-    highlightPlaced(context, images, preview.placed, [
-      ...preview.blocked,
-      ...getEndTiles(preview.earlyEnds),
-    ]);
-    highlightTiles(context, images.red, preview.refused);
-    highlightTiles(context, images.blockerOutline, preview.blockerTiles);
-  }
+// A green tile goes under the thing in hand.
+function getPlacedMark(
+  tile: IFarmTile,
+  depth: TTileDepth,
+  amber: ReadonlySet<string>,
+): TTileMark {
+  return amber.has(tileKey(tile))
+    ? warningMark("amber", tile)
+    : { colour: "green", depth, place: "under", tile };
 }
 
-// A building sprite hides its own footprint, so the tiles of a building go
-// over all the sprites, as in the game. earlyEnd is the end of the new
-// building when a later thing ends it (⏳).
-export function renderBuildingSelection(
+// All the green tiles of a box go at the depth of the piece, also when it
+// does not go down.
+export function getItemMarks(preview: IItemPreview | undefined): TTileMark[] {
+  if (preview === undefined) {
+    return [];
+  }
+
+  const depths = getDepthByTile([...preview.placed, ...preview.refused]);
+  const depthAt = (tile: IFarmTile): TTileDepth =>
+    depths.get(tileKey(tile)) ?? { layer: "item", row: tile.y };
+  const amber = new Set(
+    [...preview.blocked, ...getEndTiles(preview.earlyEnds)].map(tileKey),
+  );
+
+  return [
+    ...preview.placedTiles.map((tile) =>
+      getPlacedMark(tile, depthAt(tile), amber),
+    ),
+    ...preview.refusedTiles.map((tile) => warningMark("red", tile)),
+  ];
+}
+
+// The amber tile of a blocker goes over all the sprites, and after the red
+// tiles so that it shows on a red tile too. 1 amber layer only makes a red
+// tile a bit more orange, so a red blocker tile takes 2: a strong gold that
+// is not red and not amber.
+export function drawBlockerTiles(
   context: CanvasRenderingContext2D,
   images: IHighlightImages,
-  buildingCheck: IBuildingCheck | undefined,
-  earlyEnd?: IEarlyEnd,
+  preview: IItemPreview | undefined,
 ) {
-  if (buildingCheck !== undefined) {
-    highlightPlaced(
-      context,
-      images,
-      buildingCheck.freeTiles,
-      earlyEnd?.tiles ?? [],
-    );
-    highlightTiles(context, images.red, buildingCheck.blockedTiles);
+  const { blockerTiles = [], refusedTiles = [] } = preview ?? {};
+  const red = new Set(refusedTiles.map(tileKey));
+
+  highlightTiles(context, images.amber, [
+    ...blockerTiles,
+    ...blockerTiles.filter((tile) => red.has(tileKey(tile))),
+  ]);
+}
+
+// depth is the depth of the building that the click changes or puts down.
+// earlyEnd is the end of the new building when a later thing ends it (⏳).
+export function getBuildingMarks(
+  buildingCheck: IBuildingCheck | undefined,
+  depth: ISortDepth,
+  earlyEnd?: IEarlyEnd,
+): TTileMark[] {
+  if (buildingCheck === undefined) {
+    return [];
   }
+
+  const amber = new Set((earlyEnd?.tiles ?? []).map(tileKey));
+
+  return [
+    ...buildingCheck.freeTiles.map((tile) => getPlacedMark(tile, depth, amber)),
+    ...buildingCheck.blockedTiles.map((tile) => warningMark("red", tile)),
+  ];
 }

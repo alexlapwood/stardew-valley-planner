@@ -11,7 +11,6 @@ export function findPlanImages(images: HTMLImageElement[]) {
     flooringWinter: findAtlas(images, "flooringWinter"),
     highlight: {
       amber: findImage(images, "/images/highlight-amber.png"),
-      blockerOutline: findImage(images, "/images/blocker-outline.png"),
       green: findImage(images, "/images/highlight-green.png"),
       grey: findImage(images, "/images/highlight-grey.png"),
       lime: findImage(images, "/images/highlight-lime.png"),

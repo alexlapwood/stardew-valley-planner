@@ -1,12 +1,6 @@
 import { bushes } from "../data/game/bushes.json";
 import { seasonNames } from "./date";
-
-export const ruleAlphabet =
-  "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_";
-
-const ruleValues = new Map<string, number>(
-  Array.from(ruleAlphabet, (character, value) => [character, value]),
-);
+import { decodeRulePlanes, decodeRuleRows } from "./ruleRows";
 
 const layerGroups: ReadonlySet<string> = new Set<TFarmLayerGroup>([
   "AlwaysFront",
@@ -21,6 +15,7 @@ const requiredRuleFlags = [
   "blocked",
   "buildable",
   "floorable",
+  "noFurniture",
   "noSprinklers",
   "tillable",
   "water",
@@ -87,7 +82,8 @@ function isSpots(value: unknown) {
 function isRules(value: unknown) {
   return (
     isRecord(value) &&
-    Array.isArray(value.rows) &&
+    Array.isArray(value.planes) &&
+    value.planes.every((plane) => Array.isArray(plane)) &&
     isRecord(value.flags) &&
     requiredRuleFlags.every(
       (flag) => isRecord(value.flags) && isSize(value.flags[flag]),
@@ -224,38 +220,6 @@ export function decodeLayerTiles(tiles: readonly number[], cellCount: number) {
   return gids;
 }
 
-export function decodeRuleRows(
-  rows: readonly string[],
-  width: number,
-  height: number,
-) {
-  if (rows.length !== height) {
-    throw new Error(`The rules have ${rows.length} rows, not ${height}.`);
-  }
-
-  const flags = new Uint8Array(width * height);
-
-  rows.forEach((row, y) => {
-    if (row.length !== width) {
-      throw new Error(`Rules row ${y} has ${row.length} tiles, not ${width}.`);
-    }
-
-    Array.from(row).forEach((character, x) => {
-      const value = ruleValues.get(character);
-
-      if (value === undefined) {
-        throw new Error(
-          `The rules have a bad value "${character}" at ${x}, ${y}.`,
-        );
-      }
-
-      flags[y * width + x] = value;
-    });
-  });
-
-  return flags;
-}
-
 // A newer export can add a layer group that the planner does not know yet. The
 // farm still loads without it.
 function decodeLayers(id: string, farm: IFarmMapData) {
@@ -290,7 +254,7 @@ export function decodeFarmMap(id: string, { farm }: IFarmMapFile): IFarmMap {
       farm.animations.map((animation) => [animation.gid, animation]),
     ),
     bushes: farm.bushes,
-    flags: decodeRuleRows(farm.rules.rows, width, height),
+    flags: decodeRulePlanes(farm.rules.planes, width, height),
     greenhousePath: farm.greenhousePath,
     height,
     id,

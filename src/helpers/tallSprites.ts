@@ -71,42 +71,53 @@ function getRegionArea({ x1, x2, y1, y2 }: IDragRegion): ITileArea {
   };
 }
 
-function getOverlap(a: ITileArea, b: ITileArea): ITileArea | undefined {
-  const overlap = {
-    x1: Math.max(a.x1, b.x1),
-    x2: Math.min(a.x2, b.x2),
-    y1: Math.max(a.y1, b.y1),
-    y2: Math.min(a.y2, b.y2),
-  };
+const isInArea = ({ x1, x2, y1, y2 }: ITileArea, x: number, y: number) =>
+  x >= x1 && x <= x2 && y >= y1 && y <= y2;
 
-  return overlap.x1 <= overlap.x2 && overlap.y1 <= overlap.y2
-    ? overlap
-    : undefined;
+// The tiles of a preview are not always a rectangle, as the tiles of a
+// furniture box or a building footprint out of the drag, so the preview
+// gives a test for each tile: the marks of the preview, or the tiles of the
+// cursor when there are no marks.
+export type TIsPreviewTile = (x: number, y: number) => boolean;
+
+export function inRegion(region: IDragRegion): TIsPreviewTile {
+  const area = getRegionArea(region);
+
+  return (x, y) => isInArea(area, x, y);
 }
 
-function contains(outer: ITileArea, inner: ITileArea) {
-  return (
-    inner.x1 >= outer.x1 &&
-    inner.x2 <= outer.x2 &&
-    inner.y1 >= outer.y1 &&
-    inner.y2 <= outer.y2
+function someTileIn(area: ITileArea, test: TIsPreviewTile) {
+  for (let y = area.y1; y <= area.y2; y += 1) {
+    for (let x = area.x1; x <= area.x2; x += 1) {
+      if (test(x, y)) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+// The sprite fades when a tile of the preview is under the sprite and is not
+// a base tile. The test goes over the few tiles that the sprite covers, and
+// not over the tiles of the preview, which can be the whole farm.
+export function isTallSpriteFadedBy(
+  { base, drawn }: ITallSprite,
+  isPreviewTile: TIsPreviewTile,
+) {
+  const baseArea = getBaseArea(base);
+
+  return someTileIn(
+    getDrawnArea(drawn),
+    (x, y) => !isInArea(baseArea, x, y) && isPreviewTile(x, y),
   );
 }
 
-// The sprite fades when a tile of the region is under the sprite and is not a
-// base tile. The tiles of the region that the sprite covers are a rectangle,
-// so the test needs no loop over the tiles.
 export function isTallSpriteFaded(
-  { base, drawn }: ITallSprite,
+  tall: ITallSprite,
   region: IDragRegion | undefined,
 ) {
-  if (region === undefined) {
-    return false;
-  }
-
-  const covered = getOverlap(getRegionArea(region), getDrawnArea(drawn));
-
-  return covered !== undefined && !contains(getBaseArea(base), covered);
+  return region !== undefined && isTallSpriteFadedBy(tall, inRegion(region));
 }
 
 function drawFaded(context: CanvasRenderingContext2D, draw: () => void) {
@@ -117,19 +128,21 @@ function drawFaded(context: CanvasRenderingContext2D, draw: () => void) {
   context.globalAlpha = globalAlpha;
 }
 
+// A sprite fades when it covers a tile of the preview, so the tile under it
+// shows.
 export function fadeTallSprites(
   context: CanvasRenderingContext2D,
   draws: readonly ISortedDraw[],
-  region: IDragRegion | undefined,
+  isPreviewTile: TIsPreviewTile | undefined,
 ): readonly ISortedDraw[] {
-  if (region === undefined) {
+  if (isPreviewTile === undefined) {
     return draws;
   }
 
   return draws.map((sortedDraw) => {
     const { draw, fadedDraw, tall } = sortedDraw;
 
-    return tall !== undefined && isTallSpriteFaded(tall, region)
+    return tall !== undefined && isTallSpriteFadedBy(tall, isPreviewTile)
       ? {
           ...sortedDraw,
           draw:

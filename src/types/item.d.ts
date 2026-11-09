@@ -31,6 +31,9 @@ interface IFloorSkin {
   winterBlock?: TSpriteRect;
 }
 
+// size is the box of a piece of furniture in tiles, in its default turn. The
+// game draws the sprite with its bottom-left corner on the bottom-left corner
+// of the box (SV › Furniture.updateDrawPosition).
 interface IItemSkin {
   buy?: Partial<Record<string, IShopOffer>>;
   crowRange?: IItemRange;
@@ -41,6 +44,7 @@ interface IItemSkin {
   itemId: string;
   name: string;
   passable?: boolean;
+  size?: { height: number; width: number };
   sprite?: TSpriteRect;
   spritesBySeason?: Partial<Record<string, TSpriteRect>>;
   waterRange?: IItemRange;
@@ -102,7 +106,7 @@ interface IFloorDrawing {
 interface IItem {
   fenceDrawing?: IFenceDrawing;
   floorDrawing?: IFloorDrawing;
-  kind: "bigCraftable" | "fence" | "floor" | "object";
+  kind: "bigCraftable" | "fence" | "floor" | "furniture" | "object";
   name: string;
   skinOrder: string[];
   skins: Partial<Record<string, IItemSkin>>;

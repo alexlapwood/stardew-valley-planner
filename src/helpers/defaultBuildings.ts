@@ -1,14 +1,13 @@
 import { buildings } from "../data/game/buildings.json";
-import { water as waterStrip } from "../data/game/water.json";
 import { drawSprite } from "./atlas";
 import { getPaintJob } from "./buildingColors";
-import type { TNextChange } from "./mapFrames";
+import { getBuildingFadeArea, getBuildingRow } from "./buildingDepth";
+import { getBuildingLayerDraws } from "./buildingLayers";
 import { drawPaintedSprite } from "./paintedSprites";
-import { drawFishPond, type IWaterLook } from "./renderFishPond";
-import { getSortRow, type ISortedDraw } from "./renderSorted";
-import { getAnimationNextChange, getSpriteAt } from "./spriteAnimation";
-import { fadedAlpha } from "./tallSprites";
-import { getWaterNextChange } from "./water";
+import { getFishPondDraw, type IWaterLook } from "./renderFishPond";
+import type { ISortedDraw } from "./renderSorted";
+import { getSpriteAt } from "./spriteAnimation";
+import type { ITallSprite } from "./tallSprites";
 
 // colors are the paint on the date. A look with no paint mask shows none.
 export interface IPlacedBuilding {
@@ -26,8 +25,6 @@ export interface IBuildingMotion {
   time?: number;
   water?: IWaterLook;
 }
-
-export type TShadowLayer = "overFloors" | "underFloors";
 
 export const buildingIdBySpot: Record<keyof IFarmSpots, string> = {
   farmhouse: "farmhouse",
@@ -157,7 +154,7 @@ export function isSolidBuildingTile(
   );
 }
 
-function getLookSprite(building: IBuilding, lookKey: string | undefined) {
+export function getLookSprite(building: IBuilding, lookKey?: string) {
   return lookKey === undefined
     ? undefined
     : findLook(building, lookKey)?.sprite;
@@ -195,77 +192,87 @@ function getUpgradeSign({ building, isUpgrading }: IPlacedBuilding) {
   return isUpgrading === true ? building.upgradeSign : undefined;
 }
 
-// The game sorts all the pieces of a fish pond near the top of its footprint,
-// not by its bottom row (SV › FishPond.draw).
-function getBuildingRow({ building, spot }: IPlacedBuilding) {
+function getBuildingDraw(
+  context: CanvasRenderingContext2D,
+  buildingsImage: CanvasImageSource,
+  placedBuilding: IPlacedBuilding,
+  season: string,
+  { time, water }: IBuildingMotion,
+): ISortedDraw {
+  const { building, colors, lookKey, spot } = placedBuilding;
+  const { animation, offset, rect } = getBuildingSprite(
+    building,
+    season,
+    lookKey,
+  );
+  const [, , , height] = rect;
+  const x = spot.x * 16 + offset.x;
+  const y = spot.y * 16 + offset.y;
+  const sign = getUpgradeSign(placedBuilding);
+  const paintJob = getPaintJob(building, lookKey, colors, offset);
   const { fishPond } = building;
+  const row = getBuildingRow(placedBuilding);
+  const tall: ITallSprite = {
+    base: spot,
+    drawn: getBuildingFadeArea(spot, height),
+  };
 
-  return fishPond === undefined
-    ? spot.y + spot.height - 1
-    : getSortRow(spot.y, fishPond.sortY);
+  if (fishPond !== undefined) {
+    const images = { buildings: buildingsImage, water };
+
+    return {
+      ...getFishPondDraw(context, images, fishPond, spot, time),
+      layer: "building",
+      row,
+      tall,
+    };
+  }
+
+  return {
+    draw: () => {
+      const frame = getSpriteAt(rect, animation, time);
+
+      drawPaintedSprite(context, buildingsImage, frame, x, y, paintJob);
+
+      if (sign !== undefined) {
+        drawSprite(
+          context,
+          buildingsImage,
+          sign.sprite,
+          spot.x * 16 + sign.offset.x,
+          spot.y * 16 + sign.offset.y,
+        );
+      }
+    },
+    layer: "building",
+    row,
+    tall,
+  };
 }
 
+// The list starts with the draw of each building, in the order of the
+// buildings, and the draw layers that sort on their own come after them.
 export function getBuildingDraws(
   context: CanvasRenderingContext2D,
   buildingsImage: CanvasImageSource,
   placedBuildings: readonly IPlacedBuilding[],
   season: string,
-  { time, water }: IBuildingMotion = {},
+  motion: IBuildingMotion = {},
 ): ISortedDraw[] {
-  return placedBuildings.map((placedBuilding): ISortedDraw => {
-    const { building, colors, lookKey, spot } = placedBuilding;
-    const { animation, offset, rect } = getBuildingSprite(
-      building,
-      season,
-      lookKey,
-    );
-    const [, , width, height] = rect;
-    const x = spot.x * 16 + offset.x;
-    const y = spot.y * 16 + offset.y;
-    const sign = getUpgradeSign(placedBuilding);
-    const paintJob = getPaintJob(building, lookKey, colors, offset);
-    const { fishPond } = building;
-    const tall = { base: spot, drawn: { height, width, x, y } };
-    const row = getBuildingRow(placedBuilding);
+  const draws = placedBuildings.map((placedBuilding) =>
+    getBuildingDraw(context, buildingsImage, placedBuilding, season, motion),
+  );
+  const layerDraws = placedBuildings.flatMap(
+    ({ building, lookKey, spot }, index) =>
+      getBuildingLayerDraws(
+        context,
+        buildingsImage,
+        (getLookSprite(building, lookKey) ?? building.sprite).layers ?? [],
+        { season, spot, tall: draws[index].tall },
+      ),
+  );
 
-    if (fishPond !== undefined) {
-      const images = { buildings: buildingsImage, water };
-
-      return {
-        draw: () => {
-          drawFishPond(context, images, fishPond, spot, time);
-        },
-        // The game fades all of the pond but its water (SV › FishPond.draw).
-        fadedDraw: () => {
-          drawFishPond(context, images, fishPond, spot, time, fadedAlpha);
-        },
-        layer: "building",
-        row,
-        tall,
-      };
-    }
-
-    return {
-      draw: () => {
-        const frame = getSpriteAt(rect, animation, time);
-
-        drawPaintedSprite(context, buildingsImage, frame, x, y, paintJob);
-
-        if (sign !== undefined) {
-          drawSprite(
-            context,
-            buildingsImage,
-            sign.sprite,
-            spot.x * 16 + sign.offset.x,
-            spot.y * 16 + sign.offset.y,
-          );
-        }
-      },
-      layer: "building",
-      row,
-      tall,
-    };
-  });
+  return [...draws, ...layerDraws];
 }
 
 export function getDefaultBuildingDraws(
@@ -283,70 +290,4 @@ export function getDefaultBuildingDraws(
     season,
     motion,
   );
-}
-
-function getAnimations({ building, lookKey }: IPlacedBuilding, season: string) {
-  return [
-    getBuildingSprite(building, season, lookKey).animation,
-    building.fishPond?.edge.animation,
-  ].filter((animation) => animation !== undefined);
-}
-
-// A fish pond shows the farm water, so it changes when the farm water does.
-export function getBuildingsNextChange(
-  placedBuildings: readonly IPlacedBuilding[],
-  season: string,
-): TNextChange {
-  const animations = [
-    ...new Set(
-      placedBuildings.flatMap((placedBuilding) =>
-        getAnimations(placedBuilding, season),
-      ),
-    ),
-  ];
-  const hasWater = placedBuildings.some(
-    ({ building }) => building.fishPond !== undefined,
-  );
-
-  return (time) =>
-    Math.min(
-      ...animations.map((animation) => getAnimationNextChange(animation, time)),
-      hasWater ? getWaterNextChange(waterStrip, time) : Infinity,
-    );
-}
-
-function getShadowLayer(building: IBuilding): TShadowLayer {
-  return building.shadowUnderFloors === true ? "underFloors" : "overFloors";
-}
-
-export function drawDefaultBuildingShadows(
-  context: CanvasRenderingContext2D,
-  buildingsImage: CanvasImageSource,
-  map: IFarmMap,
-  layer: TShadowLayer,
-) {
-  drawBuildingShadows(context, buildingsImage, getDefaultBuildings(map), layer);
-}
-
-export function drawBuildingShadows(
-  context: CanvasRenderingContext2D,
-  buildingsImage: CanvasImageSource,
-  placedBuildings: readonly IPlacedBuilding[],
-  layer: TShadowLayer,
-) {
-  placedBuildings.forEach(({ building, spot }) => {
-    if (getShadowLayer(building) !== layer) {
-      return;
-    }
-
-    building.shadowPieces?.forEach(({ offset, sprite }) => {
-      drawSprite(
-        context,
-        buildingsImage,
-        sprite,
-        spot.x * 16 + offset.x,
-        spot.y * 16 + offset.y,
-      );
-    });
-  });
 }

@@ -15,7 +15,7 @@ import {
 
 function mapWithRows(rows: string[], hidden?: IFarmTile[]) {
   const file = makeTestFarmMapFile(rows[0].length, rows.length);
-  file.farm.rules.rows = rows;
+  file.farm.rules.planes = [rows];
   file.farm.water.hidden = hidden;
 
   return decodeFarmMap("water", file);

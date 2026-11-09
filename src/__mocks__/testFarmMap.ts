@@ -1,12 +1,14 @@
 import { decodeFarmMap } from "../helpers/farmMap";
 
 const tillableBuildableAndFloorable = "z";
+const noHigherFlags = "0";
 const saplingAllowed = "1";
 
 export const testRuleFlags: IFarmRuleFlags = {
   blocked: 16,
   buildable: 2,
   floorable: 32,
+  noFurniture: 64,
   noSprinklers: 8,
   tillable: 1,
   water: 4,
@@ -38,8 +40,8 @@ export function makeTestFarmMapFile(width = 80, height = 65): IFarmMapFile {
       name: "Test Farm",
       rules: {
         flags: testRuleFlags,
-        rows: Array.from({ length: height }, () =>
-          tillableBuildableAndFloorable.repeat(width),
+        planes: [tillableBuildableAndFloorable, noHigherFlags].map((tile) =>
+          Array.from({ length: height }, () => tile.repeat(width)),
         ),
       },
       saplingRows: Array.from({ length: height }, () =>

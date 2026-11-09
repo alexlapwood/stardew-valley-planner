@@ -11,6 +11,7 @@ import {
   isSolidBuildingTile,
 } from "./defaultBuildings";
 import { flagsAt, isOnMap } from "./farmMap";
+import { isFurnitureItem } from "./furniture";
 import { getItemSkin, isFloorItem } from "./items";
 import {
   getPlacedBuildingsOver,
@@ -139,6 +140,20 @@ export function canWaterAt(
   );
 }
 
+// The export asks the game's furniture check for each tile of the bare map
+// (noFurniture), and the building tile rules do not change that flag. The game
+// also refuses a piece on water and on a blocked tile. A building refuses a
+// piece only on the tiles that its rules mark blocked, its solid tiles and its
+// NoFurniture tiles, so a piece can go on an open tile of a building, such as
+// the deck of the farmhouse, as an item can (Furniture.canBePlacedHere,
+// GetAdditionalFurniturePlacementStatus, Building.isTilePassable).
+function canPlaceFurnitureAt(map: IFarmMap, { onSomeDay }: ITileFlagsOverDays) {
+  const { blocked, noFurniture, water } = map.ruleFlags;
+
+  return (onSomeDay & (blocked | noFurniture | water)) === 0;
+}
+
+// x and y are 1 tile of the box of the equipment.
 export function canInstallAt(
   map: IFarmMap,
   equipment: TPlacedEquipment,
@@ -153,6 +168,10 @@ export function canInstallAt(
   }
 
   const { blocked, floorable, noSprinklers } = map.ruleFlags;
+
+  if (isFurnitureItem(equipment.equipmentId)) {
+    return canPlaceFurnitureAt(map, flags);
+  }
 
   if (isFloorItem(equipment.equipmentId)) {
     return hasFlags(flags.onEveryDay, floorable);

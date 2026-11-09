@@ -8,6 +8,7 @@ import {
   isCropHereToday,
   isEquipmentHereToday,
 } from "./farm";
+import { getBottomRow } from "./furniture";
 import { getItem, getItemSkin, getSkinSprite } from "./items";
 import { renderFenceToContext } from "./renderFences";
 import type { ISortedDraw } from "./renderSorted";
@@ -119,6 +120,14 @@ function getItemDraw(
     };
   }
 
+  if (kind === "furniture") {
+    return {
+      draw: () => {
+        renderFurnitureToContext(context, images.items, farmItem);
+      },
+    };
+  }
+
   return kind === "floor"
     ? undefined
     : {
@@ -129,7 +138,9 @@ function getItemDraw(
 }
 
 // fenceMap gives the fences that each fence joins to, which can be fences
-// that the draws do not have.
+// that the draws do not have. A thing sorts in the bottom row of its box,
+// because the game sorts a piece of furniture just above the bottom of its box
+// (SV › Furniture.draw).
 export function getItemDraws(
   context: CanvasRenderingContext2D,
   images: IItemImages,
@@ -151,7 +162,7 @@ export function getItemDraws(
     );
 
     if (itemDraw !== undefined) {
-      draws.push({ ...itemDraw, layer: "item", row: farmItem.y });
+      draws.push({ ...itemDraw, layer: "item", row: getBottomRow(farmItem) });
     }
   });
 
@@ -225,5 +236,22 @@ export function renderEquipmentToContext(
 
   if (rect !== undefined) {
     drawSpriteOnTile(context, itemsImage, rect, x, y);
+  }
+}
+
+// The game draws a piece with the bottom-left corner of its sprite on the
+// bottom-left corner of its box (SV › Furniture.updateDrawPosition).
+function renderFurnitureToContext(
+  context: CanvasRenderingContext2D,
+  itemsImage: CanvasImageSource,
+  piece: IInstalledEquipment,
+) {
+  const rect = getItemSkin(piece.equipmentId, piece.skin)?.sprite;
+
+  if (rect !== undefined) {
+    const [, , , height] = rect;
+    const bottom = (getBottomRow(piece) + 1) * 16;
+
+    drawSprite(context, itemsImage, rect, piece.x * 16, bottom - height);
   }
 }

@@ -5,11 +5,9 @@ import { getSeasonName } from "../../helpers/date";
 import {
   getBuildingDraws,
   getDefaultBuildingDraws,
+  getDefaultBuildings,
 } from "../../helpers/defaultBuildings";
-import {
-  equipmentForRegion,
-  installableEquipmentByTile,
-} from "../../helpers/equipmentPlacement";
+import { getFenceMap } from "../../helpers/farm";
 import type { TPickFloorVariant } from "../../helpers/floorVariant";
 import type { ICurrentItems } from "../../helpers/itemPlacement";
 import { earliestChange } from "../../helpers/mapFrames";
@@ -26,11 +24,6 @@ import {
 } from "../../helpers/renderBuildingSites";
 import { getBushDraws } from "../../helpers/renderBushes";
 import {
-  previewErase,
-  renderEraseOver,
-  renderEraseUnder,
-} from "../../helpers/renderErase";
-import {
   getFrontRows,
   getPassCanvas,
   getPassesNextChange,
@@ -38,21 +31,19 @@ import {
 } from "../../helpers/renderFarmMap";
 import { getItemDraws } from "../../helpers/renderItems";
 import {
-  renderBuildingSelection,
-  renderSelectedRegion,
-} from "../../helpers/renderSelection";
-import {
   type ISortedDraw,
   renderSortedDraws,
 } from "../../helpers/renderSorted";
 import { getShownPlan } from "../../helpers/shownDays";
 import { fadeTallSprites } from "../../helpers/tallSprites";
 import { getTreeSchedule } from "../../helpers/treeGrowth";
-import { getFixedLooks, getShownBuildings } from "./Farm.buildings";
+import { getFixedLooks, getPlanBuildingsShown } from "./Farm.buildings";
 import { drawGround } from "./Farm.ground";
+import { getHand, getHandDraws } from "./Farm.hand";
 import { findPlanImages } from "./Farm.images";
 import { getBuildingPreview, type IBuildingPreview } from "./Farm.preview";
 import type { IRegion } from "./Farm.region";
+import { getPreviewTiles } from "./Farm.tiles";
 
 // The farm passes the building preview that it works out 1 time for each
 // change, so that the animation frames do not check the building again.
@@ -109,29 +100,6 @@ function getHouseRobinDrawsOn(
       );
 }
 
-function getPotentialEquipment(state: IFarmCanvasState) {
-  const { date, highlightedRegion, selectedItem } = state;
-
-  if (
-    highlightedRegion === undefined ||
-    selectedItem === undefined ||
-    selectedItem.type !== "equipment"
-  ) {
-    return undefined;
-  }
-
-  return installableEquipmentByTile(
-    equipmentForRegion(
-      selectedItem,
-      highlightedRegion,
-      date,
-      state.pickFloorVariant,
-    ),
-    getCurrentItems(state),
-    state.scene.map,
-  );
-}
-
 function getContext(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("2d");
 
@@ -167,7 +135,9 @@ export function drawMap(
 }
 
 // The things draw on the days that they show (shownDays). The checks of the
-// preview read the stored plan, as the edits do.
+// preview read the stored plan, as the edits do. The thing in hand and its
+// green tiles draw with the things of the plan, at the depth where the click
+// puts the thing, so the preview looks as the plan after the click.
 export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
   const { buildings, date, highlightedRegion, scene, time } = state;
   const { map } = scene;
@@ -177,14 +147,10 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
   const images = findPlanImages(state.images);
   const currentItems = getCurrentItems(state);
   const shown = getShownPlan(currentItems, map);
-  const shownPlanBuildings = shown.currentBuildings ?? [];
   const bushScene = { cutBushes: shown.currentCutBushes, date, map };
 
   context.clearRect(0, 0, canvas.width, canvas.height);
 
-  const potentialEquipment = getPotentialEquipment(state) ?? {};
-  const equipment = mergeDeep(shown.currentEquipment, potentialEquipment);
-  const plannedItems = mergeDeep(shown.currentCrops, equipment);
   const buildingPreview =
     state.buildingPreview ??
     getBuildingPreview({
@@ -194,55 +160,64 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
       highlightedRegion,
       selectedItem: state.selectedItem,
     });
+  const hand = getHand(
+    { ...state, currentItems, farmMap: map },
+    buildingPreview,
+  );
+  const equipment = mergeDeep(shown.currentEquipment, hand.equipment);
+  const crops = mergeDeep(shown.currentCrops, hand.crops);
+  const plannedItems = mergeDeep(crops, equipment);
+  const fenceMap = getFenceMap(plannedItems, date);
   const buildScene = getBuildScene(
     state.buildAnimations ?? [],
     { buildings, date, houseUpgrades: state.houseUpgrades ?? [] },
     state.buildTime ?? 0,
   );
-  const shownBuildings = getShownBuildings(state, buildingPreview, buildScene);
+  const shownBuildings = getPlanBuildingsShown(
+    state,
+    buildingPreview,
+    buildScene,
+  );
+  const looks = getFixedLooks(state, buildingPreview, buildScene);
   const motion = {
     time,
     water: { image: images.water, tint: map.water.tints[scene.season] },
   };
+  const growthPlan = { ...currentItems, farmMap: map };
+  const getScheduleOf = (plantedTree: IPlantedTree) =>
+    getTreeSchedule(growthPlan, plantedTree);
+  const tiles = getPreviewTiles(context, images, {
+    buildingPreview,
+    currentItems,
+    date,
+    getTreeSchedule: getScheduleOf,
+    hand,
+    highlightedRegion,
+    map,
+    placedBuildings: [
+      ...getDefaultBuildings(map, looks),
+      ...shownBuildings,
+      ...hand.buildings,
+    ],
+    plannedItems,
+    selectedItem: state.selectedItem,
+  });
 
   drawGround(context, images, {
-    buildings: shownPlanBuildings,
+    buildings: shown.currentBuildings ?? [],
     cutBushes: shown.currentCutBushes,
     date,
     equipment,
+    hand,
+    looks,
     map,
     plannedItems,
     shownBuildings,
     sites: buildScene.sites,
+    tiles,
   });
 
-  const erase = previewErase(
-    currentItems,
-    map,
-    date,
-    highlightedRegion,
-    state.selectedItem,
-  );
-
-  if (highlightedRegion !== undefined && state.selectedItem !== undefined) {
-    renderSelectedRegion(
-      context,
-      currentItems,
-      map,
-      date,
-      highlightedRegion,
-      images.highlight,
-      state.selectedItem,
-    );
-  }
-
-  if (erase !== undefined) {
-    renderEraseUnder(context, erase, images.highlight);
-  }
-
-  const growthPlan = { ...currentItems, farmMap: map };
-  const getScheduleOf = (plantedTree: IPlantedTree) =>
-    getTreeSchedule(growthPlan, plantedTree);
+  const planItems = mergeDeep(shown.currentCrops, shown.currentEquipment);
 
   const front = getPassCanvas(scene, "front", time);
   const frontRowDraws = getFrontRows(map).map((row): ISortedDraw => ({
@@ -257,13 +232,20 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
     fadeTallSprites(
       context,
       [
-        ...getItemDraws(context, images, plannedItems, date, getScheduleOf),
+        ...getItemDraws(
+          context,
+          images,
+          planItems,
+          date,
+          getScheduleOf,
+          fenceMap,
+        ),
         ...getDefaultBuildingDraws(
           context,
           images.buildings,
           map,
           season,
-          getFixedLooks(state, buildingPreview, buildScene),
+          looks,
           motion,
         ),
         ...getBuildingDraws(
@@ -277,25 +259,18 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
         ...getHouseRobinDrawsOn(context, images.robin, buildScene, state),
         ...getBushDraws(context, images.bushes, bushScene),
         ...frontRowDraws,
+        ...getHandDraws(context, images, hand, {
+          date,
+          fenceMap,
+          getTreeSchedule: getScheduleOf,
+          motion,
+        }),
+        ...tiles.sorted,
       ],
-      highlightedRegion,
+      tiles.fadeTiles,
     ),
   );
 
   context.drawImage(getPassCanvas(scene, "above", time), 0, 0);
-
-  renderBuildingSelection(
-    context,
-    images.highlight,
-    buildingPreview?.check,
-    buildingPreview?.earlyEnd,
-  );
-
-  if (erase !== undefined) {
-    renderEraseOver(context, erase, images, {
-      date,
-      getTreeSchedule: getScheduleOf,
-      plannedItems,
-    });
-  }
+  tiles.drawTop();
 }

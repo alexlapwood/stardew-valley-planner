@@ -16,6 +16,7 @@ import { decodeFarmMap } from "../../helpers/farmMap";
 import { getPassCanvas, type TMapPass } from "../../helpers/renderFarmMap";
 import { getRedTint } from "../../helpers/silhouette";
 import { drawMap, drawPlan } from "./Farm.canvas";
+import { pickAxe } from "./Farm.drag";
 
 vi.mock("../../helpers/buildingPlacement", async (importOriginal) => {
   const original =
@@ -127,12 +128,35 @@ const buildingNamesByRectTop: Record<number, string> = {
   2144: "shipping bin",
 };
 
-function drawKindOf(image: CanvasImageSource, sy: number) {
+const mailboxRect = buildingData.farmhouse.sprite.layers?.[0]?.sprite;
+
+const petBowlBaseRects = Object.values(
+  buildingData.pet_bowl.sprite.backgroundLayers?.[0]?.seasons ?? {},
+);
+
+const isPetBowlBase = (sx: number, sy: number) =>
+  petBowlBaseRects.some((rect) => rect?.[0] === sx && rect[1] === sy);
+
+function buildingNameOf(sx: number, sy: number) {
+  if (isPetBowlBase(sx, sy)) {
+    return "pet bowl base";
+  }
+
+  return sx === mailboxRect?.[0] && sy === mailboxRect[1]
+    ? "mailbox"
+    : buildingNamesByRectTop[sy];
+}
+
+function drawKindOf(image: CanvasImageSource, sx: number, sy: number) {
   if (!(image instanceof HTMLImageElement)) {
     return undefined;
   }
 
   if (image.src.includes(atlasUrls.buildings)) {
+    if (isPetBowlBase(sx, sy)) {
+      return "base";
+    }
+
     return sy === 0 ? "shadow" : "building";
   }
 
@@ -197,7 +221,7 @@ function drawWithTree(
     }
 
     if (image.src.includes(atlasUrls.buildings) && sy !== 0) {
-      alphas.push([buildingNamesByRectTop[sy], context.globalAlpha]);
+      alphas.push([buildingNameOf(sx, sy), context.globalAlpha]);
     }
   });
 
@@ -302,7 +326,7 @@ describe("drawPlan", () => {
           }
 
           if (image.src.includes(atlasUrls.buildings)) {
-            return buildingNamesByRectTop[args[1]];
+            return buildingNameOf(args[0], args[1]);
           }
         }
 
@@ -311,12 +335,14 @@ describe("drawPlan", () => {
       .filter((name) => name !== undefined);
 
     expect(names).toEqual([
+      "pet bowl base",
       "item row 3",
       "shipping bin",
       "front row 3",
       "item row 4",
       "pet bowl",
       "farmhouse",
+      "mailbox",
       "greenhouse",
       "above",
     ]);
@@ -484,13 +510,15 @@ describe("drawPlan", () => {
     ]);
   });
 
-  it("fades the farmhouse while the cursor is on its roof, and no other building", () => {
+  it("fades the farmhouse and its mailbox while the cursor is on its roof, and no other building", () => {
     const { alphas } = drawWithTree(appleFromDay0(2, 4), fall, cursorOn(4, 6));
 
     expect(alphas.filter(([name]) => !name.startsWith("tree"))).toEqual([
+      ["pet bowl base", 1],
       ["shipping bin", 1],
       ["pet bowl", 1],
       ["farmhouse", 0.4],
+      ["mailbox", 0.4],
       ["greenhouse", 1],
     ]);
   });
@@ -525,7 +553,7 @@ describe("drawPlan", () => {
     expect(soilTiles(true).toSorted()).toEqual(rangeWithNoTree);
   });
 
-  it("draws the building shadows over the floors and the soil, and under the highlight and all sprites", () => {
+  it("draws the building shadows over the floors and the soil and under all sprites, and the tile of a seed in hand under its crop, in its row", () => {
     const scene = makeScene();
     const canvas = document.createElement("canvas");
     const floor: IInstalledEquipment = {
@@ -557,16 +585,19 @@ describe("drawPlan", () => {
     });
 
     const kinds = contextOf(canvas)
-      .drawImage.mock.calls.map(([image, , sy]) => drawKindOf(image, sy))
+      .drawImage.mock.calls.map(([image, sx, sy]) => drawKindOf(image, sx, sy))
       .filter((kind) => kind !== undefined);
     const runs = kinds.filter((kind, index) => kind !== kinds[index - 1]);
 
     expect(runs).toEqual([
+      "base",
       "floor",
       "soil",
       "shadow",
-      "highlight",
       "building",
+      "crop",
+      "building",
+      "highlight",
       "crop",
       "building",
     ]);
@@ -731,7 +762,7 @@ describe("drawPlan with planned buildings", () => {
     ).not.toContain("coop at 16,-48");
   });
 
-  it("draws the tiles of the selected building over all the sprites, green where the building fits and red where it does not", () => {
+  it("draws the tiles of the selected building at its depth, over the things behind it, green where the building fits and red where it does not", () => {
     const { draws } = drawWithBuildings([], 5, {
       equipment: { 2: { 2: [scarecrow(2, 2)] } },
       highlightedRegion: cursorOn(1, 1),
@@ -778,6 +809,8 @@ function installed(
   return { dateInstalled: 0, equipmentId, skin, type: "equipment", x, y };
 }
 
+const cabinRect = buildingData.cabin.sprite.sprite.slice(0, 2).join(",");
+
 // A highlight has only its place, and the red copy of the items atlas is
 // the item that goes.
 function drawErase(
@@ -811,7 +844,7 @@ function drawErase(
     }
 
     if (image.src.includes(atlasUrls.buildings)) {
-      draws.push("building");
+      draws.push([sx, sy].join(",") === cabinRect ? "cabin" : "building");
     }
   });
 
@@ -858,27 +891,27 @@ describe("drawPlan with an erase", () => {
     });
   });
 
-  it("draws the item that goes on a floor red over all the sprites, and only a red tile where the floor goes", () => {
+  it("draws the item that goes on a floor red over its own sprite, at its row, and the grey and red tiles of the erase after all the sprites", () => {
     const draws = drawErase(
       [],
       {
         3: { 3: [woodFloorOn(3, 3), scarecrow(3, 3)], 5: [woodFloorOn(5, 3)] },
+        4: { 3: [scarecrow(3, 4)] },
       },
       { x1: 3, x2: 5, y1: 3, y2: 3 },
     );
 
-    expect(draws.filter((draw) => /^(red|grey) /u.test(draw))).toEqual([
+    expect(draws.filter((draw) => /^(red|grey|item)/u.test(draw))).toEqual([
+      "item",
+      "red item 3,3",
+      "item",
+      "grey 4,3",
       "red 3,3",
       "red 5,3",
-      "grey 4,3",
-      "red item 3,3",
     ]);
-    expect(draws.indexOf("red item 3,3")).toBeGreaterThan(
-      draws.lastIndexOf("item"),
-    );
   });
 
-  it("draws the item that goes on the open corner of a Cabin red over the Cabin, and not the Cabin tiles", () => {
+  it("draws the item that goes on the open corner of a Cabin red over the Cabin, and its red tile over both, and not the Cabin tiles", () => {
     // The Cabin at 2, 2 takes items on its corner at 2, 4.
     const cabin: IPlannedBuilding = {
       buildingId: "cabin",
@@ -893,12 +926,143 @@ describe("drawPlan with an erase", () => {
     );
 
     expect(draws.filter((draw) => /^(red|grey) /u.test(draw))).toEqual([
-      "red 2,4",
       "red item 2,4",
+      "red 2,4",
     ]);
+    expect(draws.at(-1)).toBe("red 2,4");
     expect(draws.indexOf("red item 2,4")).toBeGreaterThan(
-      draws.lastIndexOf("building"),
+      draws.indexOf("cabin"),
     );
+  });
+});
+
+// The map passes have their names, and a highlight has only its place.
+function drawPreview(
+  selectedItem: ISelectedItem,
+  highlightedRegion: { x1: number; x2: number; y1: number; y2: number },
+  {
+    crops = {},
+    equipment = {},
+  }: { crops?: IFarmCrops; equipment?: IFarmEquipment },
+) {
+  const scene = makeScene();
+  const canvas = document.createElement("canvas");
+
+  drawPlan(canvas, {
+    buildings: [],
+    crops,
+    date: 0,
+    equipment,
+    highlightedRegion,
+    images: mockImages,
+    pickFloorVariant: () => 0,
+    scene,
+    selectedItem,
+  });
+
+  const passes = new Map<CanvasImageSource, TMapPass>(
+    (["above", "front"] as const).map((pass) => [
+      getPassCanvas(scene, pass),
+      pass,
+    ]),
+  );
+
+  return contextOf(canvas).drawImage.mock.calls.flatMap(([image, ...args]) => {
+    const pass = passes.get(image);
+
+    if (pass !== undefined) {
+      return [pass === "front" ? `front row ${args[1] / 16}` : pass];
+    }
+
+    const highlight =
+      image instanceof HTMLImageElement
+        ? /highlight-(\w+)\.png/u.exec(image.src)?.[1]
+        : undefined;
+
+    return highlight === undefined || (args as number[]).length !== 2
+      ? []
+      : [`${highlight} ${args[0] / 16},${args[1] / 16}`];
+  });
+}
+
+const sprinkler: ISelectedItem = { id: "sprinkler", type: "equipment" };
+
+describe("drawPlan with the red and amber tiles of a placement", () => {
+  it("draws a red tile over all the map, after the Front row of its tile and the AlwaysFront tiles", () => {
+    const names = drawPreview(sprinkler, cursorOn(5, 3), {
+      equipment: { 3: { 5: [scarecrow(5, 3)] } },
+    });
+
+    expect(names.slice(-3)).toEqual(["front row 3", "above", "red 5,3"]);
+  });
+
+  it("draws an amber tile over all the map, after the AlwaysFront tiles", () => {
+    const names = drawPreview(sprinkler, cursorOn(0, 0), {
+      equipment: {
+        0: { 0: [{ ...installed("chest", "chest", 0, 0), dateInstalled: 10 }] },
+      },
+    });
+
+    expect(names.slice(-2)).toEqual(["above", "amber 0,0"]);
+  });
+
+  it("draws the amber tile of a floor in hand over all the map, and its green tile on the ground", () => {
+    const laterParsnip: IPlantedCrop = {
+      cropId: "parsnip",
+      datePlanted: 10,
+      type: "crop",
+      x: 5,
+      y: 3,
+    };
+    const woodFloor: ISelectedItem = {
+      id: "flooring",
+      skin: "wood_floor",
+      type: "equipment",
+    };
+    const names = drawPreview(
+      woodFloor,
+      { x1: 4, x2: 5, y1: 3, y2: 3 },
+      { crops: { 3: { 5: [laterParsnip] } } },
+    );
+
+    expect(names.indexOf("green 4,3")).toBeLessThan(
+      names.indexOf("front row 3"),
+    );
+    expect(names.slice(-2)).toEqual(["above", "amber 5,3"]);
+  });
+});
+
+describe("drawPlan with the tiles of an erase", () => {
+  it("draws the red tile of a thing that goes over all the map, after the Front row of its tile and the AlwaysFront tiles", () => {
+    const names = drawPreview(pickAxe, cursorOn(5, 3), {
+      equipment: { 3: { 5: [scarecrow(5, 3)] } },
+    });
+
+    expect(names.slice(-3)).toEqual(["front row 3", "above", "red 5,3"]);
+  });
+
+  it("draws the grey tile of an empty tile over all the map, before the red tiles", () => {
+    const names = drawPreview(
+      pickAxe,
+      { x1: 4, x2: 5, y1: 3, y2: 3 },
+      { equipment: { 3: { 5: [scarecrow(5, 3)] } } },
+    );
+
+    expect(names.slice(-4)).toEqual([
+      "front row 3",
+      "above",
+      "grey 4,3",
+      "red 5,3",
+    ]);
+  });
+
+  it("draws the red tile of a floor that goes over all the map, and not on the ground", () => {
+    const names = drawPreview(pickAxe, cursorOn(5, 3), {
+      equipment: { 3: { 5: [woodFloorOn(5, 3)] } },
+    });
+
+    expect(names.filter((name) => name === "red 5,3")).toHaveLength(1);
+    expect(names.slice(-2)).toEqual(["above", "red 5,3"]);
   });
 });
 
@@ -1565,6 +1729,47 @@ describe("drawPlan with skins and paints", () => {
     ]);
   });
 
+  // The game draws the base with the floors, under them, and the bowl with
+  // the sprites (SV › GameLocation.drawFloorDecorations, Building.draw).
+  it("draws the base of the pet bowl in the look of its paint under a floor on its tile, and the bowl over the floor", () => {
+    const hay = buildingData.pet_bowl.skins?.hay_pet_bowl?.sprite;
+    const pieceNames = new Map([
+      [rectKey(hay?.backgroundLayers?.[0]?.sprite ?? []), "hay base"],
+      [rectKey(hay?.sprite ?? []), "hay bowl"],
+    ]);
+    const canvas = document.createElement("canvas");
+
+    drawPlan(canvas, {
+      buildings: [],
+      crops: {},
+      date: 3,
+      equipment: { 5: { 14: [installed("flooring", "wood_floor", 14, 5)] } },
+      images: mockImages,
+      petBowlPaints: [{ datePainted: 3, skin: "hay_pet_bowl" }],
+      pickFloorVariant: () => 0,
+      scene: makeScene(),
+      time: 0,
+    });
+
+    const names = contextOf(canvas).drawImage.mock.calls.flatMap(
+      ([image, sx, sy, width, height]) => {
+        if (!(image instanceof HTMLImageElement)) {
+          return [];
+        }
+
+        if (image.src.includes(atlasUrls.flooring)) {
+          return ["floor"];
+        }
+
+        const name = pieceNames.get(rectKey([sx, sy, width ?? 0, height ?? 0]));
+
+        return name === undefined ? [] : [name];
+      },
+    );
+
+    expect(names).toEqual(["hay base", "floor", "hay bowl"]);
+  });
+
   it("previews a new building with the picked skin at the cursor", () => {
     expect(
       drawSkins([], 2, {
@@ -1721,7 +1926,7 @@ describe("drawPlan with colour paints", () => {
   it("draws the house with its colours only while it has the Nursery", () => {
     expect(
       drawColors([], 5, { houseColorPaints, houseUpgrades: nursery }),
-    ).toEqual(["painted 178x144 at -16,66"]);
+    ).toEqual(["painted 160x144 at -16,66"]);
     expect(
       drawColors([], 5, {
         houseColorPaints,
@@ -1737,7 +1942,7 @@ describe("drawPlan with colour paints", () => {
         houseUpgrades: nursery,
         selectedItem: paintItem,
       }),
-    ).toContain("painted 178x144 at -16,66");
+    ).toContain("painted 160x144 at -16,66");
   });
 });
 

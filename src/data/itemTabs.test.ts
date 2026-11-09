@@ -1,17 +1,19 @@
 import { items } from "./game/items.json";
-import { itemTabIds, type TItemTabId } from "./itemTabs";
+import { getItemTabId, itemTabIds, type TItemTabId } from "./itemTabs";
 
-const tabIds: readonly TItemTabId[] = ["items", "decorations"];
+const tabIds: readonly TItemTabId[] = ["items", "decorations", "furniture"];
+
+const itemIds = Object.keys(items);
 
 const tabbedItemIds = tabIds.flatMap((tabId) =>
-  Object.keys(itemTabIds).filter((itemId) => itemTabIds[itemId] === tabId),
+  itemIds.filter((itemId) => getItemTabId(itemId) === tabId),
 );
 
-describe("itemTabIds", () => {
+describe("getItemTabId", () => {
   it("puts every item in a tab", () => {
-    expect(
-      Object.keys(items).filter((itemId) => !tabbedItemIds.includes(itemId)),
-    ).toEqual([]);
+    expect(itemIds.filter((itemId) => !tabbedItemIds.includes(itemId))).toEqual(
+      [],
+    );
   });
 
   it("puts each item in only 1 tab", () => {
@@ -22,9 +24,29 @@ describe("itemTabIds", () => {
     ).toEqual([]);
   });
 
-  it("has only items from the game data", () => {
+  it("puts all furniture, and nothing else, in the furniture tab", () => {
     expect(
-      Object.keys(itemTabIds).filter((itemId) => !Object.hasOwn(items, itemId)),
+      itemIds.filter(
+        (itemId) =>
+          (getItemTabId(itemId) === "furniture") !==
+          (items[itemId].kind === "furniture"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("has no tab for an id that is not an item", () => {
+    expect(getItemTabId("not_an_item")).toBeUndefined();
+    expect(getItemTabId("toString")).toBeUndefined();
+  });
+});
+
+describe("itemTabIds", () => {
+  it("has only items from the game data, and no furniture", () => {
+    expect(
+      Object.keys(itemTabIds).filter(
+        (itemId) =>
+          !Object.hasOwn(items, itemId) || items[itemId].kind === "furniture",
+      ),
     ).toEqual([]);
   });
 

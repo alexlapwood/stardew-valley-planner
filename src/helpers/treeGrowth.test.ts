@@ -246,3 +246,30 @@ describe("getGrowthBlockersOn", () => {
     expect(getGrowthBlockersOn(plan, teaBush, 0)).toEqual([]);
   });
 });
+
+// The Modern Dining Table is 5 by 2, so the table at 5, 8 covers x 5-9 and y
+// 8-9, and only its far tile 9, 9 is beside the apple at 10, 10.
+const diningTableAt = (x: number) =>
+  equipment("modern_dining_table", "modern_dining_table", x, 8);
+
+describe("a piece of furniture beside a fruit tree", () => {
+  it("stops the tree from a far tile of its box", () => {
+    const plan = planWith([apple, diningTableAt(5)]);
+
+    expect(getTreeSchedule(plan, apple).matureDate).toBeUndefined();
+    expect(getGrowthBlockersOn(plan, apple, 0)).toEqual([{ x: 9, y: 9 }]);
+  });
+
+  it("gives each tile of its box beside the tree", () => {
+    const plan = planWith([apple, diningTableAt(6)]);
+
+    expect(getGrowthBlockersOn(plan, apple, 0)).toEqual([
+      { x: 9, y: 9 },
+      { x: 10, y: 9 },
+    ]);
+  });
+
+  it("does not stop the tree when its box ends 2 tiles away", () => {
+    expect(scheduleOf(apple, [diningTableAt(4)]).matureDate).toBe(28);
+  });
+});

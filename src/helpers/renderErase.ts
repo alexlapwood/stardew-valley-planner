@@ -2,30 +2,29 @@ import type { IDragRegion } from "./dragPlacement";
 import { forEachTileInRegion, getFenceMap } from "./farm";
 import type { ICurrentItems } from "./itemPlacement";
 import { getFootprintTiles } from "./plannedBuildings";
-import { isFloorThing } from "./planThings";
+import { getThingTiles, isFloorThing } from "./planThings";
 import { planRegionErase } from "./regionErase";
 import {
   getItemDraws,
   type IItemImages,
   type TGetTreeSchedule,
 } from "./renderItems";
-import { highlightTiles, type IHighlightImages } from "./renderSelection";
-import { renderSortedDraws } from "./renderSorted";
+import type { ISortedDraw } from "./renderSorted";
 import { getRedTint } from "./silhouette";
-import { fadeTallSprites } from "./tallSprites";
+import type { THighlight, TTileMark } from "./tileMarks";
 
 // wholeTiles are the tiles of the buildings and the bushes that go as a
 // whole, also out of the region, and backTiles are the tiles of the bushes
-// that come back. Both go over the sprites, so goneTiles and emptyTiles, which
-// go under the sprites, are only the other tiles of the region, with and
-// without a thing that goes. goneItems are the crops, the trees and the items
-// that go, but not the floors.
+// that come back. goneTiles and emptyTiles are only the other tiles, with and
+// without a thing that goes, so that no tile gets 2 highlights. goneTiles have
+// the whole box of a piece of furniture that goes, also out of the region.
+// goneItems are the crops, the trees and the items that go, but not the
+// floors.
 export interface IErasePreview {
   backTiles: IFarmTile[];
   emptyTiles: IFarmTile[];
   goneItems: TFarmItem[];
   goneTiles: IFarmTile[];
-  region: IDragRegion;
   wholeTiles: IFarmTile[];
 }
 
@@ -72,35 +71,29 @@ export function previewErase(
   const coveredTiles = new Set(
     [...wholeTiles, ...bushes.backTiles].map(tileKey),
   );
-  const itemTiles = new Set(erasedItems.map(tileKey));
+  const goneTiles = new Map(
+    erasedItems
+      .flatMap(getThingTiles)
+      .filter((tile) => !coveredTiles.has(tileKey(tile)))
+      .map((tile) => [tileKey(tile), tile]),
+  );
   const preview: IErasePreview = {
     backTiles: bushes.backTiles,
     emptyTiles: [],
     goneItems: erasedItems.filter((farmItem) => !isFloorThing(farmItem)),
-    goneTiles: [],
-    region,
+    goneTiles: [...goneTiles.values()],
     wholeTiles,
   };
 
   forEachTileInRegion(region, (x, y) => {
-    const tile = { x, y };
-    const key = tileKey(tile);
+    const key = tileKey({ x, y });
 
-    if (!coveredTiles.has(key)) {
-      (itemTiles.has(key) ? preview.goneTiles : preview.emptyTiles).push(tile);
+    if (!coveredTiles.has(key) && !goneTiles.has(key)) {
+      preview.emptyTiles.push({ x, y });
     }
   });
 
   return preview;
-}
-
-export function renderEraseUnder(
-  context: CanvasRenderingContext2D,
-  { emptyTiles, goneTiles }: IErasePreview,
-  images: IHighlightImages,
-) {
-  highlightTiles(context, images.red, goneTiles);
-  highlightTiles(context, images.grey, emptyTiles);
 }
 
 function getRedImages(images: TItemAtlases): IItemImages | undefined {
@@ -117,19 +110,19 @@ function getRedImages(images: TItemAtlases): IItemImages | undefined {
     : { crops, fences, items, trees };
 }
 
-// A thing that goes is red over all the sprites, so that it shows also where
-// a building covers it, and so that an item that goes does not look like the
-// floor under it.
-function renderGoneItems(
+// A thing that goes is red at its own depth, over its own sprite, so that an
+// item that goes does not look like the floor under it. It fades with the
+// sprite of the thing.
+export function getGoneItemDraws(
   context: CanvasRenderingContext2D,
-  { goneItems, region }: IErasePreview,
+  { goneItems }: IErasePreview,
   images: TItemAtlases,
   { date, getTreeSchedule, plannedItems }: IGoneItemsScene,
-) {
+): ISortedDraw[] {
   const redImages = goneItems.length === 0 ? undefined : getRedImages(images);
 
   if (redImages === undefined) {
-    return;
+    return [];
   }
 
   const goneByTile: IFarmItems<TFarmItem[]> = {};
@@ -143,29 +136,28 @@ function renderGoneItems(
       row[farmItem.x] = [farmItem];
     }
   });
-  renderSortedDraws(
-    fadeTallSprites(
-      context,
-      getItemDraws(
-        context,
-        redImages,
-        goneByTile,
-        date,
-        getTreeSchedule,
-        getFenceMap(plannedItems, date),
-      ),
-      region,
-    ),
-  );
+
+  return getItemDraws(
+    context,
+    redImages,
+    goneByTile,
+    date,
+    getTreeSchedule,
+    getFenceMap(plannedItems, date),
+  ).map((draw): ISortedDraw => ({ ...draw, place: "over" }));
 }
 
-export function renderEraseOver(
-  context: CanvasRenderingContext2D,
-  preview: IErasePreview,
-  images: TItemAtlases & { highlight: IHighlightImages },
-  scene: IGoneItemsScene,
-) {
-  highlightTiles(context, images.highlight.red, preview.wholeTiles);
-  highlightTiles(context, images.highlight.green, preview.backTiles);
-  renderGoneItems(context, preview, images, scene);
+const topMark =
+  (colour: THighlight) =>
+  (tile: IFarmTile): TTileMark => ({ colour, depth: "top", tile });
+
+// All the tiles of an erase go over all the map, as the red tiles of a
+// placement do. A bush that comes back can be in the box of a building that
+// goes, so the red tiles go last, over the green tiles.
+export function getEraseMarks(preview: IErasePreview): TTileMark[] {
+  return [
+    ...preview.emptyTiles.map(topMark("grey")),
+    ...preview.backTiles.map(topMark("green")),
+    ...[...preview.goneTiles, ...preview.wholeTiles].map(topMark("red")),
+  ];
 }

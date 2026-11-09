@@ -58,4 +58,24 @@ describe("sortDraws", () => {
       ),
     ).toEqual(["first", "second", "third"]);
   });
+
+  it("puts a draw under or over the other draws of its row and layer, and not out of its row", () => {
+    expect(
+      namesOf(
+        sortDraws([
+          draw("item row 1", "item", 1),
+          { ...draw("over row 2", "item", 2), place: "over" },
+          draw("item row 2", "item", 2),
+          { ...draw("under row 2", "item", 2), place: "under" },
+          draw("building row 2", "building", 2),
+        ]),
+      ),
+    ).toEqual([
+      "item row 1",
+      "under row 2",
+      "item row 2",
+      "over row 2",
+      "building row 2",
+    ]);
+  });
 });

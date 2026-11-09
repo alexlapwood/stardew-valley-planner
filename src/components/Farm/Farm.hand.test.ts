@@ -1,0 +1,662 @@
+import mockImages from "../../__helpers__/images";
+import { makeTestFarmMapFile } from "../../__mocks__/testFarmMap";
+import { buildings } from "../../data/game/buildings.json";
+import { crops } from "../../data/game/crops.json";
+import { atlasUrls } from "../../helpers/atlas";
+import { getCropSprites } from "../../helpers/crop";
+import { decodeFarmMap } from "../../helpers/farmMap";
+import { drawPlan } from "./Farm.canvas";
+import { pickAxe } from "./Farm.drag";
+
+type TDrawImage = CanvasRenderingContext2D["drawImage"];
+
+const drawImage = vi.fn<TDrawImage>();
+
+const mockContext = {
+  clearRect: vi.fn(),
+  drawImage,
+  fillRect: vi.fn(),
+  fillStyle: "#000000",
+  getImageData: () => ({ data: new Uint8ClampedArray(4) }),
+  globalAlpha: 1,
+  globalCompositeOperation: "source-over",
+  imageSmoothingEnabled: true,
+  putImageData: vi.fn(),
+  restore: vi.fn(),
+  save: vi.fn(),
+  scale: vi.fn(),
+  translate: vi.fn(),
+};
+
+// The farmhouse at 30, 10 has its deck at x 31-33 and y 13, and its sprite
+// is 1 tile wider than its footprint on the left, at x 29. The pet bowl is
+// at 12, 2. The other tiles are open ground.
+function makeScene(): IFarmScene {
+  const file = makeTestFarmMapFile(40, 40);
+  file.farm.spots = {
+    farmhouse: { height: 5, width: 9, x: 30, y: 10 },
+    greenhouse: { height: 6, width: 7, x: 2, y: 30 },
+    petBowl: { height: 2, width: 2, x: 12, y: 2 },
+    shippingBin: { height: 1, width: 2, x: 16, y: 2 },
+  };
+
+  return {
+    map: decodeFarmMap("hand", file),
+    season: "spring",
+    sheets: [document.createElement("canvas")],
+  };
+}
+
+const rectKey = (rect: readonly number[]) => rect.slice(0, 4).join(",");
+
+const petBowlBase = buildings.pet_bowl.sprite.backgroundLayers?.[0];
+
+const mailbox = buildings.farmhouse.sprite.layers?.[0];
+
+const buildingNames = new Map<string, string>([
+  [rectKey(buildings.farmhouse.sprite.sprite), "farmhouse"],
+  [rectKey(mailbox?.sprite ?? []), "mailbox"],
+  [rectKey(buildings.coop.sprite.sprite), "coop"],
+  [rectKey(buildings.big_coop.sprite.sprite), "big coop"],
+  [rectKey(buildings.pet_bowl.sprite.seasons?.spring ?? []), "pet bowl"],
+  [rectKey(petBowlBase?.seasons?.spring ?? []), "pet bowl base"],
+  [rectKey(buildings.shipping_bin.sprite.sprite), "shipping bin"],
+]);
+
+// A highlight tile has only its place. A sprite has its tile: the left
+// column and the bottom row that it covers. A faded sprite says so.
+function nameOf(image: CanvasImageSource, args: number[], alpha: number) {
+  if (!(image instanceof HTMLImageElement)) {
+    return undefined;
+  }
+
+  const colour = /highlight-(\w+)\.png/u.exec(image.src)?.[1];
+
+  if (colour !== undefined) {
+    return args.length === 2
+      ? `${colour} ${args[0] / 16},${args[1] / 16}`
+      : undefined;
+  }
+
+  const [, , , height, dx, dy] = args;
+  const tile = `${Math.floor(dx / 16)},${(dy + height) / 16 - 1}`;
+  const fade = alpha === 1 ? "" : " faded";
+
+  if (image.src.includes(atlasUrls.buildings)) {
+    const name = buildingNames.get(rectKey(args));
+
+    return name === undefined ? undefined : `${name}${fade}`;
+  }
+
+  return [
+    ["item", atlasUrls.items],
+    ["floor", atlasUrls.flooring],
+    ["tree", atlasUrls.trees],
+    ["crop", atlasUrls.crops],
+  ]
+    .filter(([, url]) => image.src.includes(url))
+    .map(([name]) => `${name} ${tile}${fade}`)[0];
+}
+
+interface IDrawOptions {
+  buildings?: IPlannedBuilding[];
+  crops?: IFarmCrops;
+  date?: number;
+  equipment?: IFarmEquipment;
+  region?: { x1: number; x2: number; y1: number; y2: number };
+  selectedItem?: ISelectedItem;
+}
+
+interface IDrawCall {
+  alpha: number;
+  args: number[];
+  image: CanvasImageSource;
+}
+
+function draw({ date = 0, region, ...plan }: IDrawOptions) {
+  const calls: IDrawCall[] = [];
+  const savedAlphas: number[] = [];
+
+  mockContext.globalAlpha = 1;
+  mockContext.save.mockImplementation(() => {
+    savedAlphas.push(mockContext.globalAlpha);
+  });
+  mockContext.restore.mockImplementation(() => {
+    mockContext.globalAlpha = savedAlphas.pop() ?? 1;
+  });
+  drawImage.mockReset();
+  drawImage.mockImplementation((image, ...args) => {
+    calls.push({
+      alpha: mockContext.globalAlpha,
+      args: args.map(Number),
+      image,
+    });
+  });
+  drawPlan(document.createElement("canvas"), {
+    buildings: plan.buildings ?? [],
+    crops: plan.crops ?? {},
+    date,
+    equipment: plan.equipment ?? {},
+    highlightedRegion: region,
+    images: mockImages,
+    pickFloorVariant: () => 0,
+    scene: makeScene(),
+    selectedItem: plan.selectedItem,
+  });
+
+  return calls;
+}
+
+function namesOf(calls: readonly IDrawCall[]) {
+  return calls.flatMap(({ alpha, args, image }) => {
+    const name = nameOf(image, args, alpha);
+
+    return name === undefined ? [] : [name];
+  });
+}
+
+const drawHand = (options: IDrawOptions) => namesOf(draw(options));
+
+const isDrawOf =
+  (url: string) =>
+  ({ image }: IDrawCall) =>
+    image instanceof HTMLImageElement && image.src.includes(url);
+
+const treeDrawsOf = (options: IDrawOptions) =>
+  draw(options)
+    .filter(isDrawOf(atlasUrls.trees))
+    .map(({ args }) => args);
+
+const isGreen = (name: string) => name.startsWith("green");
+
+const cursorOn = (x: number, y: number) => ({ x1: x, x2: x, y1: y, y2: y });
+
+const onTiles =
+  (...tiles: string[]) =>
+  (name: string) =>
+    tiles.some(
+      (tile) => name.endsWith(` ${tile}`) || name.includes(` ${tile} `),
+    );
+
+function installed(
+  equipmentId: string,
+  x: number,
+  y: number,
+  dateInstalled = 0,
+): IInstalledEquipment {
+  return {
+    dateInstalled,
+    equipmentId,
+    skin: equipmentId,
+    type: "equipment",
+    x,
+    y,
+  };
+}
+
+const at = (...things: IInstalledEquipment[]): IFarmEquipment => {
+  const equipment: IFarmEquipment = {};
+
+  things.forEach((thing) => {
+    equipment[thing.y] = {
+      ...equipment[thing.y],
+      [thing.x]: [...(equipment[thing.y]?.[thing.x] ?? []), thing],
+    };
+  });
+
+  return equipment;
+};
+
+// A parsnip that is planted on day 10 ends a thing that goes down on day 0
+// on its tile (⏳).
+const laterParsnipOn = (x: number, y: number): IFarmCrops => ({
+  [y]: { [x]: [{ cropId: "parsnip", datePlanted: 10, type: "crop", x, y }] },
+});
+
+const sprinkler: ISelectedItem = { id: "sprinkler", type: "equipment" };
+
+const woodFloor: ISelectedItem = {
+  id: "flooring",
+  skin: "wood_floor",
+  type: "equipment",
+};
+
+// The apple at 5, 6 is mature on day 28, and its crown covers 4-6, 2-5.
+const apple: IPlantedTree = {
+  datePlanted: 0,
+  treeId: "apple",
+  type: "tree",
+  x: 5,
+  y: 6,
+};
+
+beforeEach(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+    () => mockContext as unknown as CanvasRenderingContext2D,
+  );
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("drawPlan with a thing in hand", () => {
+  it("draws an item in hand at its own depth: over its green tile, and under the things in front of it", () => {
+    const names = drawHand({
+      equipment: at(installed("scarecrow", 5, 6)),
+      region: cursorOn(5, 5),
+      selectedItem: sprinkler,
+    });
+
+    expect(names.filter(onTiles("5,5", "5,6"))).toEqual([
+      "green 5,5",
+      "item 5,5",
+      "item 5,6",
+    ]);
+  });
+
+  it("draws each item of a drag that goes down, and only a red tile where 1 does not, over the thing that refuses it", () => {
+    const names = drawHand({
+      equipment: at(installed("scarecrow", 6, 5)),
+      region: { x1: 4, x2: 7, y1: 5, y2: 5 },
+      selectedItem: sprinkler,
+    });
+
+    expect(names.filter(onTiles("4,5", "5,5", "6,5", "7,5"))).toEqual([
+      "green 4,5",
+      "green 5,5",
+      "green 7,5",
+      "item 6,5",
+      "item 4,5",
+      "item 5,5",
+      "item 7,5",
+      "red 6,5",
+    ]);
+  });
+
+  it("draws a click and a drag the same way on each tile", () => {
+    const plan = { equipment: at(installed("scarecrow", 6, 5)) };
+    const onTile = (x: number) =>
+      drawHand({ ...plan, region: cursorOn(x, 5), selectedItem: sprinkler })
+        .filter(onTiles(`${x},5`))
+        .filter((name) => !name.startsWith("item 6,5"));
+    const dragged = drawHand({
+      ...plan,
+      region: { x1: 4, x2: 7, y1: 5, y2: 5 },
+      selectedItem: sprinkler,
+    });
+
+    [4, 5, 6, 7].forEach((x) => {
+      expect(
+        dragged
+          .filter(onTiles(`${x},5`))
+          .filter((name) => !name.startsWith("item 6,5")),
+      ).toEqual(onTile(x));
+    });
+  });
+
+  it("draws an item in hand under its amber tile, and draws the item because the tile is not red", () => {
+    const names = drawHand({
+      equipment: at(installed("chest", 5, 5, 10)),
+      region: cursorOn(5, 5),
+      selectedItem: sprinkler,
+    });
+
+    expect(names.filter(onTiles("5,5"))).toEqual(["item 5,5", "amber 5,5"]);
+  });
+
+  it("draws a building in hand under its amber tiles, and over its green tiles", () => {
+    const names = drawHand({
+      crops: laterParsnipOn(2, 2),
+      region: cursorOn(1, 1),
+      selectedItem: { id: "coop", type: "building" },
+    });
+
+    expect(names.indexOf("coop")).toBe(names.findLastIndex(isGreen) + 1);
+    expect(names.indexOf("amber 2,2")).toBeGreaterThan(names.indexOf("coop"));
+  });
+
+  it("draws the amber tiles of a building in hand after all the sprites, also the things in front of it, and does not fade it", () => {
+    const names = drawHand({
+      crops: laterParsnipOn(2, 2),
+      equipment: at(installed("scarecrow", 9, 4)),
+      region: cursorOn(1, 1),
+      selectedItem: { id: "coop", type: "building" },
+    });
+
+    expect(names.at(-1)).toBe("amber 2,2");
+    expect(names.indexOf("amber 2,2")).toBeGreaterThan(
+      names.indexOf("item 9,4"),
+    );
+    expect(names).toContain("coop");
+    expect(names).not.toContain("coop faded");
+  });
+
+  it("draws a floor in hand under its amber tile", () => {
+    const names = drawHand({
+      crops: laterParsnipOn(5, 5),
+      region: cursorOn(5, 5),
+      selectedItem: woodFloor,
+    });
+
+    expect(names.filter(onTiles("5,5"))).toEqual(["floor 5,5", "amber 5,5"]);
+  });
+
+  it("draws no piece of furniture in hand when 1 tile of its box is red, and all its tiles at the bottom row of the box", () => {
+    const names = drawHand({
+      equipment: at(installed("scarecrow", 6, 6)),
+      region: cursorOn(5, 5),
+      selectedItem: { id: "birch_table", type: "equipment" },
+    });
+
+    expect(names.filter(onTiles("5,5", "6,5", "5,6", "6,6"))).toEqual([
+      "green 5,5",
+      "green 6,5",
+      "green 5,6",
+      "item 6,6",
+      "red 6,6",
+    ]);
+  });
+
+  it("draws a piece of furniture in hand over the farmhouse deck, at the row of the deck", () => {
+    const names = drawHand({
+      region: cursorOn(31, 13),
+      selectedItem: { id: "oak_chair", type: "equipment" },
+    });
+
+    expect(
+      names.filter((name) => name === "farmhouse" || onTiles("31,13")(name)),
+    ).toEqual(["farmhouse", "green 31,13", "item 31,13"]);
+  });
+
+  it("draws a floor in hand with the floors: over its tile, and under a chair on it", () => {
+    const names = drawHand({
+      equipment: at(
+        { ...installed("flooring", 4, 5), skin: "wood_floor" },
+        installed("oak_chair", 5, 5),
+      ),
+      region: cursorOn(5, 5),
+      selectedItem: woodFloor,
+    });
+
+    expect(names.filter(onTiles("4,5", "5,5"))).toEqual([
+      "green 5,5",
+      "floor 4,5",
+      "floor 5,5",
+      "item 5,5",
+    ]);
+  });
+
+  it("draws a floor in hand over the base of the pet bowl, and under the bowl, which does not fade for a tile of its footprint", () => {
+    const names = drawHand({
+      region: cursorOn(12, 3),
+      selectedItem: woodFloor,
+    });
+
+    expect(
+      names.filter(
+        (name) => name.startsWith("pet bowl") || onTiles("12,3")(name),
+      ),
+    ).toEqual(["pet bowl base", "green 12,3", "floor 12,3", "pet bowl"]);
+  });
+
+  it.each([
+    ["pet bowl", "13,2", cursorOn(13, 2)],
+    ["shipping bin", "16,2", cursorOn(16, 2)],
+    ["farmhouse", "34,11", cursorOn(34, 11)],
+  ])(
+    "does not fade the %s for a red tile on its footprint, and draws the red tile over it",
+    (name, tile, region) => {
+      const names = drawHand({ region, selectedItem: sprinkler });
+
+      expect(names.at(-1)).toBe(`red ${tile}`);
+      expect(names).toContain(name);
+      expect(names.filter((drawn) => drawn.endsWith("faded"))).toEqual([]);
+    },
+  );
+
+  it("does not fade the farmhouse mailbox for a red tile on the farmhouse footprint", () => {
+    const names = drawHand({
+      region: cursorOn(34, 11),
+      selectedItem: sprinkler,
+    });
+
+    expect(names).toContain("mailbox");
+    expect(names.indexOf("red 34,11")).toBeGreaterThan(
+      names.indexOf("mailbox"),
+    );
+  });
+
+  it("draws the tile under the top of a tree in front of it, and fades the tree", () => {
+    const names = drawHand({
+      crops: { 6: { 5: [apple] } },
+      date: 28,
+      region: cursorOn(5, 4),
+      selectedItem: sprinkler,
+    });
+    const trees = names.filter((name) => name.startsWith("tree"));
+
+    expect(names.indexOf("item 5,4")).toBe(names.indexOf("green 5,4") + 1);
+    expect(names.indexOf("green 5,4")).toBeLessThan(
+      names.findIndex((name) => name.startsWith("tree")),
+    );
+    expect(trees.length).toBeGreaterThan(0);
+    expect(trees.every((name) => name.endsWith("faded"))).toBe(true);
+  });
+
+  it("does not fade the tree for a tile on its trunk row", () => {
+    const names = drawHand({
+      crops: { 6: { 5: [apple] } },
+      date: 28,
+      region: cursorOn(4, 6),
+      selectedItem: sprinkler,
+    });
+
+    expect(
+      names.filter((name) => name.startsWith("tree") && name.endsWith("faded")),
+    ).toEqual([]);
+  });
+
+  it("fades the tree for a tile of a furniture box under its top, out of the cursor tile", () => {
+    const names = drawHand({
+      crops: { 6: { 5: [apple] } },
+      date: 28,
+      region: cursorOn(3, 4),
+      selectedItem: { id: "birch_table", type: "equipment" },
+    });
+
+    expect(names.filter(onTiles("4,4", "4,5"))).toEqual([
+      "green 4,4",
+      "green 4,5",
+    ]);
+    expect(
+      names
+        .filter((name) => name.startsWith("tree"))
+        .every((name) => name.endsWith("faded")),
+    ).toBe(true);
+  });
+
+  it("fades the tree for a tile of a building footprint under its top, out of the cursor tile", () => {
+    const names = drawHand({
+      crops: { 6: { 5: [apple] } },
+      date: 28,
+      region: cursorOn(6, 1),
+      selectedItem: { id: "coop", type: "building" },
+    });
+    const trees = names.filter((name) => name.startsWith("tree"));
+
+    expect(trees.length).toBeGreaterThan(0);
+    expect(trees.every((name) => name.endsWith("faded"))).toBe(true);
+    expect(
+      drawHand({
+        crops: { 6: { 5: [apple] } },
+        date: 28,
+        region: cursorOn(6, 1),
+      }).filter((name) => name.endsWith("faded")),
+    ).toEqual([]);
+  });
+
+  it("draws the erase tiles over the top of a tree in front of them, and fades the tree", () => {
+    const names = drawHand({
+      crops: { 6: { 5: [apple] } },
+      date: 28,
+      region: cursorOn(5, 4),
+      selectedItem: pickAxe,
+    });
+    const firstTree = names.findIndex((name) => name.startsWith("tree"));
+
+    expect(names.at(-1)).toBe("grey 5,4");
+    expect(names.indexOf("grey 5,4")).toBeGreaterThan(
+      names.findLastIndex((name) => name.startsWith("tree")),
+    );
+    expect(names[firstTree]).toMatch(/faded$/u);
+  });
+
+  it.each([
+    ["top", 1],
+    ["bottom", 3],
+  ])(
+    "does not fade a planned building for a red tile on the %s row of its footprint, and draws the red tile over it",
+    (_, y) => {
+      const names = drawHand({
+        buildings: [{ buildingId: "coop", datePlaced: 0, x: 1, y: 1 }],
+        region: cursorOn(3, y),
+        selectedItem: sprinkler,
+      });
+
+      expect(names.at(-1)).toBe(`red 3,${y}`);
+      expect(names).toContain("coop");
+      expect(names).not.toContain("coop faded");
+    },
+  );
+
+  it.each([
+    ["green", {}],
+    ["red", { equipment: at(installed("scarecrow", 3, 0)) }],
+  ])(
+    "fades a planned building for a %s tile behind its roof",
+    (colour, plan) => {
+      const names = drawHand({
+        ...plan,
+        buildings: [{ buildingId: "coop", datePlaced: 0, x: 1, y: 1 }],
+        region: cursorOn(3, 0),
+        selectedItem: sprinkler,
+      });
+
+      expect(names).toContain(`${colour} 3,0`);
+      expect(names).toContain("coop faded");
+      expect(names).not.toContain("coop");
+    },
+  );
+
+  it("does not fade a planned building for a tile in front of its footprint", () => {
+    const names = drawHand({
+      buildings: [{ buildingId: "coop", datePlaced: 0, x: 1, y: 1 }],
+      region: cursorOn(3, 4),
+      selectedItem: sprinkler,
+    });
+
+    expect(names).toContain("green 3,4");
+    expect(names).toContain("coop");
+  });
+
+  it("does not fade the building that an upgrade changes, for its own tiles", () => {
+    const names = drawHand({
+      buildings: [{ buildingId: "coop", datePlaced: 0, x: 1, y: 1 }],
+      region: cursorOn(3, 2),
+      selectedItem: { id: "big_coop", type: "building" },
+    });
+
+    expect(names.filter(isGreen)).toHaveLength(6 * 3);
+    expect(names).toContain("big coop");
+    expect(names).not.toContain("big coop faded");
+  });
+
+  it("does not fade the farmhouse for a tile 1 column left of its footprint, under the side of its sprite", () => {
+    const names = drawHand({
+      region: cursorOn(29, 9),
+      selectedItem: sprinkler,
+    });
+
+    expect(names).toContain("farmhouse");
+    expect(names).not.toContain("farmhouse faded");
+    expect(
+      drawHand({ region: cursorOn(30, 9), selectedItem: sprinkler }),
+    ).toContain("farmhouse faded");
+  });
+
+  it("draws a seed in hand as the first stage of the crop, on soil, over its tile", () => {
+    const calls = draw({
+      region: cursorOn(5, 5),
+      selectedItem: { id: "parsnip", type: "crop" },
+    });
+    const soil = calls.findIndex(isDrawOf("/images/hoeDirt.png"));
+
+    expect(namesOf(calls).filter(onTiles("5,5"))).toEqual([
+      "green 5,5",
+      "crop 5,5",
+    ]);
+    expect(calls.find(isDrawOf(atlasUrls.crops))?.args.slice(0, 4)).toEqual(
+      getCropSprites(crops.parsnip, 0, 5, 5, "spring")[0],
+    );
+    expect(calls[soil]?.args.slice(4, 6)).toEqual([5 * 16, 5 * 16]);
+    expect(soil).toBeLessThan(
+      calls.findIndex(isDrawOf("/images/highlight-green.png")),
+    );
+  });
+
+  it("draws a sapling in hand as the sapling that the plan draws once it is planted", () => {
+    const planted = treeDrawsOf({ crops: { 5: { 5: [{ ...apple, y: 5 }] } } });
+
+    expect(planted).toHaveLength(1);
+    expect(
+      treeDrawsOf({
+        region: cursorOn(5, 5),
+        selectedItem: { id: "apple", type: "tree" },
+      }),
+    ).toEqual(planted);
+  });
+
+  it("draws a building in hand over its green tiles, at its own depth", () => {
+    const names = drawHand({
+      equipment: at(installed("scarecrow", 9, 4)),
+      region: cursorOn(1, 1),
+      selectedItem: { id: "coop", type: "building" },
+    });
+
+    expect(names.filter(isGreen)).toHaveLength(6 * 3);
+    expect(names.indexOf("coop")).toBe(names.findLastIndex(isGreen) + 1);
+    expect(names.indexOf("item 9,4")).toBeGreaterThan(names.indexOf("coop"));
+  });
+
+  it("draws the red tiles of a building that does not go down after all the sprites, also the things in front of it", () => {
+    const names = drawHand({
+      equipment: at(installed("scarecrow", 2, 2), installed("scarecrow", 9, 4)),
+      region: cursorOn(1, 1),
+      selectedItem: { id: "coop", type: "building" },
+    });
+
+    expect(names).not.toContain("coop");
+    expect(names.at(-1)).toBe("red 2,2");
+    expect(names.indexOf("red 2,2")).toBeGreaterThan(names.indexOf("item 2,2"));
+    expect(names.indexOf("red 2,2")).toBeGreaterThan(names.indexOf("item 9,4"));
+  });
+
+  it("draws the base of a pet bowl in hand under the floors, as a placed one, and the bowl over its tiles", () => {
+    const names = drawHand({
+      region: cursorOn(20, 20),
+      selectedItem: { id: "pet_bowl", type: "building" },
+    });
+
+    expect(names.filter((name) => /^(pet bowl|green)/u.test(name))).toEqual([
+      "pet bowl base",
+      "pet bowl base",
+      "pet bowl",
+      "green 20,20",
+      "green 21,20",
+      "green 20,21",
+      "green 21,21",
+      "pet bowl",
+    ]);
+  });
+});

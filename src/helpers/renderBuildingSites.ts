@@ -218,7 +218,9 @@ function getRobinPieces(
 
 // During a house upgrade Robin works outside, east of the house wall, with no
 // site and no prop (SV › NPC.updateConstructionAnimation,
-// GameLocation.resetLocalState). She sorts by her own depth, as any NPC does.
+// GameLocation.resetLocalState). She sorts by her own depth, as any NPC does,
+// which is above the bottom line of her row, where the house sorts, so she
+// goes with the items of her row, under the house.
 export function getHouseRobinDraws(
   context: CanvasRenderingContext2D,
   robinImage: CanvasImageSource,
@@ -253,7 +255,7 @@ export function getHouseRobinDraws(
   return [
     {
       draw: robin.draw,
-      layer: "building",
+      layer: "item",
       row: getSortRow(farmhouse.y, upgradeRobin.y),
       tall:
         robin.drawn === undefined

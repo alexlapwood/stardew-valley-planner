@@ -7,6 +7,7 @@ import { createClickAway } from "../../../../helpers/clickAway";
 import { getSeasonName } from "../../../../helpers/date";
 import { createEscapeKey } from "../../../../helpers/keyboard";
 import BigText from "../../../BigText/BigText";
+import FitSprite from "../../../FitSprite/FitSprite";
 import Sprite from "../../../Sprite/Sprite";
 import { getMatchingSkins, getShownSkin } from "../../sideMenuItems";
 
@@ -56,8 +57,15 @@ export default function EquipmentMenuItem(props: IProps) {
       <div class="margin-left">{renderPickItem(skin)}</div>
     ));
 
+  // A piece of furniture can be many tiles wide, so it shrinks to fit the icon
+  // box, as a building does.
   const renderIcon = (skin: IItemSkin) => {
     const rect = skin.spritesBySeason?.[getSeasonName(props.date)] ?? skin.icon;
+
+    if (item().kind === "furniture") {
+      return <FitSprite {...atlasSprite("items", rect)} size={iconSize} />;
+    }
+
     const scale = Math.min(1, iconSize / Math.max(rect[2], rect[3]));
 
     return (

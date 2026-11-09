@@ -5,9 +5,12 @@ import {
   fadedAlpha,
   fadeTallSprites,
   getTreeTallSprite,
+  inRegion,
   isTallSpriteFaded,
+  isTallSpriteFadedBy,
   type ITallSprite,
 } from "./tallSprites";
+import { getFadeTiles, type TTileMark } from "./tileMarks";
 
 // A mature fruit tree on tile 10, 10: 3 tiles wide and 5 tall, over the rows
 // above its trunk.
@@ -126,10 +129,25 @@ describe("isTallSpriteFaded", () => {
       expect(isBuildingFaded(farmhouse, spot.x + 4, spot.y - 1)).toBe(true);
     });
 
-    it("fades the farmhouse with the cursor beside its footprint, under the side of its sprite", () => {
+    // The house sprite is 9 tiles high, 4 over its footprint, and 1 tile
+    // wider on the left (SV › Building.UpdateTransparency).
+    it("fades the farmhouse only over its footprint columns, from the top of its sprite to the row above its footprint", () => {
+      const columns = [-1, 0, 8, 9].map((dx) =>
+        isBuildingFaded(farmhouse, spot.x + dx, spot.y - 1),
+      );
+      const rows = [-5, -4, -1, 0].map((dy) =>
+        isBuildingFaded(farmhouse, spot.x + 4, spot.y + dy),
+      );
+
+      expect(columns).toEqual([false, true, true, false]);
+      expect(rows).toEqual([false, true, true, false]);
+    });
+
+    it("does not fade the farmhouse with the cursor 1 column left of its footprint, under the side of its sprite", () => {
       expect(
         isBuildingFaded(farmhouse, spot.x - 1, spot.y + spot.height - 1),
-      ).toBe(true);
+      ).toBe(false);
+      expect(isBuildingFaded(farmhouse, spot.x - 1, spot.y - 1)).toBe(false);
     });
 
     it("does not fade the farmhouse with the cursor on its footprint", () => {
@@ -166,6 +184,65 @@ describe("isTallSpriteFaded", () => {
   });
 });
 
+function markOn(x: number, y: number, depth: TTileMark["depth"]): TTileMark {
+  const tile = { x, y };
+
+  return depth === "top"
+    ? { colour: "red", depth, tile }
+    : { colour: "red", depth, place: "over", tile };
+}
+
+function isFadedByMark(tall: ITallSprite, mark: TTileMark) {
+  const fadeTiles = getFadeTiles([mark], undefined);
+
+  return fadeTiles !== undefined && isTallSpriteFadedBy(tall, fadeTiles);
+}
+
+const markDepths: TTileMark["depth"][] = [
+  "floor",
+  "top",
+  { layer: "item", row: 1 },
+  { layer: "building", row: 3 },
+  { layer: "afterRow", row: 3 },
+];
+
+describe("isTallSpriteFadedBy", () => {
+  // A coop at 1, 1, 6 by 3 tiles. Its roof is over the 3 rows above its
+  // footprint.
+  const coopSprite: ITallSprite = {
+    base: { height: 3, width: 6, x: 1, y: 1 },
+    drawn: { height: 4 * 16 + 8, width: 96, x: 16, y: -48 },
+  };
+
+  it("does not fade a building for a mark on its footprint, on any row and at any depth", () => {
+    expect(
+      [1, 2, 3].flatMap((y) =>
+        markDepths.map((depth) =>
+          isFadedByMark(coopSprite, markOn(3, y, depth)),
+        ),
+      ),
+    ).not.toContain(true);
+  });
+
+  it("fades a building for a mark behind its roof, at any depth", () => {
+    expect(
+      markDepths.map((depth) => isFadedByMark(coopSprite, markOn(3, 0, depth))),
+    ).not.toContain(false);
+  });
+
+  it("does not fade a building for the cursor alone on its footprint", () => {
+    expect(isTallSpriteFadedBy(coopSprite, inRegion(cursorOn(3, 2)))).toBe(
+      false,
+    );
+  });
+
+  it("does not fade a tree for a mark on its trunk row, and fades it for a mark behind its leaves", () => {
+    expect(isFadedByMark(fruitTree, markOn(9, 10, "floor"))).toBe(false);
+    expect(isFadedByMark(fruitTree, markOn(9, 10, "top"))).toBe(false);
+    expect(isFadedByMark(fruitTree, markOn(10, 8, "top"))).toBe(true);
+  });
+});
+
 describe("fadeTallSprites", () => {
   it("draws a faded sprite at the faded alpha, and puts the alpha back for the next draws", () => {
     const { alphas, context, draw } = recordAlpha();
@@ -173,7 +250,7 @@ describe("fadeTallSprites", () => {
     fadeTallSprites(
       context,
       [draw("crop"), draw("tree", fruitTree), draw("after")],
-      cursorOn(10, 8),
+      inRegion(cursorOn(10, 8)),
     ).forEach((sortedDraw) => {
       sortedDraw.draw();
     });
@@ -202,8 +279,8 @@ describe("fadeTallSprites", () => {
       },
     };
 
-    fadeTallSprites(context, [ownFade], cursorOn(10, 8))[0].draw();
-    fadeTallSprites(context, [ownFade], cursorOn(30, 30))[0].draw();
+    fadeTallSprites(context, [ownFade], inRegion(cursorOn(10, 8)))[0].draw();
+    fadeTallSprites(context, [ownFade], inRegion(cursorOn(30, 30)))[0].draw();
 
     expect(calls).toEqual(["fadedDraw", "draw"]);
     expect(context.globalAlpha).toBe(1);
@@ -214,7 +291,7 @@ describe("fadeTallSprites", () => {
     const [faded] = fadeTallSprites(
       context,
       [draw("tree", fruitTree)],
-      cursorOn(10, 8),
+      inRegion(cursorOn(10, 8)),
     );
 
     expect(faded).toMatchObject({ layer: "item", row: 10, tall: fruitTree });

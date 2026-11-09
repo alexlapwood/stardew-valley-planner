@@ -37,6 +37,8 @@ const sprinkler = (x: number, y: number, date: number) =>
   equipment("sprinkler", "iridium_sprinkler", x, y, date);
 const woodFloor = (x: number, y: number, date: number) =>
   equipment("flooring", "wood_floor", x, y, date);
+const chair = (x: number, y: number, date: number) =>
+  equipment("oak_chair", "oak_chair", x, y, date);
 
 function parsnip(x: number, y: number, datePlanted: number): IPlantedCrop {
   return { cropId: "parsnip", datePlanted, type: "crop", x, y };
@@ -147,9 +149,48 @@ describe("canShareTile", () => {
       canShareTile(cabin, chest(14, 32, 9), { x: 14, y: 32 }),
     ]).toEqual([true, true, false, false, false]);
   });
+
+  it("lets a piece of furniture share a tile with a floor, in both orders, and not with an item or a piece", () => {
+    expect([
+      canShareTile(woodFloor(1, 1, 0), chair(1, 1, 5), tile),
+      canShareTile(chair(1, 1, 0), woodFloor(1, 1, 5), tile),
+      canShareTile(chair(1, 1, 0), chair(1, 1, 5), tile),
+      canShareTile(chair(1, 1, 0), chest(1, 1, 5), tile),
+    ]).toEqual([true, true, false, false]);
+  });
+
+  it("lets a piece of furniture share the open corner of a Cabin, in both orders, as an item does, and not the porch or a solid tile (Building.isTilePassable)", () => {
+    const cabin = building("cabin", 10, 30, 5);
+    const corner = { x: 10, y: 32 };
+
+    expect([
+      canShareTile(cabin, chair(10, 32, 0), corner),
+      canShareTile(chair(10, 32, 9), cabin, corner),
+      canShareTile(cabin, chair(11, 32, 9), { x: 11, y: 32 }),
+      canShareTile(chair(14, 32, 0), cabin, { x: 14, y: 32 }),
+      canShareTile(cabin, chair(10, 31, 0), { x: 10, y: 31 }),
+    ]).toEqual([true, true, false, false, false]);
+  });
 });
 
 describe("getShownDays", () => {
+  it("ends a piece of furniture when a later thing starts on any tile of its box", () => {
+    // The Modern Dining Table at 3, 3 covers x 3-7 and y 3-4.
+    const table = equipment(
+      "modern_dining_table",
+      "modern_dining_table",
+      3,
+      3,
+      0,
+    );
+    const plan = planOf({
+      crops: [parsnip(7, 4, 20)],
+      equipment: [table, sprinkler(8, 4, 10)],
+    });
+
+    expect(getShownDays(plan, table)).toEqual({ firstDay: 0, lastDay: 19 });
+  });
+
   it("ends a thing on the day that the earliest of the later things that cannot share its tile starts", () => {
     const first = chest(3, 3, 0);
     const plan = planOf({

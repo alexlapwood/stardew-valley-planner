@@ -2,12 +2,13 @@ import { buildings } from "../../data/game/buildings.json";
 import { crops } from "../../data/game/crops.json";
 import { items } from "../../data/game/items.json";
 import { trees } from "../../data/game/trees.json";
-import { itemTabIds, type TItemTabId } from "../../data/itemTabs";
+import { getItemTabId, type TItemTabId } from "../../data/itemTabs";
 import { getSkinKeys, getSkinName } from "../../helpers/buildingSkins";
 import { getBaseBuildingId } from "../../helpers/buildingTiers";
 import { isInSeedMenu } from "../../helpers/crop";
 import { getSeasonName } from "../../helpers/date";
 import { defaultFarmLooks } from "../../helpers/defaultBuildings";
+import { isRugItem } from "../../helpers/furniture";
 import {
   farmhouseId,
   getHouseLook,
@@ -259,6 +260,6 @@ export function searchBuildingRows(search: string) {
 
 export function getTabItemIds(tabId: TItemTabId) {
   return Object.keys(items)
-    .filter((itemId) => itemTabIds[itemId] === tabId)
+    .filter((itemId) => getItemTabId(itemId) === tabId && !isRugItem(itemId))
     .toSorted((a, b) => compareNames(getItemName(a), getItemName(b)));
 }

@@ -1,5 +1,5 @@
 import { findAtlas, findImage } from "./atlas";
-import { drawDefaultBuildingShadows } from "./defaultBuildings";
+import { drawDefaultBuildingShadows } from "./buildingShadows";
 import {
   earliestChange,
   getNextFrameChange,

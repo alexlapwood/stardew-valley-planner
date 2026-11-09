@@ -1,0 +1,103 @@
+import { getSeasonName } from "../../helpers/date";
+import {
+  getBuildingDraws,
+  type IBuildingMotion,
+  type IPlacedBuilding,
+} from "../../helpers/defaultBuildings";
+import type { TPickFloorVariant } from "../../helpers/floorVariant";
+import type { ICurrentItems } from "../../helpers/itemPlacement";
+import {
+  getHandItems,
+  type IHandItems,
+  type IItemPreview,
+  previewItems,
+} from "../../helpers/itemPreview";
+import {
+  getItemDraws,
+  type IItemImages,
+  type TGetTreeSchedule,
+} from "../../helpers/renderItems";
+import type { ISortedDraw } from "../../helpers/renderSorted";
+import { getHandBuildings } from "./Farm.buildings";
+import type { IBuildingPreview } from "./Farm.preview";
+import type { IRegion } from "./Farm.region";
+
+// The thing in hand: itemPreview has the tiles of a crop, a tree or an item,
+// and the other fields are the things that the click puts down, as they
+// show when placed. equipment has the floors in hand, which draw with the
+// floors of the plan.
+export interface IHand extends IHandItems {
+  buildings: readonly IPlacedBuilding[];
+  itemPreview?: IItemPreview;
+}
+
+interface IHandState {
+  currentItems: ICurrentItems;
+  date: number;
+  farmMap: IFarmMap;
+  highlightedRegion?: IRegion;
+  pickFloorVariant: TPickFloorVariant;
+  selectedItem?: ISelectedItem;
+}
+
+// fenceMap is of the plan with the fences in hand, which join to the fences
+// of the plan.
+interface IHandScene {
+  date: number;
+  fenceMap: string[][];
+  getTreeSchedule: TGetTreeSchedule;
+  motion: IBuildingMotion;
+}
+
+type THandImages = IItemImages & { buildings: CanvasImageSource };
+
+function previewItemsOf(state: IHandState) {
+  const { currentItems, date, farmMap, highlightedRegion, selectedItem } =
+    state;
+
+  return highlightedRegion === undefined || selectedItem === undefined
+    ? undefined
+    : previewItems({
+        currentItems,
+        date,
+        farmMap,
+        pickFloorVariant: state.pickFloorVariant,
+        region: highlightedRegion,
+        selectedItem,
+      });
+}
+
+export function getHand(
+  state: IHandState,
+  buildingPreview: IBuildingPreview | undefined,
+): IHand {
+  const itemPreview = previewItemsOf(state);
+
+  return {
+    buildings: getHandBuildings(buildingPreview),
+    ...getHandItems(itemPreview),
+    itemPreview,
+  };
+}
+
+// The things in hand sort with the things of the plan, at the depth where
+// the click puts them, so the things in front of them cover them.
+export function getHandDraws(
+  context: CanvasRenderingContext2D,
+  images: THandImages,
+  hand: IHand,
+  { date, fenceMap, getTreeSchedule, motion }: IHandScene,
+): ISortedDraw[] {
+  return [
+    ...[hand.crops, hand.equipment].flatMap((farmItems) =>
+      getItemDraws(context, images, farmItems, date, getTreeSchedule, fenceMap),
+    ),
+    ...getBuildingDraws(
+      context,
+      images.buildings,
+      hand.buildings,
+      getSeasonName(date),
+      motion,
+    ),
+  ];
+}

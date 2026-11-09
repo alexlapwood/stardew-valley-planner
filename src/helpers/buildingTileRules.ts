@@ -40,9 +40,10 @@ export function keepsFloorAt(plannedBuilding: TBuildingAt, tile: IFarmTile) {
   return getTileChange(plannedBuilding, tile)?.floorable !== false;
 }
 
-// An item can go on a tile of a building that the player walks over and that
-// the tile rules do not block, such as the open corner of the Cabin
-// (GameLocation.CanItemBePlacedHere, Building.isTilePassable).
+// An item or a piece of furniture can go on a tile of a building that the
+// player walks over and that the tile rules do not block, such as the open
+// corner of the Cabin (GameLocation.CanItemBePlacedHere,
+// Furniture.canBePlacedHere, Building.isTilePassable).
 export function takesItemsAt(plannedBuilding: TBuildingAt, tile: IFarmTile) {
   return (
     !isSolidBuildingTile(toPlacedBuilding(plannedBuilding), tile.x, tile.y) &&
@@ -92,8 +93,8 @@ function getFlagChanges(ruleFlags: IFarmRuleFlags, rules: IBuildingTileRules) {
 function collectChanges(
   map: IFarmMap,
   { building, spot }: TRuledBuilding,
-  set: Uint8Array,
-  clear: Uint8Array,
+  set: Uint32Array,
+  clear: Uint32Array,
 ) {
   const { radius, rows } = building.tileRules;
   const flagChanges = getFlagChanges(map.ruleFlags, building.tileRules);
@@ -126,8 +127,8 @@ export function applyBuildingTileRules(
   map: IFarmMap,
   ruledBuildings: readonly TRuledBuilding[],
 ) {
-  const set = new Uint8Array(map.flags.length);
-  const clear = new Uint8Array(map.flags.length);
+  const set = new Uint32Array(map.flags.length);
+  const clear = new Uint32Array(map.flags.length);
 
   ruledBuildings.forEach((ruledBuilding) => {
     collectChanges(map, ruledBuilding, set, clear);
@@ -144,7 +145,7 @@ export function applyBuildingTileRules(
 
 const placementFlagsByMap = new WeakMap<
   IFarmMap,
-  { flags: Uint8Array; spots: IFarmSpots }
+  { flags: Uint32Array; spots: IFarmSpots }
 >();
 
 export function getPlacementFlags(map: IFarmMap) {
@@ -164,7 +165,7 @@ export function getPlacementFlags(map: IFarmMap) {
 // the days between 2 change days share 1 set of flags.
 interface IPlanFlags {
   changeDays: number[];
-  flagsByPeriod: Map<number, Uint8Array>;
+  flagsByPeriod: Map<number, Uint32Array>;
 }
 
 export interface ITileFlagsOverDays {
@@ -269,6 +270,6 @@ export function getTileFlagsOverDays(
 
       return { onEveryDay: onEveryDay & flags, onSomeDay: onSomeDay | flags };
     },
-    { onEveryDay: 0xff, onSomeDay: 0 },
+    { onEveryDay: ~0, onSomeDay: 0 },
   );
 }

@@ -1,8 +1,6 @@
+import { getBuildingsNextChange } from "../../helpers/buildingNextChange";
 import { getSeasonName } from "../../helpers/date";
-import {
-  getBuildingsNextChange,
-  getDefaultBuildings,
-} from "../../helpers/defaultBuildings";
+import { getDefaultBuildings } from "../../helpers/defaultBuildings";
 import { getFarmLooksOn } from "../../helpers/farmLooks";
 import { getHouseLook } from "../../helpers/houseUpgrades";
 import { earliestChange } from "../../helpers/mapFrames";
@@ -51,13 +49,14 @@ export function getFixedLooks(
     : { ...looks, house: getHouseLook(house.level) };
 }
 
-// The buildings of the preview are already the buildings as they show.
-export function getShownBuildings(
+// The buildings of the preview are already the buildings as they show. They
+// have the upgrade or the paint of the preview, and not the new building in
+// hand.
+export function getPlanBuildingsShown(
   { buildings, crops, date, equipment }: IPlanBuildings,
   buildingPreview: IBuildingPreview | undefined,
   buildScene: IBuildScene,
 ) {
-  const newBuilding = buildingPreview?.newBuilding;
   const shown =
     buildingPreview?.buildings ??
     getShownPlanBuildings({
@@ -66,9 +65,26 @@ export function getShownBuildings(
       currentEquipment: equipment,
     });
 
+  return getDrawnBuildingsOn(shown, date, buildScene);
+}
+
+// The preview has a new building only where all its tiles are good.
+export function getHandBuildings(
+  buildingPreview: IBuildingPreview | undefined,
+) {
+  const newBuilding = buildingPreview?.newBuilding;
+
+  return newBuilding === undefined ? [] : [toPreviewBuilding(newBuilding)];
+}
+
+function getShownBuildings(
+  plan: IPlanBuildings,
+  buildingPreview: IBuildingPreview | undefined,
+  buildScene: IBuildScene,
+) {
   return [
-    ...getDrawnBuildingsOn(shown, date, buildScene),
-    ...(newBuilding === undefined ? [] : [toPreviewBuilding(newBuilding)]),
+    ...getPlanBuildingsShown(plan, buildingPreview, buildScene),
+    ...getHandBuildings(buildingPreview),
   ];
 }
 

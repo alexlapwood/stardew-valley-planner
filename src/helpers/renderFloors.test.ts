@@ -95,9 +95,15 @@ function floorWithSides(x: number, y: number, sides: TSide[], skin?: string) {
   );
 }
 
+interface IDrawOptions {
+  date?: number;
+  floorImages?: IFloorImages;
+  isDrawnAt?: (x: number, y: number) => boolean;
+}
+
 function drawFloors(
   cells: IInstalledEquipment[],
-  { date = 0, floorImages = images } = {},
+  { date = 0, floorImages = images, isDrawnAt }: IDrawOptions = {},
 ) {
   const calls: IDrawCall[] = [];
   const savedStates: { fillStyle: string; globalAlpha: number }[] = [];
@@ -131,6 +137,7 @@ function drawFloors(
     byTile(cells),
     date,
     mapSize,
+    isDrawnAt,
   );
 
   return calls;
@@ -191,6 +198,15 @@ afterEach(() => {
 });
 
 describe("renderFloorsToContext", () => {
+  it("draws only the floors on the tiles that it picks, each joined to all the floors", () => {
+    const cells = [floor(3, 3), floor(4, 3), floor(5, 3)];
+    const all = tileDraws(drawFloors(cells));
+    const picked = tileDraws(drawFloors(cells, { isDrawnAt: (x) => x === 4 }));
+
+    expect(picked).toEqual(all.filter(([, , , , dx]) => dx === 4 * 16));
+    expect(picked).toHaveLength(1);
+  });
+
   describe("Stepping Stone look", () => {
     it("draws the saved variant, whatever the neighbours are", () => {
       const { variants } = getFloorDrawing();

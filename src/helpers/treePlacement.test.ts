@@ -114,7 +114,7 @@ function plantDrag(
 
 function mapWithTile(rule: string, sapling: string) {
   const file = makeTestFarmMapFile(3, 1);
-  file.farm.rules.rows = [`z${rule}z`];
+  file.farm.rules.planes = [[`z${rule}z`]];
   file.farm.saplingRows = [`1${sapling}1`];
 
   return decodeFarmMap("tile", file);
@@ -325,8 +325,8 @@ function preview(
 
   return {
     amber: tilesOf(blockedTrees),
+    blockers: blockerTiles.map(({ x, y }) => [x, y]),
     green: tilesOf(freeTrees),
-    outlined: blockerTiles.map(({ x, y }) => [x, y]),
     red: tilesOf(unplantableTrees),
   };
 }
@@ -341,19 +341,19 @@ describe("previewTreesToPlant", () => {
   it("shows a tree with nothing beside it as green", () => {
     expect(preview(at(10, 10))).toEqual({
       amber: [],
+      blockers: [],
       green: [[10, 10]],
-      outlined: [],
       red: [],
     });
   });
 
-  it("shows a tree that cannot go down as red, with no outlines", () => {
+  it("shows a tree that cannot go down as red, with no blockers", () => {
     expect(preview(at(10, 10), [parsnipOn(10, 10), parsnipOn(11, 10)])).toEqual(
-      { amber: [], green: [], outlined: [], red: [[10, 10]] },
+      { amber: [], blockers: [], green: [], red: [[10, 10]] },
     );
   });
 
-  it("shows a fruit tree with blockers beside it on the planting day as amber, and outlines each blocker", () => {
+  it("shows a fruit tree with blockers beside it on the planting day as amber, and gives the tile of each blocker", () => {
     expect(
       preview(
         at(10, 10),
@@ -362,23 +362,23 @@ describe("previewTreesToPlant", () => {
       ),
     ).toEqual({
       amber: [[10, 10]],
-      green: [],
-      outlined: [
+      blockers: [
         [9, 9],
         [11, 11],
       ],
+      green: [],
       red: [],
     });
   });
 
-  it("outlines the fixed building tiles beside a fruit tree", () => {
+  it("gives the fixed building tiles beside a fruit tree as blockers", () => {
     expect(preview(at(24, 10))).toEqual({
       amber: [[24, 10]],
-      green: [],
-      outlined: [
+      blockers: [
         [25, 10],
         [25, 11],
       ],
+      green: [],
       red: [],
     });
   });
@@ -386,8 +386,8 @@ describe("previewTreesToPlant", () => {
   it("shows a fruit tree as green when its blockers are gone by the planting day", () => {
     expect(preview(tree(10, { x: 10, y: 10 }), [parsnipOn(11, 11)])).toEqual({
       amber: [],
+      blockers: [],
       green: [[10, 10]],
-      outlined: [],
       red: [],
     });
   });
@@ -397,8 +397,8 @@ describe("previewTreesToPlant", () => {
 
     expect(preview(teaBush, [parsnipOn(11, 11)])).toEqual({
       amber: [],
+      blockers: [],
       green: [[10, 10]],
-      outlined: [],
       red: [],
     });
   });

@@ -1,6 +1,41 @@
 {
   "gameVersion": "1.6.15",
   "items": {
+    "aluminum_can": {
+      "kind": "furniture",
+      "name": "Aluminum Can",
+      "skinOrder": ["aluminum_can"],
+      "skins": {
+        "aluminum_can": {
+          "icon": [0, 128, 16, 16],
+          "itemId": "(F)AluminumCan",
+          "name": "Aluminum Can",
+          "passable": true,
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [0, 128, 16, 16]
+        }
+      }
+    },
+    "amethyst_crystal_ball": {
+      "kind": "furniture",
+      "name": "Amethyst Crystal Ball",
+      "skinOrder": ["amethyst_crystal_ball"],
+      "skins": {
+        "amethyst_crystal_ball": {
+          "icon": [16, 128, 16, 16],
+          "itemId": "(F)AmethystCrystalBall",
+          "name": "Amethyst Crystal Ball",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [16, 128, 16, 16]
+        }
+      }
+    },
     "ancient_stool": {
       "kind": "bigCraftable",
       "name": "Ancient Stool",
@@ -37,6 +72,23 @@
           "itemId": "(BC)Anvil",
           "name": "Anvil",
           "sprite": [32, 0, 16, 32]
+        }
+      }
+    },
+    "aquamarine_crystal_ball": {
+      "kind": "furniture",
+      "name": "Aquamarine Crystal Ball",
+      "skinOrder": ["aquamarine_crystal_ball"],
+      "skins": {
+        "aquamarine_crystal_ball": {
+          "icon": [32, 128, 16, 16],
+          "itemId": "(F)AquamarineCrystalBall",
+          "name": "Aquamarine Crystal Ball",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [32, 128, 16, 16]
         }
       }
     },
@@ -186,6 +238,23 @@
         }
       }
     },
+    "bear_statue": {
+      "kind": "furniture",
+      "name": "Bear Statue",
+      "skinOrder": ["bear_statue"],
+      "skins": {
+        "bear_statue": {
+          "icon": [48, 128, 32, 64],
+          "itemId": "(F)1671",
+          "name": "Bear Statue",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [48, 128, 32, 64]
+        }
+      }
+    },
     "bee_house": {
       "kind": "bigCraftable",
       "name": "Bee House",
@@ -265,6 +334,211 @@
         }
       }
     },
+    "birch_bench": {
+      "kind": "furniture",
+      "name": "Birch Bench",
+      "skinOrder": ["birch_bench"],
+      "skins": {
+        "birch_bench": {
+          "icon": [80, 128, 32, 32],
+          "itemId": "(F)202",
+          "name": "Birch Bench",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [80, 128, 32, 32]
+        }
+      }
+    },
+    "birch_chair": {
+      "kind": "furniture",
+      "name": "Birch Chair",
+      "skinOrder": ["birch_chair"],
+      "skins": {
+        "birch_chair": {
+          "icon": [112, 128, 16, 32],
+          "itemId": "(F)6",
+          "name": "Birch Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [112, 128, 16, 32]
+        }
+      }
+    },
+    "birch_end_table": {
+      "kind": "furniture",
+      "name": "Birch End Table",
+      "skinOrder": ["birch_end_table"],
+      "skins": {
+        "birch_end_table": {
+          "icon": [128, 128, 16, 32],
+          "itemId": "(F)1395",
+          "name": "Birch End Table",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [128, 128, 16, 32]
+        }
+      }
+    },
+    "birch_table": {
+      "kind": "furniture",
+      "name": "Birch Table",
+      "skinOrder": ["birch_table"],
+      "skins": {
+        "birch_table": {
+          "icon": [144, 128, 32, 48],
+          "itemId": "(F)1124",
+          "name": "Birch Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [144, 128, 32, 48]
+        }
+      }
+    },
+    "birch_tea_table": {
+      "kind": "furniture",
+      "name": "Birch Tea-Table",
+      "skinOrder": ["birch_tea_table"],
+      "skins": {
+        "birch_tea_table": {
+          "icon": [176, 128, 32, 32],
+          "itemId": "(F)1220",
+          "name": "Birch Tea-Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [176, 128, 32, 32]
+        }
+      }
+    },
+    "bird_house": {
+      "kind": "furniture",
+      "name": "Bird House",
+      "skinOrder": ["bird_house"],
+      "skins": {
+        "bird_house": {
+          "icon": [208, 128, 16, 48],
+          "itemId": "(F)BirdHouse",
+          "name": "Bird House",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [208, 128, 16, 48]
+        }
+      }
+    },
+    "blue_book": {
+      "kind": "furniture",
+      "name": "Blue Book",
+      "skinOrder": ["blue_book"],
+      "skins": {
+        "blue_book": {
+          "icon": [224, 128, 16, 16],
+          "itemId": "(F)BlueBook",
+          "name": "Blue Book",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [224, 128, 16, 16]
+        }
+      }
+    },
+    "blue_bottle": {
+      "kind": "furniture",
+      "name": "Blue Bottle",
+      "skinOrder": ["blue_bottle"],
+      "skins": {
+        "blue_bottle": {
+          "icon": [240, 128, 16, 16],
+          "itemId": "(F)BlueBottle",
+          "name": "Blue Bottle",
+          "passable": true,
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [240, 128, 16, 16]
+        }
+      }
+    },
+    "blue_diner_chair": {
+      "kind": "furniture",
+      "name": "Blue Diner Chair",
+      "skinOrder": ["blue_diner_chair"],
+      "skins": {
+        "blue_diner_chair": {
+          "icon": [256, 128, 16, 32],
+          "itemId": "(F)15",
+          "name": "Blue Diner Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [256, 128, 16, 32]
+        }
+      }
+    },
+    "blue_sleeping_junimo": {
+      "kind": "furniture",
+      "name": "Blue Sleeping Junimo",
+      "skinOrder": ["blue_sleeping_junimo"],
+      "skins": {
+        "blue_sleeping_junimo": {
+          "icon": [272, 128, 16, 16],
+          "itemId": "(F)BlueSleepingJunimo",
+          "name": "Blue Sleeping Junimo",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [272, 128, 16, 16]
+        }
+      }
+    },
+    "blue_stool": {
+      "kind": "furniture",
+      "name": "Blue Stool",
+      "skinOrder": ["blue_stool"],
+      "skins": {
+        "blue_stool": {
+          "icon": [288, 128, 16, 32],
+          "itemId": "(F)95",
+          "name": "Blue Stool",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [288, 128, 16, 32]
+        }
+      }
+    },
+    "bobo_statue": {
+      "kind": "furniture",
+      "name": "Bobo Statue",
+      "skinOrder": ["bobo_statue"],
+      "skins": {
+        "bobo_statue": {
+          "icon": [304, 128, 32, 48],
+          "itemId": "(F)1373",
+          "name": "Bobo Statue",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [304, 128, 32, 48]
+        }
+      }
+    },
     "bone_mill": {
       "kind": "bigCraftable",
       "name": "Bone Mill",
@@ -304,6 +578,57 @@
         }
       }
     },
+    "bonsai_tree": {
+      "kind": "furniture",
+      "name": "Bonsai Tree",
+      "skinOrder": ["bonsai_tree"],
+      "skins": {
+        "bonsai_tree": {
+          "icon": [336, 128, 16, 32],
+          "itemId": "(F)1748",
+          "name": "Bonsai Tree",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [336, 128, 16, 32]
+        }
+      }
+    },
+    "book_pile": {
+      "kind": "furniture",
+      "name": "Book Pile",
+      "skinOrder": ["book_pile"],
+      "skins": {
+        "book_pile": {
+          "icon": [352, 128, 32, 32],
+          "itemId": "(F)BookPile",
+          "name": "Book Pile",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [352, 128, 32, 32]
+        }
+      }
+    },
+    "book_stack": {
+      "kind": "furniture",
+      "name": "Book Stack",
+      "skinOrder": ["book_stack"],
+      "skins": {
+        "book_stack": {
+          "icon": [384, 128, 16, 32],
+          "itemId": "(F)BookStack",
+          "name": "Book Stack",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [384, 128, 16, 32]
+        }
+      }
+    },
     "bookcase": {
       "kind": "bigCraftable",
       "name": "Bookcase",
@@ -327,6 +652,23 @@
           "itemId": "(BC)78",
           "name": "Boulder",
           "sprite": [400, 0, 16, 32]
+        }
+      }
+    },
+    "bountiful_dining_table": {
+      "kind": "furniture",
+      "name": "Bountiful Dining Table",
+      "skinOrder": ["bountiful_dining_table"],
+      "skins": {
+        "bountiful_dining_table": {
+          "icon": [400, 128, 80, 48],
+          "itemId": "(F)BountifulDiningTable",
+          "name": "Bountiful Dining Table",
+          "size": {
+            "height": 2,
+            "width": 5
+          },
+          "sprite": [400, 128, 80, 48]
         }
       }
     },
@@ -394,6 +736,142 @@
         }
       }
     },
+    "breakfast_chair": {
+      "kind": "furniture",
+      "name": "Breakfast Chair",
+      "skinOrder": ["breakfast_chair"],
+      "skins": {
+        "breakfast_chair": {
+          "icon": [480, 128, 16, 32],
+          "itemId": "(F)21",
+          "name": "Breakfast Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [480, 128, 16, 32]
+        }
+      }
+    },
+    "brochure_cabinet": {
+      "kind": "furniture",
+      "name": "Brochure Cabinet",
+      "skinOrder": ["brochure_cabinet"],
+      "skins": {
+        "brochure_cabinet": {
+          "icon": [496, 128, 48, 48],
+          "itemId": "(F)BrochureCabinet",
+          "name": "Brochure Cabinet",
+          "size": {
+            "height": 1,
+            "width": 3
+          },
+          "sprite": [496, 128, 48, 48]
+        }
+      }
+    },
+    "broken_television": {
+      "kind": "furniture",
+      "name": "Broken Television",
+      "skinOrder": ["broken_television"],
+      "skins": {
+        "broken_television": {
+          "icon": [544, 128, 32, 32],
+          "itemId": "(F)BrokenTelevision",
+          "name": "Broken Television",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [544, 128, 32, 32]
+        }
+      }
+    },
+    "brown_book": {
+      "kind": "furniture",
+      "name": "Brown Book",
+      "skinOrder": ["brown_book"],
+      "skins": {
+        "brown_book": {
+          "icon": [576, 128, 16, 16],
+          "itemId": "(F)BrownBook",
+          "name": "Brown Book",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [576, 128, 16, 16]
+        }
+      }
+    },
+    "buried_tire": {
+      "kind": "furniture",
+      "name": "Buried Tire",
+      "skinOrder": ["buried_tire"],
+      "skins": {
+        "buried_tire": {
+          "icon": [592, 128, 16, 16],
+          "itemId": "(F)BuriedTire",
+          "name": "Buried Tire",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [592, 128, 16, 16]
+        }
+      }
+    },
+    "butterfly_hutch": {
+      "kind": "furniture",
+      "name": "Butterfly Hutch",
+      "skinOrder": ["butterfly_hutch"],
+      "skins": {
+        "butterfly_hutch": {
+          "icon": [608, 128, 32, 48],
+          "itemId": "(F)1971",
+          "name": "Butterfly Hutch",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [608, 128, 32, 48]
+        }
+      }
+    },
+    "cactus": {
+      "kind": "furniture",
+      "name": "Cactus",
+      "skinOrder": ["cactus"],
+      "skins": {
+        "cactus": {
+          "icon": [640, 128, 16, 16],
+          "itemId": "(F)FreeCactus",
+          "name": "Cactus",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [640, 128, 16, 16]
+        }
+      }
+    },
+    "calico_statue": {
+      "kind": "furniture",
+      "name": "Calico Statue",
+      "skinOrder": ["calico_statue"],
+      "skins": {
+        "calico_statue": {
+          "icon": [656, 128, 16, 48],
+          "itemId": "(F)CatStatue",
+          "name": "Calico Statue",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [656, 128, 16, 48]
+        }
+      }
+    },
     "camera": {
       "kind": "bigCraftable",
       "name": "Camera",
@@ -426,6 +904,40 @@
         }
       }
     },
+    "candy_table": {
+      "kind": "furniture",
+      "name": "Candy Table",
+      "skinOrder": ["candy_table"],
+      "skins": {
+        "candy_table": {
+          "icon": [672, 128, 32, 48],
+          "itemId": "(F)1146",
+          "name": "Candy Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [672, 128, 32, 48]
+        }
+      }
+    },
+    "cash_register": {
+      "kind": "furniture",
+      "name": "Cash Register",
+      "skinOrder": ["cash_register"],
+      "skins": {
+        "cash_register": {
+          "icon": [704, 128, 16, 16],
+          "itemId": "(F)CashRegister",
+          "name": "Cash Register",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [704, 128, 16, 16]
+        }
+      }
+    },
     "cask": {
       "kind": "bigCraftable",
       "name": "Cask",
@@ -436,6 +948,74 @@
           "itemId": "(BC)163",
           "name": "Cask",
           "sprite": [592, 0, 16, 32]
+        }
+      }
+    },
+    "cat_tree": {
+      "kind": "furniture",
+      "name": "Cat Tree",
+      "skinOrder": ["cat_tree"],
+      "skins": {
+        "cat_tree": {
+          "icon": [720, 128, 32, 48],
+          "itemId": "(F)CatTree",
+          "name": "Cat Tree",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [720, 128, 32, 48]
+        }
+      }
+    },
+    "catalogue": {
+      "kind": "furniture",
+      "name": "Catalogue",
+      "skinOrder": ["catalogue"],
+      "skins": {
+        "catalogue": {
+          "icon": [752, 128, 16, 32],
+          "itemId": "(F)1308",
+          "name": "Catalogue",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [752, 128, 16, 32]
+        }
+      }
+    },
+    "cauldron": {
+      "kind": "furniture",
+      "name": "Cauldron",
+      "skinOrder": ["cauldron"],
+      "skins": {
+        "cauldron": {
+          "icon": [768, 128, 32, 32],
+          "itemId": "(F)Cauldron",
+          "name": "Cauldron",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [768, 128, 32, 32]
+        }
+      }
+    },
+    "ceramic_pillar": {
+      "kind": "furniture",
+      "name": "Ceramic Pillar",
+      "skinOrder": ["ceramic_pillar"],
+      "skins": {
+        "ceramic_pillar": {
+          "icon": [800, 128, 16, 48],
+          "itemId": "(F)1291",
+          "name": "Ceramic Pillar",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [800, 128, 16, 48]
         }
       }
     },
@@ -491,6 +1071,57 @@
         }
       }
     },
+    "chicken_statue_1305": {
+      "kind": "furniture",
+      "name": "Chicken Statue",
+      "skinOrder": ["chicken_statue"],
+      "skins": {
+        "chicken_statue": {
+          "icon": [816, 128, 16, 32],
+          "itemId": "(F)1305",
+          "name": "Chicken Statue",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [816, 128, 16, 32]
+        }
+      }
+    },
+    "clothesline": {
+      "kind": "furniture",
+      "name": "Clothesline",
+      "skinOrder": ["clothesline"],
+      "skins": {
+        "clothesline": {
+          "icon": [832, 128, 48, 32],
+          "itemId": "(F)Clothesline",
+          "name": "Clothesline",
+          "size": {
+            "height": 1,
+            "width": 3
+          },
+          "sprite": [832, 128, 48, 32]
+        }
+      }
+    },
+    "coat_stand": {
+      "kind": "furniture",
+      "name": "Coat Stand",
+      "skinOrder": ["coat_stand"],
+      "skins": {
+        "coat_stand": {
+          "icon": [880, 128, 16, 48],
+          "itemId": "(F)CoatStand",
+          "name": "Coat Stand",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [880, 128, 16, 48]
+        }
+      }
+    },
     "coffee_maker": {
       "kind": "bigCraftable",
       "name": "Coffee Maker",
@@ -501,6 +1132,57 @@
           "itemId": "(BC)246",
           "name": "Coffee Maker",
           "sprite": [672, 0, 16, 32]
+        }
+      }
+    },
+    "coffee_table": {
+      "kind": "furniture",
+      "name": "Coffee Table",
+      "skinOrder": ["coffee_table"],
+      "skins": {
+        "coffee_table": {
+          "icon": [896, 128, 32, 32],
+          "itemId": "(F)724",
+          "name": "Coffee Table",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [896, 128, 32, 32]
+        }
+      }
+    },
+    "corn_plant": {
+      "kind": "furniture",
+      "name": "Corn Plant",
+      "skinOrder": ["corn_plant"],
+      "skins": {
+        "corn_plant": {
+          "icon": [928, 128, 16, 48],
+          "itemId": "(F)CornPlant",
+          "name": "Corn Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [928, 128, 16, 48]
+        }
+      }
+    },
+    "country_chair": {
+      "kind": "furniture",
+      "name": "Country Chair",
+      "skinOrder": ["country_chair"],
+      "skins": {
+        "country_chair": {
+          "icon": [944, 128, 16, 32],
+          "itemId": "(F)18",
+          "name": "Country Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [944, 128, 16, 32]
         }
       }
     },
@@ -554,6 +1236,40 @@
         }
       }
     },
+    "crystal_ball": {
+      "kind": "furniture",
+      "name": "Crystal Ball",
+      "skinOrder": ["crystal_ball"],
+      "skins": {
+        "crystal_ball": {
+          "icon": [960, 128, 16, 16],
+          "itemId": "(F)CrystalBall",
+          "name": "Crystal Ball",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [960, 128, 16, 16]
+        }
+      }
+    },
+    "crystal_chair": {
+      "kind": "furniture",
+      "name": "Crystal Chair",
+      "skinOrder": ["crystal_chair"],
+      "skins": {
+        "crystal_chair": {
+          "icon": [976, 128, 16, 32],
+          "itemId": "(F)131",
+          "name": "Crystal Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [976, 128, 16, 32]
+        }
+      }
+    },
     "crystalarium": {
       "kind": "bigCraftable",
       "name": "Crystalarium",
@@ -564,6 +1280,125 @@
           "itemId": "(BC)21",
           "name": "Crystalarium",
           "sprite": [784, 0, 16, 32]
+        }
+      }
+    },
+    "curly_tree": {
+      "kind": "furniture",
+      "name": "Curly Tree",
+      "skinOrder": ["curly_tree"],
+      "skins": {
+        "curly_tree": {
+          "icon": [992, 128, 32, 64],
+          "itemId": "(F)CurlyTree",
+          "name": "Curly Tree",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [992, 128, 32, 64]
+        }
+      }
+    },
+    "cute_chair": {
+      "kind": "furniture",
+      "name": "Cute Chair",
+      "skinOrder": ["cute_chair"],
+      "skins": {
+        "cute_chair": {
+          "icon": [0, 192, 16, 32],
+          "itemId": "(F)85",
+          "name": "Cute Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [0, 192, 16, 32]
+        }
+      }
+    },
+    "dark_cat_tree": {
+      "kind": "furniture",
+      "name": "Dark Cat Tree",
+      "skinOrder": ["dark_cat_tree"],
+      "skins": {
+        "dark_cat_tree": {
+          "icon": [16, 192, 32, 48],
+          "itemId": "(F)DarkCatTree",
+          "name": "Dark Cat Tree",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [16, 192, 32, 48]
+        }
+      }
+    },
+    "dark_doghouse": {
+      "kind": "furniture",
+      "name": "Dark Doghouse",
+      "skinOrder": ["dark_doghouse"],
+      "skins": {
+        "dark_doghouse": {
+          "icon": [48, 192, 48, 48],
+          "itemId": "(F)DarkDoghouse",
+          "name": "Dark Doghouse",
+          "size": {
+            "height": 1,
+            "width": 3
+          },
+          "sprite": [48, 192, 48, 48]
+        }
+      }
+    },
+    "dark_piano": {
+      "kind": "furniture",
+      "name": "Dark Piano",
+      "skinOrder": ["dark_piano"],
+      "skins": {
+        "dark_piano": {
+          "icon": [96, 192, 64, 48],
+          "itemId": "(F)DarkPiano",
+          "name": "Dark Piano",
+          "size": {
+            "height": 1,
+            "width": 4
+          },
+          "sprite": [96, 192, 64, 48]
+        }
+      }
+    },
+    "dark_table": {
+      "kind": "furniture",
+      "name": "Dark Table",
+      "skinOrder": ["dark_table"],
+      "skins": {
+        "dark_table": {
+          "icon": [160, 192, 32, 48],
+          "itemId": "(F)1150",
+          "name": "Dark Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [160, 192, 32, 48]
+        }
+      }
+    },
+    "dark_throne": {
+      "kind": "furniture",
+      "name": "Dark Throne",
+      "skinOrder": ["dark_throne"],
+      "skins": {
+        "dark_throne": {
+          "icon": [192, 192, 16, 32],
+          "itemId": "(F)64",
+          "name": "Dark Throne",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [192, 192, 16, 32]
         }
       }
     },
@@ -600,6 +1435,74 @@
           "itemId": "(BC)265",
           "name": "Deconstructor",
           "sprite": [816, 0, 16, 32]
+        }
+      }
+    },
+    "decorative_barrel": {
+      "kind": "furniture",
+      "name": "Decorative Barrel",
+      "skinOrder": ["decorative_barrel"],
+      "skins": {
+        "decorative_barrel": {
+          "icon": [208, 192, 16, 32],
+          "itemId": "(F)DecorativeBarrel",
+          "name": "Decorative Barrel",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [208, 192, 16, 32]
+        }
+      }
+    },
+    "decorative_bowl": {
+      "kind": "furniture",
+      "name": "Decorative Bowl",
+      "skinOrder": ["decorative_bowl"],
+      "skins": {
+        "decorative_bowl": {
+          "icon": [224, 192, 16, 16],
+          "itemId": "(F)1364",
+          "name": "Decorative Bowl",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [224, 192, 16, 16]
+        }
+      }
+    },
+    "decorative_hatch": {
+      "kind": "furniture",
+      "name": "Decorative Hatch",
+      "skinOrder": ["decorative_hatch"],
+      "skins": {
+        "decorative_hatch": {
+          "icon": [240, 192, 16, 16],
+          "itemId": "(F)DecorativeHatch",
+          "name": "Decorative Hatch",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [240, 192, 16, 16]
+        }
+      }
+    },
+    "decorative_lantern": {
+      "kind": "furniture",
+      "name": "Decorative Lantern",
+      "skinOrder": ["decorative_lantern"],
+      "skins": {
+        "decorative_lantern": {
+          "icon": [256, 192, 16, 16],
+          "itemId": "(F)1369",
+          "name": "Decorative Lantern",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [256, 192, 16, 16]
         }
       }
     },
@@ -642,6 +1545,40 @@
         }
       }
     },
+    "decorative_sword": {
+      "kind": "furniture",
+      "name": "Decorative Sword",
+      "skinOrder": ["decorative_sword"],
+      "skins": {
+        "decorative_sword": {
+          "icon": [272, 192, 48, 32],
+          "itemId": "(F)DecorativeSword",
+          "name": "Decorative Sword",
+          "size": {
+            "height": 1,
+            "width": 3
+          },
+          "sprite": [272, 192, 48, 32]
+        }
+      }
+    },
+    "decorative_trash_can": {
+      "kind": "furniture",
+      "name": "Decorative Trash Can",
+      "skinOrder": ["decorative_trash_can"],
+      "skins": {
+        "decorative_trash_can": {
+          "icon": [320, 192, 16, 32],
+          "itemId": "(F)2427",
+          "name": "Decorative Trash Can",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [320, 192, 16, 32]
+        }
+      }
+    },
     "dehydrator": {
       "kind": "bigCraftable",
       "name": "Dehydrator",
@@ -655,6 +1592,23 @@
         }
       }
     },
+    "deluxe_tree": {
+      "kind": "furniture",
+      "name": "Deluxe Tree",
+      "skinOrder": ["deluxe_tree"],
+      "skins": {
+        "deluxe_tree": {
+          "icon": [336, 192, 48, 80],
+          "itemId": "(F)989",
+          "name": "Deluxe Tree",
+          "size": {
+            "height": 1,
+            "width": 3
+          },
+          "sprite": [336, 192, 48, 80]
+        }
+      }
+    },
     "deluxe_worm_bin": {
       "kind": "bigCraftable",
       "name": "Deluxe Worm Bin",
@@ -665,6 +1619,118 @@
           "itemId": "(BC)DeluxeWormBin",
           "name": "Deluxe Worm Bin",
           "sprite": [896, 0, 16, 32]
+        }
+      }
+    },
+    "desert_chair": {
+      "kind": "furniture",
+      "name": "Desert Chair",
+      "skinOrder": ["desert_chair"],
+      "skins": {
+        "desert_chair": {
+          "icon": [384, 192, 16, 32],
+          "itemId": "(F)DesertChair",
+          "name": "Desert Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [384, 192, 16, 32]
+        }
+      }
+    },
+    "desert_end_table": {
+      "kind": "furniture",
+      "name": "Desert End Table",
+      "skinOrder": ["desert_end_table"],
+      "skins": {
+        "desert_end_table": {
+          "icon": [400, 192, 16, 32],
+          "itemId": "(F)DesertEndTable",
+          "name": "Desert End Table",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [400, 192, 16, 32]
+        }
+      }
+    },
+    "desert_table": {
+      "kind": "furniture",
+      "name": "Desert Table",
+      "skinOrder": ["desert_table"],
+      "skins": {
+        "desert_table": {
+          "icon": [416, 192, 32, 48],
+          "itemId": "(F)DesertTable",
+          "name": "Desert Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [416, 192, 32, 48]
+        }
+      }
+    },
+    "dining_chair": {
+      "kind": "furniture",
+      "name": "Dining Chair",
+      "skinOrder": ["dining_chair_67", "dining_chair_70"],
+      "skins": {
+        "dining_chair_67": {
+          "icon": [448, 192, 16, 32],
+          "itemId": "(F)67",
+          "name": "Dining Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [448, 192, 16, 32]
+        },
+        "dining_chair_70": {
+          "icon": [464, 192, 16, 32],
+          "itemId": "(F)70",
+          "name": "Dining Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [464, 192, 16, 32]
+        }
+      }
+    },
+    "diviner_table": {
+      "kind": "furniture",
+      "name": "Diviner Table",
+      "skinOrder": ["diviner_table"],
+      "skins": {
+        "diviner_table": {
+          "icon": [480, 192, 32, 48],
+          "itemId": "(F)1138",
+          "name": "Diviner Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [480, 192, 32, 48]
+        }
+      }
+    },
+    "doghouse": {
+      "kind": "furniture",
+      "name": "Doghouse",
+      "skinOrder": ["doghouse"],
+      "skins": {
+        "doghouse": {
+          "icon": [512, 192, 48, 48],
+          "itemId": "(F)Doghouse",
+          "name": "Doghouse",
+          "size": {
+            "height": 1,
+            "width": 3
+          },
+          "sprite": [512, 192, 48, 48]
         }
       }
     },
@@ -700,6 +1766,23 @@
         }
       }
     },
+    "dried_sunflowers_1307": {
+      "kind": "furniture",
+      "name": "Dried Sunflowers",
+      "skinOrder": ["dried_sunflowers"],
+      "skins": {
+        "dried_sunflowers": {
+          "icon": [560, 192, 16, 32],
+          "itemId": "(F)1307",
+          "name": "Dried Sunflowers",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [560, 192, 16, 32]
+        }
+      }
+    },
     "drum_block": {
       "kind": "object",
       "name": "Drum Block",
@@ -713,6 +1796,74 @@
         }
       }
     },
+    "elegant_vase": {
+      "kind": "furniture",
+      "name": "Elegant Vase",
+      "skinOrder": ["elegant_vase"],
+      "skins": {
+        "elegant_vase": {
+          "icon": [576, 192, 16, 32],
+          "itemId": "(F)ElegantVase",
+          "name": "Elegant Vase",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [576, 192, 16, 32]
+        }
+      }
+    },
+    "elixir_bundle": {
+      "kind": "furniture",
+      "name": "Elixir Bundle",
+      "skinOrder": ["elixir_bundle"],
+      "skins": {
+        "elixir_bundle": {
+          "icon": [592, 192, 16, 16],
+          "itemId": "(F)ElixirBundle",
+          "name": "Elixir Bundle",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [592, 192, 16, 16]
+        }
+      }
+    },
+    "elixir_table": {
+      "kind": "furniture",
+      "name": "Elixir Table",
+      "skinOrder": ["elixir_table"],
+      "skins": {
+        "elixir_table": {
+          "icon": [608, 192, 32, 32],
+          "itemId": "(F)ElixirTable",
+          "name": "Elixir Table",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [608, 192, 32, 32]
+        }
+      }
+    },
+    "emerald_crystal_ball": {
+      "kind": "furniture",
+      "name": "Emerald Crystal Ball",
+      "skinOrder": ["emerald_crystal_ball"],
+      "skins": {
+        "emerald_crystal_ball": {
+          "icon": [640, 192, 16, 16],
+          "itemId": "(F)EmeraldCrystalBall",
+          "name": "Emerald Crystal Ball",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [640, 192, 16, 16]
+        }
+      }
+    },
     "empty_capsule": {
       "kind": "bigCraftable",
       "name": "Empty Capsule",
@@ -723,6 +1874,166 @@
           "itemId": "(BC)98",
           "name": "Empty Capsule",
           "sprite": [976, 0, 16, 32]
+        }
+      }
+    },
+    "exotic_tree": {
+      "kind": "furniture",
+      "name": "Exotic Tree",
+      "skinOrder": ["exotic_tree"],
+      "skins": {
+        "exotic_tree": {
+          "icon": [656, 192, 48, 80],
+          "itemId": "(F)986",
+          "name": "Exotic Tree",
+          "size": {
+            "height": 1,
+            "width": 3
+          },
+          "sprite": [656, 192, 48, 80]
+        }
+      }
+    },
+    "fallen_blue_book": {
+      "kind": "furniture",
+      "name": "Fallen Blue Book",
+      "skinOrder": ["fallen_blue_book"],
+      "skins": {
+        "fallen_blue_book": {
+          "icon": [704, 192, 16, 16],
+          "itemId": "(F)FallenBlueBook",
+          "name": "Fallen Blue Book",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [704, 192, 16, 16]
+        }
+      }
+    },
+    "fallen_brown_book": {
+      "kind": "furniture",
+      "name": "Fallen Brown Book",
+      "skinOrder": ["fallen_brown_book"],
+      "skins": {
+        "fallen_brown_book": {
+          "icon": [720, 192, 16, 16],
+          "itemId": "(F)FallenBrownBook",
+          "name": "Fallen Brown Book",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [720, 192, 16, 16]
+        }
+      }
+    },
+    "fallen_green_book": {
+      "kind": "furniture",
+      "name": "Fallen Green Book",
+      "skinOrder": ["fallen_green_book"],
+      "skins": {
+        "fallen_green_book": {
+          "icon": [736, 192, 16, 16],
+          "itemId": "(F)FallenGreenBook",
+          "name": "Fallen Green Book",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [736, 192, 16, 16]
+        }
+      }
+    },
+    "fallen_purple_book": {
+      "kind": "furniture",
+      "name": "Fallen Purple Book",
+      "skinOrder": ["fallen_purple_book"],
+      "skins": {
+        "fallen_purple_book": {
+          "icon": [752, 192, 16, 16],
+          "itemId": "(F)FallenPurpleBook",
+          "name": "Fallen Purple Book",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [752, 192, 16, 16]
+        }
+      }
+    },
+    "fallen_red_book": {
+      "kind": "furniture",
+      "name": "Fallen Red Book",
+      "skinOrder": ["fallen_red_book"],
+      "skins": {
+        "fallen_red_book": {
+          "icon": [768, 192, 16, 16],
+          "itemId": "(F)FallenRedBook",
+          "name": "Fallen Red Book",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [768, 192, 16, 16]
+        }
+      }
+    },
+    "fallen_yellow_book": {
+      "kind": "furniture",
+      "name": "Fallen Yellow Book",
+      "skinOrder": ["fallen_yellow_book"],
+      "skins": {
+        "fallen_yellow_book": {
+          "icon": [784, 192, 16, 16],
+          "itemId": "(F)FallenYellowBook",
+          "name": "Fallen Yellow Book",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [784, 192, 16, 16]
+        }
+      }
+    },
+    "fancy_house_plant": {
+      "kind": "furniture",
+      "name": "Fancy House Plant",
+      "skinOrder": [
+        "fancy_house_plant_fancytree1",
+        "fancy_house_plant_fancytree2",
+        "fancy_house_plant_fancytree3"
+      ],
+      "skins": {
+        "fancy_house_plant_fancytree1": {
+          "icon": [800, 192, 32, 48],
+          "itemId": "(F)FancyTree1",
+          "name": "Fancy House Plant",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [800, 192, 32, 48]
+        },
+        "fancy_house_plant_fancytree2": {
+          "icon": [832, 192, 32, 48],
+          "itemId": "(F)FancyTree2",
+          "name": "Fancy House Plant",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [832, 192, 32, 48]
+        },
+        "fancy_house_plant_fancytree3": {
+          "icon": [864, 192, 32, 48],
+          "itemId": "(F)FancyTree3",
+          "name": "Fancy House Plant",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [864, 192, 32, 48]
         }
       }
     },
@@ -927,6 +2238,23 @@
           "icon": [16, 32, 16, 16],
           "itemId": "(O)322",
           "name": "Wood Fence"
+        }
+      }
+    },
+    "festive_dining_table": {
+      "kind": "furniture",
+      "name": "Festive Dining Table",
+      "skinOrder": ["festive_dining_table"],
+      "skins": {
+        "festive_dining_table": {
+          "icon": [896, 192, 80, 48],
+          "itemId": "(F)807",
+          "name": "Festive Dining Table",
+          "size": {
+            "height": 2,
+            "width": 5
+          },
+          "sprite": [896, 192, 80, 48]
         }
       }
     },
@@ -1395,6 +2723,23 @@
         }
       }
     },
+    "food_pet_bowl": {
+      "kind": "furniture",
+      "name": "Food Pet Bowl",
+      "skinOrder": ["food_pet_bowl"],
+      "skins": {
+        "food_pet_bowl": {
+          "icon": [976, 192, 16, 16],
+          "itemId": "(F)FoodPetBowl",
+          "name": "Food Pet Bowl",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [976, 192, 16, 16]
+        }
+      }
+    },
     "foroguemon": {
       "kind": "bigCraftable",
       "name": "??Foroguemon??",
@@ -1418,6 +2763,57 @@
           "itemId": "(BC)13",
           "name": "Furnace",
           "sprite": [352, 32, 16, 32]
+        }
+      }
+    },
+    "furniture_catalogue": {
+      "kind": "furniture",
+      "name": "Furniture Catalogue",
+      "skinOrder": ["furniture_catalogue"],
+      "skins": {
+        "furniture_catalogue": {
+          "icon": [992, 192, 32, 32],
+          "itemId": "(F)1226",
+          "name": "Furniture Catalogue",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [992, 192, 32, 32]
+        }
+      }
+    },
+    "futan_bear": {
+      "kind": "furniture",
+      "name": "Futan Bear",
+      "skinOrder": ["futan_bear"],
+      "skins": {
+        "futan_bear": {
+          "icon": [0, 272, 16, 16],
+          "itemId": "(F)1365",
+          "name": "Futan Bear",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [0, 272, 16, 16]
+        }
+      }
+    },
+    "futan_rabbit": {
+      "kind": "furniture",
+      "name": "Futan Rabbit",
+      "skinOrder": ["futan_rabbit"],
+      "skins": {
+        "futan_rabbit": {
+          "icon": [16, 272, 16, 16],
+          "itemId": "(F)1764",
+          "name": "Futan Rabbit",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [16, 272, 16, 16]
         }
       }
     },
@@ -1447,6 +2843,57 @@
         }
       }
     },
+    "globe": {
+      "kind": "furniture",
+      "name": "Globe",
+      "skinOrder": ["globe"],
+      "skins": {
+        "globe": {
+          "icon": [32, 272, 16, 16],
+          "itemId": "(F)1366",
+          "name": "Globe",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [32, 272, 16, 16]
+        }
+      }
+    },
+    "gold_pillar": {
+      "kind": "furniture",
+      "name": "Gold Pillar",
+      "skinOrder": ["gold_pillar"],
+      "skins": {
+        "gold_pillar": {
+          "icon": [48, 272, 16, 48],
+          "itemId": "(F)1292",
+          "name": "Gold Pillar",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [48, 272, 16, 48]
+        }
+      }
+    },
+    "gourmand_statue": {
+      "kind": "furniture",
+      "name": "Gourmand Statue",
+      "skinOrder": ["gourmand_statue"],
+      "skins": {
+        "gourmand_statue": {
+          "icon": [64, 272, 32, 32],
+          "itemId": "(F)2332",
+          "name": "Gourmand Statue",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [64, 272, 32, 32]
+        }
+      }
+    },
     "grandfather_clock": {
       "kind": "bigCraftable",
       "name": "Grandfather Clock",
@@ -1457,6 +2904,23 @@
           "itemId": "(BC)68",
           "name": "Grandfather Clock",
           "sprite": [400, 32, 16, 32]
+        }
+      }
+    },
+    "grandmother_end_table": {
+      "kind": "furniture",
+      "name": "Grandmother End Table",
+      "skinOrder": ["grandmother_end_table"],
+      "skins": {
+        "grandmother_end_table": {
+          "icon": [96, 272, 16, 32],
+          "itemId": "(F)1400",
+          "name": "Grandmother End Table",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [96, 272, 16, 32]
         }
       }
     },
@@ -1478,6 +2942,92 @@
         }
       }
     },
+    "gray_joja_coffee_table": {
+      "kind": "furniture",
+      "name": "Gray Joja Coffee Table",
+      "skinOrder": ["gray_joja_coffee_table"],
+      "skins": {
+        "gray_joja_coffee_table": {
+          "icon": [112, 272, 32, 32],
+          "itemId": "(F)GrayJojaCoffeeTable",
+          "name": "Gray Joja Coffee Table",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [112, 272, 32, 32]
+        }
+      }
+    },
+    "gray_joja_end_table": {
+      "kind": "furniture",
+      "name": "Gray Joja End Table",
+      "skinOrder": ["gray_joja_end_table"],
+      "skins": {
+        "gray_joja_end_table": {
+          "icon": [144, 272, 16, 32],
+          "itemId": "(F)GrayJojaEndTable",
+          "name": "Gray Joja End Table",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [144, 272, 16, 32]
+        }
+      }
+    },
+    "gray_sleeping_junimo": {
+      "kind": "furniture",
+      "name": "Gray Sleeping Junimo",
+      "skinOrder": ["gray_sleeping_junimo"],
+      "skins": {
+        "gray_sleeping_junimo": {
+          "icon": [160, 272, 16, 16],
+          "itemId": "(F)GraySleepingJunimo",
+          "name": "Gray Sleeping Junimo",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [160, 272, 16, 16]
+        }
+      }
+    },
+    "green_book": {
+      "kind": "furniture",
+      "name": "Green Book",
+      "skinOrder": ["green_book"],
+      "skins": {
+        "green_book": {
+          "icon": [176, 272, 16, 16],
+          "itemId": "(F)GreenBook",
+          "name": "Green Book",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [176, 272, 16, 16]
+        }
+      }
+    },
+    "green_bottle": {
+      "kind": "furniture",
+      "name": "Green Bottle",
+      "skinOrder": ["green_bottle"],
+      "skins": {
+        "green_bottle": {
+          "icon": [192, 272, 16, 16],
+          "itemId": "(F)GreenBottle",
+          "name": "Green Bottle",
+          "passable": true,
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [192, 272, 16, 16]
+        }
+      }
+    },
     "green_canes": {
       "kind": "bigCraftable",
       "name": "Green Canes",
@@ -1493,6 +3043,108 @@
           "itemId": "(BC)41",
           "name": "Green Canes",
           "sprite": [432, 32, 16, 32]
+        }
+      }
+    },
+    "green_office_stool": {
+      "kind": "furniture",
+      "name": "Green Office Stool",
+      "skinOrder": ["green_office_stool"],
+      "skins": {
+        "green_office_stool": {
+          "icon": [208, 272, 16, 32],
+          "itemId": "(F)30",
+          "name": "Green Office Stool",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [208, 272, 16, 32]
+        }
+      }
+    },
+    "green_plush_seat": {
+      "kind": "furniture",
+      "name": "Green Plush Seat",
+      "skinOrder": ["green_plush_seat"],
+      "skins": {
+        "green_plush_seat": {
+          "icon": [224, 272, 16, 32],
+          "itemId": "(F)73",
+          "name": "Green Plush Seat",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [224, 272, 16, 32]
+        }
+      }
+    },
+    "green_serpent_statue": {
+      "kind": "furniture",
+      "name": "Green Serpent Statue",
+      "skinOrder": ["green_serpent_statue"],
+      "skins": {
+        "green_serpent_statue": {
+          "icon": [240, 272, 16, 48],
+          "itemId": "(F)1471",
+          "name": "Green Serpent Statue",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [240, 272, 16, 48]
+        }
+      }
+    },
+    "green_sleeping_junimo": {
+      "kind": "furniture",
+      "name": "Green Sleeping Junimo",
+      "skinOrder": ["green_sleeping_junimo"],
+      "skins": {
+        "green_sleeping_junimo": {
+          "icon": [256, 272, 16, 16],
+          "itemId": "(F)GreenSleepingJunimo",
+          "name": "Green Sleeping Junimo",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [256, 272, 16, 16]
+        }
+      }
+    },
+    "green_stool": {
+      "kind": "furniture",
+      "name": "Green Stool",
+      "skinOrder": ["green_stool"],
+      "skins": {
+        "green_stool": {
+          "icon": [272, 272, 16, 32],
+          "itemId": "(F)94",
+          "name": "Green Stool",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [272, 272, 16, 32]
+        }
+      }
+    },
+    "groovy_chair": {
+      "kind": "furniture",
+      "name": "Groovy Chair",
+      "skinOrder": ["groovy_chair"],
+      "skins": {
+        "groovy_chair": {
+          "icon": [288, 272, 16, 32],
+          "itemId": "(F)82",
+          "name": "Groovy Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [288, 272, 16, 32]
         }
       }
     },
@@ -1627,6 +3279,234 @@
         }
       }
     },
+    "house_plant_1376": {
+      "kind": "furniture",
+      "name": "House Plant",
+      "skinOrder": [
+        "house_plant_1376",
+        "house_plant_1377",
+        "house_plant_1378",
+        "house_plant_1379",
+        "house_plant_1380",
+        "house_plant_1381",
+        "house_plant_1382",
+        "house_plant_1383",
+        "house_plant_1384",
+        "house_plant_1385",
+        "house_plant_1386",
+        "house_plant_1387",
+        "house_plant_1388",
+        "house_plant_1389",
+        "house_plant_1390",
+        "house_plant_fancyhouseplant3",
+        "house_plant_fancyhouseplant1",
+        "house_plant_fancyhouseplant2",
+        "house_plant_fancyhouseplant4",
+        "house_plant_fancyhouseplant5"
+      ],
+      "skins": {
+        "house_plant_1376": {
+          "icon": [304, 272, 16, 32],
+          "itemId": "(F)1376",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [304, 272, 16, 32]
+        },
+        "house_plant_1377": {
+          "icon": [320, 272, 16, 32],
+          "itemId": "(F)1377",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [320, 272, 16, 32]
+        },
+        "house_plant_1378": {
+          "icon": [336, 272, 16, 32],
+          "itemId": "(F)1378",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [336, 272, 16, 32]
+        },
+        "house_plant_1379": {
+          "icon": [352, 272, 16, 32],
+          "itemId": "(F)1379",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [352, 272, 16, 32]
+        },
+        "house_plant_1380": {
+          "icon": [368, 272, 16, 32],
+          "itemId": "(F)1380",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [368, 272, 16, 32]
+        },
+        "house_plant_1381": {
+          "icon": [384, 272, 16, 32],
+          "itemId": "(F)1381",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [384, 272, 16, 32]
+        },
+        "house_plant_1382": {
+          "icon": [400, 272, 16, 32],
+          "itemId": "(F)1382",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [400, 272, 16, 32]
+        },
+        "house_plant_1383": {
+          "icon": [416, 272, 16, 32],
+          "itemId": "(F)1383",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [416, 272, 16, 32]
+        },
+        "house_plant_1384": {
+          "icon": [432, 272, 16, 32],
+          "itemId": "(F)1384",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [432, 272, 16, 32]
+        },
+        "house_plant_1385": {
+          "icon": [448, 272, 16, 32],
+          "itemId": "(F)1385",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [448, 272, 16, 32]
+        },
+        "house_plant_1386": {
+          "icon": [464, 272, 16, 32],
+          "itemId": "(F)1386",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [464, 272, 16, 32]
+        },
+        "house_plant_1387": {
+          "icon": [480, 272, 16, 32],
+          "itemId": "(F)1387",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [480, 272, 16, 32]
+        },
+        "house_plant_1388": {
+          "icon": [496, 272, 16, 32],
+          "itemId": "(F)1388",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [496, 272, 16, 32]
+        },
+        "house_plant_1389": {
+          "icon": [512, 272, 16, 32],
+          "itemId": "(F)1389",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [512, 272, 16, 32]
+        },
+        "house_plant_1390": {
+          "icon": [528, 272, 16, 32],
+          "itemId": "(F)1390",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [528, 272, 16, 32]
+        },
+        "house_plant_fancyhouseplant1": {
+          "icon": [560, 272, 16, 32],
+          "itemId": "(F)FancyHousePlant1",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [560, 272, 16, 32]
+        },
+        "house_plant_fancyhouseplant2": {
+          "icon": [576, 272, 16, 32],
+          "itemId": "(F)FancyHousePlant2",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [576, 272, 16, 32]
+        },
+        "house_plant_fancyhouseplant3": {
+          "icon": [544, 272, 16, 32],
+          "itemId": "(F)FancyHousePlant3",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [544, 272, 16, 32]
+        },
+        "house_plant_fancyhouseplant4": {
+          "icon": [592, 272, 16, 32],
+          "itemId": "(F)FancyHousePlant4",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [592, 272, 16, 32]
+        },
+        "house_plant_fancyhouseplant5": {
+          "icon": [608, 272, 16, 32],
+          "itemId": "(F)FancyHousePlant5",
+          "name": "House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [608, 272, 16, 32]
+        }
+      }
+    },
     "incubator": {
       "kind": "bigCraftable",
       "name": "Incubator",
@@ -1637,6 +3517,40 @@
           "itemId": "(BC)101",
           "name": "Incubator",
           "sprite": [640, 32, 16, 32]
+        }
+      }
+    },
+    "indoor_palm": {
+      "kind": "furniture",
+      "name": "Indoor Palm",
+      "skinOrder": ["indoor_palm"],
+      "skins": {
+        "indoor_palm": {
+          "icon": [624, 272, 16, 48],
+          "itemId": "(F)1294",
+          "name": "Indoor Palm",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [624, 272, 16, 48]
+        }
+      }
+    },
+    "iridium_krobus": {
+      "kind": "furniture",
+      "name": "Iridium Krobus",
+      "skinOrder": ["iridium_krobus"],
+      "skins": {
+        "iridium_krobus": {
+          "icon": [640, 272, 16, 48],
+          "itemId": "(F)2396",
+          "name": "Iridium Krobus",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [640, 272, 16, 48]
         }
       }
     },
@@ -1671,6 +3585,295 @@
         }
       }
     },
+    "joja_chair": {
+      "kind": "furniture",
+      "name": "Joja Chair",
+      "skinOrder": ["joja_chair"],
+      "skins": {
+        "joja_chair": {
+          "icon": [656, 272, 16, 32],
+          "itemId": "(F)JojaChair",
+          "name": "Joja Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [656, 272, 16, 32]
+        }
+      }
+    },
+    "joja_coffee_table": {
+      "kind": "furniture",
+      "name": "Joja Coffee Table",
+      "skinOrder": ["joja_coffee_table"],
+      "skins": {
+        "joja_coffee_table": {
+          "icon": [672, 272, 32, 32],
+          "itemId": "(F)JojaCoffeeTable",
+          "name": "Joja Coffee Table",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [672, 272, 32, 32]
+        }
+      }
+    },
+    "joja_cola_cans": {
+      "kind": "furniture",
+      "name": "Joja Cola Cans",
+      "skinOrder": ["joja_cola_cans"],
+      "skins": {
+        "joja_cola_cans": {
+          "icon": [704, 272, 16, 16],
+          "itemId": "(F)JojaColaCans",
+          "name": "Joja Cola Cans",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [704, 272, 16, 16]
+        }
+      }
+    },
+    "joja_cola_fridge": {
+      "kind": "furniture",
+      "name": "Joja Cola Fridge",
+      "skinOrder": ["joja_cola_fridge"],
+      "skins": {
+        "joja_cola_fridge": {
+          "icon": [720, 272, 32, 32],
+          "itemId": "(F)JojaColaFridge",
+          "name": "Joja Cola Fridge",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [720, 272, 32, 32]
+        }
+      }
+    },
+    "joja_cola_tea_table": {
+      "kind": "furniture",
+      "name": "Joja Cola Tea Table",
+      "skinOrder": ["joja_cola_tea_table"],
+      "skins": {
+        "joja_cola_tea_table": {
+          "icon": [752, 272, 32, 32],
+          "itemId": "(F)JojaColaTeaTable",
+          "name": "Joja Cola Tea Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [752, 272, 32, 32]
+        }
+      }
+    },
+    "joja_crate": {
+      "kind": "furniture",
+      "name": "Joja Crate",
+      "skinOrder": ["joja_crate"],
+      "skins": {
+        "joja_crate": {
+          "icon": [784, 272, 16, 32],
+          "itemId": "(F)JojaCrate",
+          "name": "Joja Crate",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [784, 272, 16, 32]
+        }
+      }
+    },
+    "joja_end_table": {
+      "kind": "furniture",
+      "name": "Joja End Table",
+      "skinOrder": ["joja_end_table"],
+      "skins": {
+        "joja_end_table": {
+          "icon": [800, 272, 16, 32],
+          "itemId": "(F)JojaEndTable",
+          "name": "Joja End Table",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [800, 272, 16, 32]
+        }
+      }
+    },
+    "joja_furniture_catalogue": {
+      "kind": "furniture",
+      "name": "Joja Furniture Catalogue",
+      "skinOrder": ["joja_furniture_catalogue"],
+      "skins": {
+        "joja_furniture_catalogue": {
+          "icon": [816, 272, 16, 32],
+          "itemId": "(F)JojaCatalogue",
+          "name": "Joja Furniture Catalogue",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [816, 272, 16, 32]
+        }
+      }
+    },
+    "joja_shopping_cart": {
+      "kind": "furniture",
+      "name": "Joja Shopping Cart",
+      "skinOrder": ["joja_shopping_cart"],
+      "skins": {
+        "joja_shopping_cart": {
+          "icon": [832, 272, 32, 32],
+          "itemId": "(F)JojaShoppingCart",
+          "name": "Joja Shopping Cart",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [832, 272, 32, 32]
+        }
+      }
+    },
+    "joja_stool": {
+      "kind": "furniture",
+      "name": "Joja Stool",
+      "skinOrder": ["joja_stool"],
+      "skins": {
+        "joja_stool": {
+          "icon": [864, 272, 16, 16],
+          "itemId": "(F)JojaStool",
+          "name": "Joja Stool",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [864, 272, 16, 16]
+        }
+      }
+    },
+    "joja_table": {
+      "kind": "furniture",
+      "name": "Joja Table",
+      "skinOrder": ["joja_table"],
+      "skins": {
+        "joja_table": {
+          "icon": [880, 272, 32, 48],
+          "itemId": "(F)JojaTable",
+          "name": "Joja Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [880, 272, 32, 48]
+        }
+      }
+    },
+    "joja_vault": {
+      "kind": "furniture",
+      "name": "Joja Vault",
+      "skinOrder": ["joja_vault"],
+      "skins": {
+        "joja_vault": {
+          "icon": [912, 272, 32, 32],
+          "itemId": "(F)JojaVault",
+          "name": "Joja Vault",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [912, 272, 32, 32]
+        }
+      }
+    },
+    "jungle_torch": {
+      "kind": "furniture",
+      "name": "Jungle Torch",
+      "skinOrder": ["jungle_torch"],
+      "skins": {
+        "jungle_torch": {
+          "icon": [944, 272, 16, 32],
+          "itemId": "(F)2331",
+          "name": "Jungle Torch",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [944, 272, 16, 32]
+        }
+      }
+    },
+    "junimo_bag": {
+      "kind": "furniture",
+      "name": "Junimo Bag",
+      "skinOrder": ["junimo_bag"],
+      "skins": {
+        "junimo_bag": {
+          "icon": [960, 272, 16, 16],
+          "itemId": "(F)JunimoBag",
+          "name": "Junimo Bag",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [960, 272, 16, 16]
+        }
+      }
+    },
+    "junimo_bundle": {
+      "kind": "furniture",
+      "name": "Junimo Bundle",
+      "skinOrder": ["junimo_bundle"],
+      "skins": {
+        "junimo_bundle": {
+          "icon": [976, 272, 16, 16],
+          "itemId": "(F)JunimoBundle",
+          "name": "Junimo Bundle",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [976, 272, 16, 16]
+        }
+      }
+    },
+    "junimo_catalogue": {
+      "kind": "furniture",
+      "name": "Junimo Catalogue",
+      "skinOrder": ["junimo_catalogue"],
+      "skins": {
+        "junimo_catalogue": {
+          "icon": [992, 272, 16, 32],
+          "itemId": "(F)JunimoCatalogue",
+          "name": "Junimo Catalogue",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [992, 272, 16, 32]
+        }
+      }
+    },
+    "junimo_chair": {
+      "kind": "furniture",
+      "name": "Junimo Chair",
+      "skinOrder": ["junimo_chair"],
+      "skins": {
+        "junimo_chair": {
+          "icon": [1008, 272, 16, 32],
+          "itemId": "(F)JunimoChair",
+          "name": "Junimo Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [1008, 272, 16, 32]
+        }
+      }
+    },
     "junimo_chest": {
       "kind": "bigCraftable",
       "name": "Junimo Chest",
@@ -1694,6 +3897,193 @@
         }
       }
     },
+    "junimo_end_table": {
+      "kind": "furniture",
+      "name": "Junimo End Table",
+      "skinOrder": ["junimo_end_table"],
+      "skins": {
+        "junimo_end_table": {
+          "icon": [0, 320, 16, 32],
+          "itemId": "(F)JunimoEndTable",
+          "name": "Junimo End Table",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [0, 320, 16, 32]
+        }
+      }
+    },
+    "junimo_flower": {
+      "kind": "furniture",
+      "name": "Junimo Flower",
+      "skinOrder": ["junimo_flower"],
+      "skins": {
+        "junimo_flower": {
+          "icon": [16, 320, 16, 32],
+          "itemId": "(F)JunimoFlower",
+          "name": "Junimo Flower",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [16, 320, 16, 32]
+        }
+      }
+    },
+    "junimo_hut": {
+      "kind": "furniture",
+      "name": "Junimo Hut",
+      "skinOrder": ["junimo_hut"],
+      "skins": {
+        "junimo_hut": {
+          "icon": [32, 320, 48, 64],
+          "itemId": "(F)JunimoHut",
+          "name": "Junimo Hut",
+          "size": {
+            "height": 2,
+            "width": 3
+          },
+          "sprite": [32, 320, 48, 64]
+        }
+      }
+    },
+    "junimo_plant": {
+      "kind": "furniture",
+      "name": "Junimo Plant",
+      "skinOrder": ["junimo_plant"],
+      "skins": {
+        "junimo_plant": {
+          "icon": [80, 320, 32, 32],
+          "itemId": "(F)JunimoPlant",
+          "name": "Junimo Plant",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [80, 320, 32, 32]
+        }
+      }
+    },
+    "junimo_plaque": {
+      "kind": "furniture",
+      "name": "Junimo Plaque",
+      "skinOrder": ["junimo_plaque"],
+      "skins": {
+        "junimo_plaque": {
+          "icon": [112, 320, 16, 16],
+          "itemId": "(F)JunimoPlaque",
+          "name": "Junimo Plaque",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [112, 320, 16, 16]
+        }
+      }
+    },
+    "junimo_plush": {
+      "kind": "furniture",
+      "name": "Junimo Plush",
+      "skinOrder": ["junimo_plush"],
+      "skins": {
+        "junimo_plush": {
+          "icon": [128, 320, 32, 32],
+          "itemId": "(F)1733",
+          "name": "Junimo Plush",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [128, 320, 32, 32]
+        }
+      }
+    },
+    "junimo_pot": {
+      "kind": "furniture",
+      "name": "Junimo Pot",
+      "skinOrder": ["junimo_pot"],
+      "skins": {
+        "junimo_pot": {
+          "icon": [160, 320, 16, 32],
+          "itemId": "(F)JunimoPot",
+          "name": "Junimo Pot",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [160, 320, 16, 32]
+        }
+      }
+    },
+    "junimo_stool": {
+      "kind": "furniture",
+      "name": "Junimo Stool",
+      "skinOrder": ["junimo_stool"],
+      "skins": {
+        "junimo_stool": {
+          "icon": [176, 320, 16, 16],
+          "itemId": "(F)JunimoStool",
+          "name": "Junimo Stool",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [176, 320, 16, 16]
+        }
+      }
+    },
+    "junimo_table": {
+      "kind": "furniture",
+      "name": "Junimo Table",
+      "skinOrder": ["junimo_table"],
+      "skins": {
+        "junimo_table": {
+          "icon": [192, 320, 32, 48],
+          "itemId": "(F)JunimoTable",
+          "name": "Junimo Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [192, 320, 32, 48]
+        }
+      }
+    },
+    "junimo_tea_table": {
+      "kind": "furniture",
+      "name": "Junimo Tea Table",
+      "skinOrder": ["junimo_tea_table"],
+      "skins": {
+        "junimo_tea_table": {
+          "icon": [224, 320, 32, 32],
+          "itemId": "(F)JunimoTeaTable",
+          "name": "Junimo Tea Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [224, 320, 32, 32]
+        }
+      }
+    },
+    "junimo_tree": {
+      "kind": "furniture",
+      "name": "Junimo Tree",
+      "skinOrder": ["junimo_tree"],
+      "skins": {
+        "junimo_tree": {
+          "icon": [256, 320, 48, 48],
+          "itemId": "(F)JunimoTree",
+          "name": "Junimo Tree",
+          "size": {
+            "height": 1,
+            "width": 3
+          },
+          "sprite": [256, 320, 48, 48]
+        }
+      }
+    },
     "keg": {
       "kind": "bigCraftable",
       "name": "Keg",
@@ -1704,6 +4094,23 @@
           "itemId": "(BC)12",
           "name": "Keg",
           "sprite": [704, 32, 16, 32]
+        }
+      }
+    },
+    "king_chair": {
+      "kind": "furniture",
+      "name": "King Chair",
+      "skinOrder": ["king_chair"],
+      "skins": {
+        "king_chair": {
+          "icon": [304, 320, 16, 32],
+          "itemId": "(F)128",
+          "name": "King Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [304, 320, 16, 32]
         }
       }
     },
@@ -1726,6 +4133,74 @@
         }
       }
     },
+    "large_book_pile": {
+      "kind": "furniture",
+      "name": "Large Book Pile",
+      "skinOrder": ["large_book_pile"],
+      "skins": {
+        "large_book_pile": {
+          "icon": [320, 320, 32, 32],
+          "itemId": "(F)LargeBookPile",
+          "name": "Large Book Pile",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [320, 320, 32, 32]
+        }
+      }
+    },
+    "large_book_stack": {
+      "kind": "furniture",
+      "name": "Large Book Stack",
+      "skinOrder": ["large_book_stack"],
+      "skins": {
+        "large_book_stack": {
+          "icon": [352, 320, 16, 32],
+          "itemId": "(F)LargeBookStack",
+          "name": "Large Book Stack",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [352, 320, 16, 32]
+        }
+      }
+    },
+    "large_joja_crate": {
+      "kind": "furniture",
+      "name": "Large Joja Crate",
+      "skinOrder": ["large_joja_crate"],
+      "skins": {
+        "large_joja_crate": {
+          "icon": [368, 320, 32, 32],
+          "itemId": "(F)LargeJojaCrate",
+          "name": "Large Joja Crate",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [368, 320, 32, 32]
+        }
+      }
+    },
+    "large_junimo_hut": {
+      "kind": "furniture",
+      "name": "Large Junimo Hut",
+      "skinOrder": ["large_junimo_hut"],
+      "skins": {
+        "large_junimo_hut": {
+          "icon": [400, 320, 64, 64],
+          "itemId": "(F)LargeJunimoHut",
+          "name": "Large Junimo Hut",
+          "size": {
+            "height": 2,
+            "width": 4
+          },
+          "sprite": [400, 320, 64, 64]
+        }
+      }
+    },
     "lawn_flamingo": {
       "kind": "bigCraftable",
       "name": "Lawn Flamingo",
@@ -1741,6 +4216,40 @@
           "itemId": "(BC)36",
           "name": "Lawn Flamingo",
           "sprite": [752, 32, 16, 32]
+        }
+      }
+    },
+    "leah_s_sculpture": {
+      "kind": "furniture",
+      "name": "Leah's Sculpture",
+      "skinOrder": ["leah_s_sculpture"],
+      "skins": {
+        "leah_s_sculpture": {
+          "icon": [464, 320, 16, 32],
+          "itemId": "(F)1306",
+          "name": "Leah's Sculpture",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [464, 320, 16, 32]
+        }
+      }
+    },
+    "lg_futan_bear": {
+      "kind": "furniture",
+      "name": "Lg. Futan Bear",
+      "skinOrder": ["lg_futan_bear"],
+      "skins": {
+        "lg_futan_bear": {
+          "icon": [480, 320, 32, 32],
+          "itemId": "(F)1669",
+          "name": "Lg. Futan Bear",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [480, 320, 32, 32]
         }
       }
     },
@@ -1794,6 +4303,57 @@
         }
       }
     },
+    "long_cactus": {
+      "kind": "furniture",
+      "name": "Long Cactus",
+      "skinOrder": ["long_cactus"],
+      "skins": {
+        "long_cactus": {
+          "icon": [512, 320, 16, 48],
+          "itemId": "(F)984",
+          "name": "Long Cactus",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [512, 320, 16, 48]
+        }
+      }
+    },
+    "long_elixir_table": {
+      "kind": "furniture",
+      "name": "Long Elixir Table",
+      "skinOrder": ["long_elixir_table"],
+      "skins": {
+        "long_elixir_table": {
+          "icon": [528, 320, 32, 48],
+          "itemId": "(F)LongElixirTable",
+          "name": "Long Elixir Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [528, 320, 32, 48]
+        }
+      }
+    },
+    "long_palm": {
+      "kind": "furniture",
+      "name": "Long Palm",
+      "skinOrder": ["long_palm"],
+      "skins": {
+        "long_palm": {
+          "icon": [560, 320, 16, 64],
+          "itemId": "(F)985",
+          "name": "Long Palm",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [560, 320, 16, 64]
+        }
+      }
+    },
     "loom": {
       "kind": "bigCraftable",
       "name": "Loom",
@@ -1807,6 +4367,159 @@
         }
       }
     },
+    "luau_table": {
+      "kind": "furniture",
+      "name": "Luau Table",
+      "skinOrder": ["luau_table"],
+      "skins": {
+        "luau_table": {
+          "icon": [576, 320, 32, 48],
+          "itemId": "(F)1148",
+          "name": "Luau Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [576, 320, 32, 48]
+        }
+      }
+    },
+    "luxury_table": {
+      "kind": "furniture",
+      "name": "Luxury Table",
+      "skinOrder": ["luxury_table"],
+      "skins": {
+        "luxury_table": {
+          "icon": [608, 320, 32, 48],
+          "itemId": "(F)1136",
+          "name": "Luxury Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [608, 320, 32, 48]
+        }
+      }
+    },
+    "mahogany_bench": {
+      "kind": "furniture",
+      "name": "Mahogany Bench",
+      "skinOrder": ["mahogany_bench"],
+      "skins": {
+        "mahogany_bench": {
+          "icon": [640, 320, 32, 32],
+          "itemId": "(F)207",
+          "name": "Mahogany Bench",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [640, 320, 32, 32]
+        }
+      }
+    },
+    "mahogany_chair": {
+      "kind": "furniture",
+      "name": "Mahogany Chair",
+      "skinOrder": ["mahogany_chair"],
+      "skins": {
+        "mahogany_chair": {
+          "icon": [672, 320, 16, 32],
+          "itemId": "(F)9",
+          "name": "Mahogany Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [672, 320, 16, 32]
+        }
+      }
+    },
+    "mahogany_dining_table": {
+      "kind": "furniture",
+      "name": "Mahogany Dining Table",
+      "skinOrder": ["mahogany_dining_table"],
+      "skins": {
+        "mahogany_dining_table": {
+          "icon": [688, 320, 80, 48],
+          "itemId": "(F)814",
+          "name": "Mahogany Dining Table",
+          "size": {
+            "height": 2,
+            "width": 5
+          },
+          "sprite": [688, 320, 80, 48]
+        }
+      }
+    },
+    "mahogany_end_table": {
+      "kind": "furniture",
+      "name": "Mahogany End Table",
+      "skinOrder": ["mahogany_end_table"],
+      "skins": {
+        "mahogany_end_table": {
+          "icon": [768, 320, 16, 32],
+          "itemId": "(F)1397",
+          "name": "Mahogany End Table",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [768, 320, 16, 32]
+        }
+      }
+    },
+    "mahogany_table": {
+      "kind": "furniture",
+      "name": "Mahogany Table",
+      "skinOrder": ["mahogany_table"],
+      "skins": {
+        "mahogany_table": {
+          "icon": [784, 320, 32, 48],
+          "itemId": "(F)1126",
+          "name": "Mahogany Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [784, 320, 32, 48]
+        }
+      }
+    },
+    "mahogany_tea_table": {
+      "kind": "furniture",
+      "name": "Mahogany Tea-Table",
+      "skinOrder": ["mahogany_tea_table"],
+      "skins": {
+        "mahogany_tea_table": {
+          "icon": [816, 320, 32, 32],
+          "itemId": "(F)1222",
+          "name": "Mahogany Tea-Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [816, 320, 32, 32]
+        }
+      }
+    },
+    "manicured_pine": {
+      "kind": "furniture",
+      "name": "Manicured Pine",
+      "skinOrder": ["manicured_pine"],
+      "skins": {
+        "manicured_pine": {
+          "icon": [848, 320, 16, 48],
+          "itemId": "(F)1296",
+          "name": "Manicured Pine",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [848, 320, 16, 48]
+        }
+      }
+    },
     "mayonnaise_machine": {
       "kind": "bigCraftable",
       "name": "Mayonnaise Machine",
@@ -1817,6 +4530,59 @@
           "itemId": "(BC)24",
           "name": "Mayonnaise Machine",
           "sprite": [848, 32, 16, 32]
+        }
+      }
+    },
+    "messy_shirt": {
+      "kind": "furniture",
+      "name": "Messy Shirt",
+      "skinOrder": ["messy_shirt"],
+      "skins": {
+        "messy_shirt": {
+          "icon": [864, 320, 16, 16],
+          "itemId": "(F)MessyShirt",
+          "name": "Messy Shirt",
+          "passable": true,
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [864, 320, 16, 16]
+        }
+      }
+    },
+    "messy_shorts": {
+      "kind": "furniture",
+      "name": "Messy Shorts",
+      "skinOrder": ["messy_shorts"],
+      "skins": {
+        "messy_shorts": {
+          "icon": [880, 320, 16, 16],
+          "itemId": "(F)MessyShorts",
+          "name": "Messy Shorts",
+          "passable": true,
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [880, 320, 16, 16]
+        }
+      }
+    },
+    "metal_chair": {
+      "kind": "furniture",
+      "name": "Metal Chair",
+      "skinOrder": ["metal_chair"],
+      "skins": {
+        "metal_chair": {
+          "icon": [896, 320, 16, 32],
+          "itemId": "(F)91",
+          "name": "Metal Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [896, 320, 16, 32]
         }
       }
     },
@@ -1900,6 +4666,142 @@
         }
       }
     },
+    "model_ship": {
+      "kind": "furniture",
+      "name": "Model Ship",
+      "skinOrder": ["model_ship"],
+      "skins": {
+        "model_ship": {
+          "icon": [912, 320, 16, 16],
+          "itemId": "(F)1367",
+          "name": "Model Ship",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [912, 320, 16, 16]
+        }
+      }
+    },
+    "modern_bench": {
+      "kind": "furniture",
+      "name": "Modern Bench",
+      "skinOrder": ["modern_bench"],
+      "skins": {
+        "modern_bench": {
+          "icon": [928, 320, 32, 32],
+          "itemId": "(F)212",
+          "name": "Modern Bench",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [928, 320, 32, 32]
+        }
+      }
+    },
+    "modern_dining_table": {
+      "kind": "furniture",
+      "name": "Modern Dining Table",
+      "skinOrder": ["modern_dining_table"],
+      "skins": {
+        "modern_dining_table": {
+          "icon": [0, 384, 80, 48],
+          "itemId": "(F)821",
+          "name": "Modern Dining Table",
+          "size": {
+            "height": 2,
+            "width": 5
+          },
+          "sprite": [0, 384, 80, 48]
+        }
+      }
+    },
+    "modern_end_table": {
+      "kind": "furniture",
+      "name": "Modern End Table",
+      "skinOrder": ["modern_end_table"],
+      "skins": {
+        "modern_end_table": {
+          "icon": [80, 384, 16, 32],
+          "itemId": "(F)1399",
+          "name": "Modern End Table",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [80, 384, 16, 32]
+        }
+      }
+    },
+    "modern_table": {
+      "kind": "furniture",
+      "name": "Modern Table",
+      "skinOrder": ["modern_table"],
+      "skins": {
+        "modern_table": {
+          "icon": [96, 384, 32, 48],
+          "itemId": "(F)1132",
+          "name": "Modern Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [96, 384, 32, 48]
+        }
+      }
+    },
+    "modern_tea_table": {
+      "kind": "furniture",
+      "name": "Modern Tea-Table",
+      "skinOrder": ["modern_tea_table"],
+      "skins": {
+        "modern_tea_table": {
+          "icon": [128, 384, 32, 32],
+          "itemId": "(F)1224",
+          "name": "Modern Tea-Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [128, 384, 32, 32]
+        }
+      }
+    },
+    "moldy_couch": {
+      "kind": "furniture",
+      "name": "Moldy Couch",
+      "skinOrder": ["moldy_couch"],
+      "skins": {
+        "moldy_couch": {
+          "icon": [160, 384, 48, 32],
+          "itemId": "(F)MoldyCouch",
+          "name": "Moldy Couch",
+          "size": {
+            "height": 1,
+            "width": 3
+          },
+          "sprite": [160, 384, 48, 32]
+        }
+      }
+    },
+    "moon_table": {
+      "kind": "furniture",
+      "name": "Moon Table",
+      "skinOrder": ["moon_table"],
+      "skins": {
+        "moon_table": {
+          "icon": [208, 384, 32, 48],
+          "itemId": "(F)1130",
+          "name": "Moon Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [208, 384, 32, 48]
+        }
+      }
+    },
     "mushroom_box": {
       "kind": "bigCraftable",
       "name": "Mushroom Box",
@@ -1926,6 +4828,108 @@
         }
       }
     },
+    "neolithic_table": {
+      "kind": "furniture",
+      "name": "Neolithic Table",
+      "skinOrder": ["neolithic_table"],
+      "skins": {
+        "neolithic_table": {
+          "icon": [240, 384, 32, 48],
+          "itemId": "(F)1140",
+          "name": "Neolithic Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [240, 384, 32, 48]
+        }
+      }
+    },
+    "oak_bench": {
+      "kind": "furniture",
+      "name": "Oak Bench",
+      "skinOrder": ["oak_bench"],
+      "skins": {
+        "oak_bench": {
+          "icon": [272, 384, 32, 32],
+          "itemId": "(F)192",
+          "name": "Oak Bench",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [272, 384, 32, 32]
+        }
+      }
+    },
+    "oak_chair": {
+      "kind": "furniture",
+      "name": "Oak Chair",
+      "skinOrder": ["oak_chair"],
+      "skins": {
+        "oak_chair": {
+          "icon": [304, 384, 16, 32],
+          "itemId": "(F)0",
+          "name": "Oak Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [304, 384, 16, 32]
+        }
+      }
+    },
+    "oak_end_table": {
+      "kind": "furniture",
+      "name": "Oak End Table",
+      "skinOrder": ["oak_end_table"],
+      "skins": {
+        "oak_end_table": {
+          "icon": [320, 384, 16, 32],
+          "itemId": "(F)1391",
+          "name": "Oak End Table",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [320, 384, 16, 32]
+        }
+      }
+    },
+    "oak_table": {
+      "kind": "furniture",
+      "name": "Oak Table",
+      "skinOrder": ["oak_table"],
+      "skins": {
+        "oak_table": {
+          "icon": [336, 384, 32, 48],
+          "itemId": "(F)1120",
+          "name": "Oak Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [336, 384, 32, 48]
+        }
+      }
+    },
+    "oak_tea_table": {
+      "kind": "furniture",
+      "name": "Oak Tea-Table",
+      "skinOrder": ["oak_tea_table"],
+      "skins": {
+        "oak_tea_table": {
+          "icon": [368, 384, 32, 32],
+          "itemId": "(F)1216",
+          "name": "Oak Tea-Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [368, 384, 32, 32]
+        }
+      }
+    },
     "obsidian_vase": {
       "kind": "bigCraftable",
       "name": "Obsidian Vase",
@@ -1939,6 +4943,23 @@
         }
       }
     },
+    "obsidian_vase_1299": {
+      "kind": "furniture",
+      "name": "Obsidian Vase",
+      "skinOrder": ["obsidian_vase"],
+      "skins": {
+        "obsidian_vase": {
+          "icon": [400, 384, 16, 32],
+          "itemId": "(F)1299",
+          "name": "Obsidian Vase",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [400, 384, 16, 32]
+        }
+      }
+    },
     "oil_maker": {
       "kind": "bigCraftable",
       "name": "Oil Maker",
@@ -1949,6 +4970,40 @@
           "itemId": "(BC)19",
           "name": "Oil Maker",
           "sprite": [992, 32, 16, 32]
+        }
+      }
+    },
+    "orange_office_stool": {
+      "kind": "furniture",
+      "name": "Orange Office Stool",
+      "skinOrder": ["orange_office_stool"],
+      "skins": {
+        "orange_office_stool": {
+          "icon": [416, 384, 16, 32],
+          "itemId": "(F)31",
+          "name": "Orange Office Stool",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [416, 384, 16, 32]
+        }
+      }
+    },
+    "orange_sleeping_junimo": {
+      "kind": "furniture",
+      "name": "Orange Sleeping Junimo",
+      "skinOrder": ["orange_sleeping_junimo"],
+      "skins": {
+        "orange_sleeping_junimo": {
+          "icon": [432, 384, 16, 16],
+          "itemId": "(F)OrangeSleepingJunimo",
+          "name": "Orange Sleeping Junimo",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [432, 384, 16, 16]
         }
       }
     },
@@ -1970,6 +5025,40 @@
         }
       }
     },
+    "pink_office_chair": {
+      "kind": "furniture",
+      "name": "Pink Office Chair",
+      "skinOrder": ["pink_office_chair"],
+      "skins": {
+        "pink_office_chair": {
+          "icon": [448, 384, 16, 32],
+          "itemId": "(F)24",
+          "name": "Pink Office Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [448, 384, 16, 32]
+        }
+      }
+    },
+    "pink_plush_seat": {
+      "kind": "furniture",
+      "name": "Pink Plush Seat",
+      "skinOrder": ["pink_plush_seat"],
+      "skins": {
+        "pink_plush_seat": {
+          "icon": [464, 384, 16, 32],
+          "itemId": "(F)76",
+          "name": "Pink Plush Seat",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [464, 384, 16, 32]
+        }
+      }
+    },
     "pinky_lemon": {
       "kind": "bigCraftable",
       "name": "??Pinky Lemon??",
@@ -1980,6 +5069,108 @@
           "itemId": "(BC)161",
           "name": "??Pinky Lemon??",
           "sprite": [0, 64, 16, 32]
+        }
+      }
+    },
+    "plain_torch": {
+      "kind": "furniture",
+      "name": "Plain Torch",
+      "skinOrder": ["plain_torch"],
+      "skins": {
+        "plain_torch": {
+          "icon": [480, 384, 16, 32],
+          "itemId": "(F)2397",
+          "name": "Plain Torch",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [480, 384, 16, 32]
+        }
+      }
+    },
+    "plastic_bag": {
+      "kind": "furniture",
+      "name": "Plastic Bag",
+      "skinOrder": ["plastic_bag"],
+      "skins": {
+        "plastic_bag": {
+          "icon": [496, 384, 16, 16],
+          "itemId": "(F)PlasticBag",
+          "name": "Plastic Bag",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [496, 384, 16, 16]
+        }
+      }
+    },
+    "plastic_lawn_chair": {
+      "kind": "furniture",
+      "name": "Plastic Lawn Chair",
+      "skinOrder": ["plastic_lawn_chair"],
+      "skins": {
+        "plastic_lawn_chair": {
+          "icon": [512, 384, 16, 32],
+          "itemId": "(F)PlasticLawnChair",
+          "name": "Plastic Lawn Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [512, 384, 16, 32]
+        }
+      }
+    },
+    "plastic_lawn_end_table": {
+      "kind": "furniture",
+      "name": "Plastic Lawn End Table",
+      "skinOrder": ["plastic_lawn_end_table"],
+      "skins": {
+        "plastic_lawn_end_table": {
+          "icon": [528, 384, 16, 32],
+          "itemId": "(F)PlasticLawnEndTable",
+          "name": "Plastic Lawn End Table",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [528, 384, 16, 32]
+        }
+      }
+    },
+    "plastic_plant": {
+      "kind": "furniture",
+      "name": "Plastic Plant",
+      "skinOrder": ["plastic_plant"],
+      "skins": {
+        "plastic_plant": {
+          "icon": [544, 384, 16, 16],
+          "itemId": "(F)PlasticPlant",
+          "name": "Plastic Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [544, 384, 16, 16]
+        }
+      }
+    },
+    "plastic_sapling": {
+      "kind": "furniture",
+      "name": "Plastic Sapling",
+      "skinOrder": ["plastic_sapling"],
+      "skins": {
+        "plastic_sapling": {
+          "icon": [560, 384, 16, 16],
+          "itemId": "(F)PlasticSapling",
+          "name": "Plastic Sapling",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [560, 384, 16, 16]
         }
       }
     },
@@ -2001,6 +5192,23 @@
         }
       }
     },
+    "potted_red_mushroom": {
+      "kind": "furniture",
+      "name": "Potted Red Mushroom",
+      "skinOrder": ["potted_red_mushroom"],
+      "skins": {
+        "potted_red_mushroom": {
+          "icon": [576, 384, 16, 16],
+          "itemId": "(F)PottedRedMushroom",
+          "name": "Potted Red Mushroom",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [576, 384, 16, 16]
+        }
+      }
+    },
     "preserves_jar": {
       "kind": "bigCraftable",
       "name": "Preserves Jar",
@@ -2014,6 +5222,125 @@
         }
       }
     },
+    "pub_table": {
+      "kind": "furniture",
+      "name": "Pub Table",
+      "skinOrder": ["pub_table"],
+      "skins": {
+        "pub_table": {
+          "icon": [592, 384, 32, 48],
+          "itemId": "(F)1134",
+          "name": "Pub Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [592, 384, 32, 48]
+        }
+      }
+    },
+    "purple_book": {
+      "kind": "furniture",
+      "name": "Purple Book",
+      "skinOrder": ["purple_book"],
+      "skins": {
+        "purple_book": {
+          "icon": [624, 384, 16, 16],
+          "itemId": "(F)PurpleBook",
+          "name": "Purple Book",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [624, 384, 16, 16]
+        }
+      }
+    },
+    "purple_office_chair": {
+      "kind": "furniture",
+      "name": "Purple Office Chair",
+      "skinOrder": ["purple_office_chair"],
+      "skins": {
+        "purple_office_chair": {
+          "icon": [640, 384, 16, 32],
+          "itemId": "(F)27",
+          "name": "Purple Office Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [640, 384, 16, 32]
+        }
+      }
+    },
+    "purple_serpent_statue": {
+      "kind": "furniture",
+      "name": "Purple Serpent Statue",
+      "skinOrder": ["purple_serpent_statue"],
+      "skins": {
+        "purple_serpent_statue": {
+          "icon": [656, 384, 16, 48],
+          "itemId": "(F)1375",
+          "name": "Purple Serpent Statue",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [656, 384, 16, 48]
+        }
+      }
+    },
+    "purple_sleeping_junimo": {
+      "kind": "furniture",
+      "name": "Purple Sleeping Junimo",
+      "skinOrder": ["purple_sleeping_junimo"],
+      "skins": {
+        "purple_sleeping_junimo": {
+          "icon": [672, 384, 16, 16],
+          "itemId": "(F)PurpleSleepingJunimo",
+          "name": "Purple Sleeping Junimo",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [672, 384, 16, 16]
+        }
+      }
+    },
+    "puzzle_table": {
+      "kind": "furniture",
+      "name": "Puzzle Table",
+      "skinOrder": ["puzzle_table"],
+      "skins": {
+        "puzzle_table": {
+          "icon": [688, 384, 32, 48],
+          "itemId": "(F)1142",
+          "name": "Puzzle Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [688, 384, 32, 48]
+        }
+      }
+    },
+    "radio_desk": {
+      "kind": "furniture",
+      "name": "Radio Desk",
+      "skinOrder": ["radio_desk"],
+      "skins": {
+        "radio_desk": {
+          "icon": [720, 384, 32, 48],
+          "itemId": "(F)RadioDesk",
+          "name": "Radio Desk",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [720, 384, 32, 48]
+        }
+      }
+    },
     "recycling_machine": {
       "kind": "bigCraftable",
       "name": "Recycling Machine",
@@ -2024,6 +5351,23 @@
           "itemId": "(BC)20",
           "name": "Recycling Machine",
           "sprite": [48, 64, 16, 32]
+        }
+      }
+    },
+    "red_book": {
+      "kind": "furniture",
+      "name": "Red Book",
+      "skinOrder": ["red_book"],
+      "skins": {
+        "red_book": {
+          "icon": [752, 384, 16, 16],
+          "itemId": "(F)RedBook",
+          "name": "Red Book",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [752, 384, 16, 16]
         }
       }
     },
@@ -2045,6 +5389,210 @@
         }
       }
     },
+    "red_diner_chair": {
+      "kind": "furniture",
+      "name": "Red Diner Chair",
+      "skinOrder": ["red_diner_chair"],
+      "skins": {
+        "red_diner_chair": {
+          "icon": [768, 384, 16, 32],
+          "itemId": "(F)12",
+          "name": "Red Diner Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [768, 384, 16, 32]
+        }
+      }
+    },
+    "red_sleeping_junimo": {
+      "kind": "furniture",
+      "name": "Red Sleeping Junimo",
+      "skinOrder": ["red_sleeping_junimo"],
+      "skins": {
+        "red_sleeping_junimo": {
+          "icon": [784, 384, 16, 16],
+          "itemId": "(F)RedSleepingJunimo",
+          "name": "Red Sleeping Junimo",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [784, 384, 16, 16]
+        }
+      }
+    },
+    "retro_cabinet": {
+      "kind": "furniture",
+      "name": "Retro Cabinet",
+      "skinOrder": ["retro_cabinet"],
+      "skins": {
+        "retro_cabinet": {
+          "icon": [800, 384, 32, 32],
+          "itemId": "(F)RetroCabinet",
+          "name": "Retro Cabinet",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [800, 384, 32, 32]
+        }
+      }
+    },
+    "retro_catalogue": {
+      "kind": "furniture",
+      "name": "Retro Catalogue",
+      "skinOrder": ["retro_catalogue"],
+      "skins": {
+        "retro_catalogue": {
+          "icon": [832, 384, 16, 32],
+          "itemId": "(F)RetroCatalogue",
+          "name": "Retro Catalogue",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [832, 384, 16, 32]
+        }
+      }
+    },
+    "retro_chair": {
+      "kind": "furniture",
+      "name": "Retro Chair",
+      "skinOrder": ["retro_chair"],
+      "skins": {
+        "retro_chair": {
+          "icon": [848, 384, 16, 32],
+          "itemId": "(F)RetroChair",
+          "name": "Retro Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [848, 384, 16, 32]
+        }
+      }
+    },
+    "retro_end_table": {
+      "kind": "furniture",
+      "name": "Retro End Table",
+      "skinOrder": ["retro_end_table"],
+      "skins": {
+        "retro_end_table": {
+          "icon": [864, 384, 16, 32],
+          "itemId": "(F)RetroEndTable",
+          "name": "Retro End Table",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [864, 384, 16, 32]
+        }
+      }
+    },
+    "retro_flower": {
+      "kind": "furniture",
+      "name": "Retro Flower",
+      "skinOrder": ["retro_flower"],
+      "skins": {
+        "retro_flower": {
+          "icon": [880, 384, 16, 16],
+          "itemId": "(F)RetroFlower",
+          "name": "Retro Flower",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [880, 384, 16, 16]
+        }
+      }
+    },
+    "retro_plant": {
+      "kind": "furniture",
+      "name": "Retro Plant",
+      "skinOrder": ["retro_plant"],
+      "skins": {
+        "retro_plant": {
+          "icon": [896, 384, 16, 32],
+          "itemId": "(F)RetroPlant",
+          "name": "Retro Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [896, 384, 16, 32]
+        }
+      }
+    },
+    "retro_radio": {
+      "kind": "furniture",
+      "name": "Retro Radio",
+      "skinOrder": ["retro_radio"],
+      "skins": {
+        "retro_radio": {
+          "icon": [912, 384, 16, 16],
+          "itemId": "(F)RetroRadio",
+          "name": "Retro Radio",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [912, 384, 16, 16]
+        }
+      }
+    },
+    "retro_stool": {
+      "kind": "furniture",
+      "name": "Retro Stool",
+      "skinOrder": ["retro_stool"],
+      "skins": {
+        "retro_stool": {
+          "icon": [928, 384, 16, 16],
+          "itemId": "(F)RetroStool",
+          "name": "Retro Stool",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [928, 384, 16, 16]
+        }
+      }
+    },
+    "retro_table": {
+      "kind": "furniture",
+      "name": "Retro Table",
+      "skinOrder": ["retro_table"],
+      "skins": {
+        "retro_table": {
+          "icon": [944, 384, 32, 48],
+          "itemId": "(F)RetroTable",
+          "name": "Retro Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [944, 384, 32, 48]
+        }
+      }
+    },
+    "retro_tea_table": {
+      "kind": "furniture",
+      "name": "Retro Tea Table",
+      "skinOrder": ["retro_tea_table"],
+      "skins": {
+        "retro_tea_table": {
+          "icon": [976, 384, 32, 32],
+          "itemId": "(F)RetroTeaTable",
+          "name": "Retro Tea Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [976, 384, 32, 32]
+        }
+      }
+    },
     "ritual_mask": {
       "kind": "bigCraftable",
       "name": "Ritual Mask",
@@ -2055,6 +5603,57 @@
           "itemId": "(BC)73",
           "name": "Ritual Mask",
           "sprite": [80, 64, 16, 32]
+        }
+      }
+    },
+    "ruby_crystal_ball": {
+      "kind": "furniture",
+      "name": "Ruby Crystal Ball",
+      "skinOrder": ["ruby_crystal_ball"],
+      "skins": {
+        "ruby_crystal_ball": {
+          "icon": [1008, 384, 16, 16],
+          "itemId": "(F)RubyCrystalBall",
+          "name": "Ruby Crystal Ball",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [1008, 384, 16, 16]
+        }
+      }
+    },
+    "s_pine": {
+      "kind": "furniture",
+      "name": "S. Pine",
+      "skinOrder": ["s_pine"],
+      "skins": {
+        "s_pine": {
+          "icon": [0, 432, 16, 32],
+          "itemId": "(F)1747",
+          "name": "S. Pine",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [0, 432, 16, 32]
+        }
+      }
+    },
+    "sam_s_boombox": {
+      "kind": "furniture",
+      "name": "Sam's Boombox",
+      "skinOrder": ["sam_s_boombox"],
+      "skins": {
+        "sam_s_boombox": {
+          "icon": [16, 432, 16, 32],
+          "itemId": "(F)1309",
+          "name": "Sam's Boombox",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [16, 432, 16, 32]
         }
       }
     },
@@ -2448,6 +6047,58 @@
         }
       }
     },
+    "singing_stone_1300": {
+      "kind": "furniture",
+      "name": "Singing Stone",
+      "skinOrder": ["singing_stone"],
+      "skins": {
+        "singing_stone": {
+          "icon": [32, 432, 16, 32],
+          "itemId": "(F)1300",
+          "name": "Singing Stone",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [32, 432, 16, 32]
+        }
+      }
+    },
+    "six_pack_rings": {
+      "kind": "furniture",
+      "name": "Six-Pack Rings",
+      "skinOrder": ["six_pack_rings"],
+      "skins": {
+        "six_pack_rings": {
+          "icon": [48, 432, 16, 16],
+          "itemId": "(F)SixPackRings",
+          "name": "Six-Pack Rings",
+          "passable": true,
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [48, 432, 16, 16]
+        }
+      }
+    },
+    "skeleton": {
+      "kind": "furniture",
+      "name": "Skeleton",
+      "skinOrder": ["skeleton"],
+      "skins": {
+        "skeleton": {
+          "icon": [64, 432, 16, 32],
+          "itemId": "(F)1304",
+          "name": "Skeleton",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [64, 432, 16, 32]
+        }
+      }
+    },
     "skeleton_model": {
       "kind": "bigCraftable",
       "name": "Skeleton Model",
@@ -2525,6 +6176,211 @@
         }
       }
     },
+    "sloth_skeleton_l": {
+      "kind": "furniture",
+      "name": "Sloth Skeleton L",
+      "skinOrder": ["sloth_skeleton_l"],
+      "skins": {
+        "sloth_skeleton_l": {
+          "icon": [80, 432, 16, 32],
+          "itemId": "(F)1301",
+          "name": "Sloth Skeleton L",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [80, 432, 16, 32]
+        }
+      }
+    },
+    "sloth_skeleton_m": {
+      "kind": "furniture",
+      "name": "Sloth Skeleton M",
+      "skinOrder": ["sloth_skeleton_m"],
+      "skins": {
+        "sloth_skeleton_m": {
+          "icon": [96, 432, 16, 32],
+          "itemId": "(F)1302",
+          "name": "Sloth Skeleton M",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [96, 432, 16, 32]
+        }
+      }
+    },
+    "sloth_skeleton_r": {
+      "kind": "furniture",
+      "name": "Sloth Skeleton R",
+      "skinOrder": ["sloth_skeleton_r"],
+      "skins": {
+        "sloth_skeleton_r": {
+          "icon": [112, 432, 16, 32],
+          "itemId": "(F)1303",
+          "name": "Sloth Skeleton R",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [112, 432, 16, 32]
+        }
+      }
+    },
+    "small_book_pile": {
+      "kind": "furniture",
+      "name": "Small Book Pile",
+      "skinOrder": ["small_book_pile"],
+      "skins": {
+        "small_book_pile": {
+          "icon": [128, 432, 32, 32],
+          "itemId": "(F)SmallBookPile",
+          "name": "Small Book Pile",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [128, 432, 32, 32]
+        }
+      }
+    },
+    "small_book_stack": {
+      "kind": "furniture",
+      "name": "Small Book Stack",
+      "skinOrder": ["small_book_stack"],
+      "skins": {
+        "small_book_stack": {
+          "icon": [160, 432, 16, 32],
+          "itemId": "(F)SmallBookStack",
+          "name": "Small Book Stack",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [160, 432, 16, 32]
+        }
+      }
+    },
+    "small_crystal": {
+      "kind": "furniture",
+      "name": "Small Crystal",
+      "skinOrder": ["small_crystal"],
+      "skins": {
+        "small_crystal": {
+          "icon": [176, 432, 16, 16],
+          "itemId": "(F)1368",
+          "name": "Small Crystal",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [176, 432, 16, 16]
+        }
+      }
+    },
+    "small_junimo_hut": {
+      "kind": "furniture",
+      "name": "Small Junimo Hut",
+      "skinOrder": ["small_junimo_hut"],
+      "skins": {
+        "small_junimo_hut": {
+          "icon": [192, 432, 48, 48],
+          "itemId": "(F)SmallJunimoHut",
+          "name": "Small Junimo Hut",
+          "size": {
+            "height": 1,
+            "width": 3
+          },
+          "sprite": [192, 432, 48, 48]
+        }
+      }
+    },
+    "small_junimo_plush": {
+      "kind": "furniture",
+      "name": "Small Junimo Plush",
+      "skinOrder": [
+        "small_junimo_plush_1760",
+        "small_junimo_plush_1761",
+        "small_junimo_plush_1762",
+        "small_junimo_plush_1763"
+      ],
+      "skins": {
+        "small_junimo_plush_1760": {
+          "icon": [240, 432, 16, 16],
+          "itemId": "(F)1760",
+          "name": "Small Junimo Plush",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [240, 432, 16, 16]
+        },
+        "small_junimo_plush_1761": {
+          "icon": [256, 432, 16, 16],
+          "itemId": "(F)1761",
+          "name": "Small Junimo Plush",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [256, 432, 16, 16]
+        },
+        "small_junimo_plush_1762": {
+          "icon": [272, 432, 16, 16],
+          "itemId": "(F)1762",
+          "name": "Small Junimo Plush",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [272, 432, 16, 16]
+        },
+        "small_junimo_plush_1763": {
+          "icon": [288, 432, 16, 16],
+          "itemId": "(F)1763",
+          "name": "Small Junimo Plush",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [288, 432, 16, 16]
+        }
+      }
+    },
+    "small_junimo_pot": {
+      "kind": "furniture",
+      "name": "Small Junimo Pot",
+      "skinOrder": ["small_junimo_pot"],
+      "skins": {
+        "small_junimo_pot": {
+          "icon": [304, 432, 16, 16],
+          "itemId": "(F)SmallJunimoPot",
+          "name": "Small Junimo Pot",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [304, 432, 16, 16]
+        }
+      }
+    },
+    "small_plant": {
+      "kind": "furniture",
+      "name": "Small Plant",
+      "skinOrder": ["small_plant"],
+      "skins": {
+        "small_plant": {
+          "icon": [320, 432, 16, 16],
+          "itemId": "(F)1362",
+          "name": "Small Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [320, 432, 16, 16]
+        }
+      }
+    },
     "soda_machine": {
       "kind": "bigCraftable",
       "name": "Soda Machine",
@@ -2564,6 +6420,24 @@
         }
       }
     },
+    "spilled_beverage": {
+      "kind": "furniture",
+      "name": "Spilled Beverage",
+      "skinOrder": ["spilled_beverage"],
+      "skins": {
+        "spilled_beverage": {
+          "icon": [336, 432, 16, 16],
+          "itemId": "(F)SpilledBeverage",
+          "name": "Spilled Beverage",
+          "passable": true,
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [336, 432, 16, 16]
+        }
+      }
+    },
     "spirit_torch": {
       "kind": "object",
       "name": "Spirit Torch",
@@ -2575,6 +6449,23 @@
           "name": "Spirit Torch",
           "passable": true,
           "sprite": [1008, 64, 16, 16]
+        }
+      }
+    },
+    "spirits_table": {
+      "kind": "furniture",
+      "name": "Spirits Table",
+      "skinOrder": ["spirits_table"],
+      "skins": {
+        "spirits_table": {
+          "icon": [352, 432, 48, 32],
+          "itemId": "(F)SpiritsTable",
+          "name": "Spirits Table",
+          "size": {
+            "height": 1,
+            "width": 3
+          },
+          "sprite": [352, 432, 48, 32]
         }
       }
     },
@@ -2674,6 +6565,40 @@
         }
       }
     },
+    "squirrel_figurine": {
+      "kind": "furniture",
+      "name": "Squirrel Figurine",
+      "skinOrder": ["squirrel_figurine"],
+      "skins": {
+        "squirrel_figurine": {
+          "icon": [400, 432, 16, 16],
+          "itemId": "(F)2814",
+          "name": "Squirrel Figurine",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [400, 432, 16, 16]
+        }
+      }
+    },
+    "stacked_joja_boxes": {
+      "kind": "furniture",
+      "name": "Stacked Joja Boxes",
+      "skinOrder": ["stacked_joja_boxes"],
+      "skins": {
+        "stacked_joja_boxes": {
+          "icon": [416, 432, 16, 32],
+          "itemId": "(F)StackedJojaCrates",
+          "name": "Stacked Joja Boxes",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [416, 432, 16, 32]
+        }
+      }
+    },
     "standing_geode": {
       "kind": "bigCraftable",
       "name": "Standing Geode",
@@ -2684,6 +6609,23 @@
           "itemId": "(BC)88",
           "name": "Standing Geode",
           "sprite": [48, 96, 16, 32]
+        }
+      }
+    },
+    "standing_geode_1298": {
+      "kind": "furniture",
+      "name": "Standing Geode",
+      "skinOrder": ["standing_geode"],
+      "skins": {
+        "standing_geode": {
+          "icon": [432, 432, 16, 32],
+          "itemId": "(F)1298",
+          "name": "Standing Geode",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [432, 432, 16, 32]
         }
       }
     },
@@ -2854,6 +6796,23 @@
         }
       }
     },
+    "stone_slab": {
+      "kind": "furniture",
+      "name": "Stone Slab",
+      "skinOrder": ["stone_slab"],
+      "skins": {
+        "stone_slab": {
+          "icon": [448, 432, 32, 32],
+          "itemId": "(F)727",
+          "name": "Stone Slab",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [448, 432, 32, 32]
+        }
+      }
+    },
     "strange_capsule": {
       "kind": "bigCraftable",
       "name": "Strange Capsule",
@@ -2867,6 +6826,40 @@
         }
       }
     },
+    "stump_seat": {
+      "kind": "furniture",
+      "name": "Stump Seat",
+      "skinOrder": ["stump_seat"],
+      "skins": {
+        "stump_seat": {
+          "icon": [480, 432, 16, 32],
+          "itemId": "(F)88",
+          "name": "Stump Seat",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [480, 432, 16, 32]
+        }
+      }
+    },
+    "stump_torch": {
+      "kind": "furniture",
+      "name": "Stump Torch",
+      "skinOrder": ["stump_torch"],
+      "skins": {
+        "stump_torch": {
+          "icon": [496, 432, 16, 32],
+          "itemId": "(F)2398",
+          "name": "Stump Torch",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [496, 432, 16, 32]
+        }
+      }
+    },
     "suit_of_armor": {
       "kind": "bigCraftable",
       "name": "Suit Of Armor",
@@ -2877,6 +6870,40 @@
           "itemId": "(BC)33",
           "name": "Suit Of Armor",
           "sprite": [288, 96, 16, 32]
+        }
+      }
+    },
+    "sun_table": {
+      "kind": "furniture",
+      "name": "Sun Table",
+      "skinOrder": ["sun_table"],
+      "skins": {
+        "sun_table": {
+          "icon": [512, 432, 32, 48],
+          "itemId": "(F)1128",
+          "name": "Sun Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [512, 432, 32, 48]
+        }
+      }
+    },
+    "swamp_plant": {
+      "kind": "furniture",
+      "name": "Swamp Plant",
+      "skinOrder": ["swamp_plant"],
+      "skins": {
+        "swamp_plant": {
+          "icon": [544, 432, 16, 32],
+          "itemId": "(F)LeafyPlant",
+          "name": "Swamp Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [544, 432, 16, 32]
         }
       }
     },
@@ -2903,6 +6930,40 @@
           "itemId": "(BC)23",
           "name": "Table Piece R",
           "sprite": [320, 96, 16, 32]
+        }
+      }
+    },
+    "table_plant": {
+      "kind": "furniture",
+      "name": "Table Plant",
+      "skinOrder": ["table_plant"],
+      "skins": {
+        "table_plant": {
+          "icon": [560, 432, 16, 16],
+          "itemId": "(F)1363",
+          "name": "Table Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [560, 432, 16, 16]
+        }
+      }
+    },
+    "tall_house_plant": {
+      "kind": "furniture",
+      "name": "Tall House Plant",
+      "skinOrder": ["tall_house_plant"],
+      "skins": {
+        "tall_house_plant": {
+          "icon": [576, 432, 16, 48],
+          "itemId": "(F)TallHousePlant",
+          "name": "Tall House Plant",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [576, 432, 16, 48]
         }
       }
     },
@@ -2950,6 +7011,57 @@
         }
       }
     },
+    "tire": {
+      "kind": "furniture",
+      "name": "Tire",
+      "skinOrder": ["tire"],
+      "skins": {
+        "tire": {
+          "icon": [592, 432, 16, 16],
+          "itemId": "(F)Tire",
+          "name": "Tire",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [592, 432, 16, 16]
+        }
+      }
+    },
+    "topaz_crystal_ball": {
+      "kind": "furniture",
+      "name": "Topaz Crystal Ball",
+      "skinOrder": ["topaz_crystal_ball"],
+      "skins": {
+        "topaz_crystal_ball": {
+          "icon": [608, 432, 16, 16],
+          "itemId": "(F)TopazCrystalBall",
+          "name": "Topaz Crystal Ball",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [608, 432, 16, 16]
+        }
+      }
+    },
+    "topiary_tree": {
+      "kind": "furniture",
+      "name": "Topiary Tree",
+      "skinOrder": ["topiary_tree"],
+      "skins": {
+        "topiary_tree": {
+          "icon": [624, 432, 16, 48],
+          "itemId": "(F)1297",
+          "name": "Topiary Tree",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [624, 432, 16, 48]
+        }
+      }
+    },
     "torch": {
       "kind": "object",
       "name": "Torch",
@@ -2961,6 +7073,91 @@
           "name": "Torch",
           "passable": true,
           "sprite": [384, 96, 16, 16]
+        }
+      }
+    },
+    "totem_pole": {
+      "kind": "furniture",
+      "name": "Totem Pole",
+      "skinOrder": ["totem_pole"],
+      "skins": {
+        "totem_pole": {
+          "icon": [640, 432, 16, 48],
+          "itemId": "(F)1295",
+          "name": "Totem Pole",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [640, 432, 16, 48]
+        }
+      }
+    },
+    "trash_catalogue": {
+      "kind": "furniture",
+      "name": "Trash Catalogue",
+      "skinOrder": ["trash_catalogue"],
+      "skins": {
+        "trash_catalogue": {
+          "icon": [656, 432, 16, 32],
+          "itemId": "(F)TrashCatalogue",
+          "name": "Trash Catalogue",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [656, 432, 16, 32]
+        }
+      }
+    },
+    "tree_column": {
+      "kind": "furniture",
+      "name": "Tree Column",
+      "skinOrder": ["tree_column"],
+      "skins": {
+        "tree_column": {
+          "icon": [672, 432, 16, 48],
+          "itemId": "(F)1744",
+          "name": "Tree Column",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [672, 432, 16, 48]
+        }
+      }
+    },
+    "tree_of_the_winter_star": {
+      "kind": "furniture",
+      "name": "Tree of the Winter Star",
+      "skinOrder": ["tree_of_the_winter_star"],
+      "skins": {
+        "tree_of_the_winter_star": {
+          "icon": [688, 432, 48, 80],
+          "itemId": "(F)1440",
+          "name": "Tree of the Winter Star",
+          "size": {
+            "height": 2,
+            "width": 3
+          },
+          "sprite": [688, 432, 48, 80]
+        }
+      }
+    },
+    "tropical_chair": {
+      "kind": "furniture",
+      "name": "Tropical Chair",
+      "skinOrder": ["tropical_chair"],
+      "skins": {
+        "tropical_chair": {
+          "icon": [736, 432, 16, 32],
+          "itemId": "(F)134",
+          "name": "Tropical Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [736, 432, 16, 32]
         }
       }
     },
@@ -2988,6 +7185,142 @@
         }
       }
     },
+    "two_elixirs": {
+      "kind": "furniture",
+      "name": "Two Elixirs",
+      "skinOrder": ["two_elixirs"],
+      "skins": {
+        "two_elixirs": {
+          "icon": [752, 432, 16, 16],
+          "itemId": "(F)CoupleElixirs",
+          "name": "Two Elixirs",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [752, 432, 16, 16]
+        }
+      }
+    },
+    "upright_piano": {
+      "kind": "furniture",
+      "name": "Upright Piano",
+      "skinOrder": ["upright_piano"],
+      "skins": {
+        "upright_piano": {
+          "icon": [768, 432, 64, 48],
+          "itemId": "(F)UprightPiano",
+          "name": "Upright Piano",
+          "size": {
+            "height": 1,
+            "width": 4
+          },
+          "sprite": [768, 432, 64, 48]
+        }
+      }
+    },
+    "walnut_bench": {
+      "kind": "furniture",
+      "name": "Walnut Bench",
+      "skinOrder": ["walnut_bench"],
+      "skins": {
+        "walnut_bench": {
+          "icon": [832, 432, 32, 32],
+          "itemId": "(F)197",
+          "name": "Walnut Bench",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [832, 432, 32, 32]
+        }
+      }
+    },
+    "walnut_chair": {
+      "kind": "furniture",
+      "name": "Walnut Chair",
+      "skinOrder": ["walnut_chair"],
+      "skins": {
+        "walnut_chair": {
+          "icon": [864, 432, 16, 32],
+          "itemId": "(F)3",
+          "name": "Walnut Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [864, 432, 16, 32]
+        }
+      }
+    },
+    "walnut_end_table": {
+      "kind": "furniture",
+      "name": "Walnut End Table",
+      "skinOrder": ["walnut_end_table"],
+      "skins": {
+        "walnut_end_table": {
+          "icon": [880, 432, 16, 32],
+          "itemId": "(F)1393",
+          "name": "Walnut End Table",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [880, 432, 16, 32]
+        }
+      }
+    },
+    "walnut_table": {
+      "kind": "furniture",
+      "name": "Walnut Table",
+      "skinOrder": ["walnut_table"],
+      "skins": {
+        "walnut_table": {
+          "icon": [896, 432, 32, 48],
+          "itemId": "(F)1122",
+          "name": "Walnut Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [896, 432, 32, 48]
+        }
+      }
+    },
+    "walnut_tea_table": {
+      "kind": "furniture",
+      "name": "Walnut Tea-Table",
+      "skinOrder": ["walnut_tea_table"],
+      "skins": {
+        "walnut_tea_table": {
+          "icon": [928, 432, 32, 32],
+          "itemId": "(F)1218",
+          "name": "Walnut Tea-Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [928, 432, 32, 32]
+        }
+      }
+    },
+    "water_pet_bowl": {
+      "kind": "furniture",
+      "name": "Water Pet Bowl",
+      "skinOrder": ["water_pet_bowl"],
+      "skins": {
+        "water_pet_bowl": {
+          "icon": [960, 432, 16, 16],
+          "itemId": "(F)WaterPetBowl",
+          "name": "Water Pet Bowl",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [960, 432, 16, 16]
+        }
+      }
+    },
     "wicked_statue": {
       "kind": "bigCraftable",
       "name": "Wicked Statue",
@@ -3004,6 +7337,210 @@
           "itemId": "(BC)84",
           "name": "Wicked Statue",
           "sprite": [448, 96, 16, 32]
+        }
+      }
+    },
+    "wine_table": {
+      "kind": "furniture",
+      "name": "Wine Table",
+      "skinOrder": ["wine_table"],
+      "skins": {
+        "wine_table": {
+          "icon": [976, 432, 48, 32],
+          "itemId": "(F)WineTable",
+          "name": "Wine Table",
+          "size": {
+            "height": 1,
+            "width": 3
+          },
+          "sprite": [976, 432, 48, 32]
+        }
+      }
+    },
+    "winter_chair": {
+      "kind": "furniture",
+      "name": "Winter Chair",
+      "skinOrder": ["winter_chair"],
+      "skins": {
+        "winter_chair": {
+          "icon": [0, 512, 16, 32],
+          "itemId": "(F)79",
+          "name": "Winter Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [0, 512, 16, 32]
+        }
+      }
+    },
+    "winter_dining_table": {
+      "kind": "furniture",
+      "name": "Winter Dining Table",
+      "skinOrder": ["winter_dining_table"],
+      "skins": {
+        "winter_dining_table": {
+          "icon": [16, 512, 80, 48],
+          "itemId": "(F)800",
+          "name": "Winter Dining Table",
+          "size": {
+            "height": 2,
+            "width": 5
+          },
+          "sprite": [16, 512, 80, 48]
+        }
+      }
+    },
+    "winter_end_table": {
+      "kind": "furniture",
+      "name": "Winter End Table",
+      "skinOrder": ["winter_end_table"],
+      "skins": {
+        "winter_end_table": {
+          "icon": [96, 512, 16, 32],
+          "itemId": "(F)1401",
+          "name": "Winter End Table",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [96, 512, 16, 32]
+        }
+      }
+    },
+    "winter_table": {
+      "kind": "furniture",
+      "name": "Winter Table",
+      "skinOrder": ["winter_table"],
+      "skins": {
+        "winter_table": {
+          "icon": [112, 512, 32, 48],
+          "itemId": "(F)1144",
+          "name": "Winter Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [112, 512, 32, 48]
+        }
+      }
+    },
+    "wizard_catalogue": {
+      "kind": "furniture",
+      "name": "Wizard Catalogue",
+      "skinOrder": ["wizard_catalogue"],
+      "skins": {
+        "wizard_catalogue": {
+          "icon": [144, 512, 16, 32],
+          "itemId": "(F)WizardCatalogue",
+          "name": "Wizard Catalogue",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [144, 512, 16, 32]
+        }
+      }
+    },
+    "wizard_chair": {
+      "kind": "furniture",
+      "name": "Wizard Chair",
+      "skinOrder": ["wizard_chair"],
+      "skins": {
+        "wizard_chair": {
+          "icon": [160, 512, 16, 32],
+          "itemId": "(F)WizardChair",
+          "name": "Wizard Chair",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [160, 512, 16, 32]
+        }
+      }
+    },
+    "wizard_end_table": {
+      "kind": "furniture",
+      "name": "Wizard End Table",
+      "skinOrder": ["wizard_end_table"],
+      "skins": {
+        "wizard_end_table": {
+          "icon": [176, 512, 16, 32],
+          "itemId": "(F)WizardEndTable",
+          "name": "Wizard End Table",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [176, 512, 16, 32]
+        }
+      }
+    },
+    "wizard_stool": {
+      "kind": "furniture",
+      "name": "Wizard Stool",
+      "skinOrder": ["wizard_stool"],
+      "skins": {
+        "wizard_stool": {
+          "icon": [192, 512, 16, 16],
+          "itemId": "(F)WizardStool",
+          "name": "Wizard Stool",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [192, 512, 16, 16]
+        }
+      }
+    },
+    "wizard_study": {
+      "kind": "furniture",
+      "name": "Wizard Study",
+      "skinOrder": ["wizard_study"],
+      "skins": {
+        "wizard_study": {
+          "icon": [208, 512, 48, 48],
+          "itemId": "(F)WizardStudy",
+          "name": "Wizard Study",
+          "size": {
+            "height": 1,
+            "width": 3
+          },
+          "sprite": [208, 512, 48, 48]
+        }
+      }
+    },
+    "wizard_table": {
+      "kind": "furniture",
+      "name": "Wizard Table",
+      "skinOrder": ["wizard_table"],
+      "skins": {
+        "wizard_table": {
+          "icon": [256, 512, 32, 48],
+          "itemId": "(F)WizardTable",
+          "name": "Wizard Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [256, 512, 32, 48]
+        }
+      }
+    },
+    "wizard_tea_table": {
+      "kind": "furniture",
+      "name": "Wizard Tea Table",
+      "skinOrder": ["wizard_tea_table"],
+      "skins": {
+        "wizard_tea_table": {
+          "icon": [288, 512, 32, 32],
+          "itemId": "(F)WizardTeaTable",
+          "name": "Wizard Tea Table",
+          "size": {
+            "height": 2,
+            "width": 2
+          },
+          "sprite": [288, 512, 32, 32]
         }
       }
     },
@@ -3072,6 +7609,75 @@
           "itemId": "(BC)154",
           "name": "Worm Bin",
           "sprite": [528, 96, 16, 32]
+        }
+      }
+    },
+    "wrapper": {
+      "kind": "furniture",
+      "name": "Wrapper",
+      "skinOrder": ["wrapper"],
+      "skins": {
+        "wrapper": {
+          "icon": [320, 512, 16, 16],
+          "itemId": "(F)Wrapper",
+          "name": "Wrapper",
+          "passable": true,
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [320, 512, 16, 16]
+        }
+      }
+    },
+    "wumbus_statue": {
+      "kind": "furniture",
+      "name": "Wumbus Statue",
+      "skinOrder": ["wumbus_statue"],
+      "skins": {
+        "wumbus_statue": {
+          "icon": [336, 512, 32, 48],
+          "itemId": "(F)1371",
+          "name": "Wumbus Statue",
+          "size": {
+            "height": 1,
+            "width": 2
+          },
+          "sprite": [336, 512, 32, 48]
+        }
+      }
+    },
+    "yellow_book": {
+      "kind": "furniture",
+      "name": "Yellow Book",
+      "skinOrder": ["yellow_book"],
+      "skins": {
+        "yellow_book": {
+          "icon": [368, 512, 16, 16],
+          "itemId": "(F)YellowBook",
+          "name": "Yellow Book",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [368, 512, 16, 16]
+        }
+      }
+    },
+    "yellow_sleeping_junimo": {
+      "kind": "furniture",
+      "name": "Yellow Sleeping Junimo",
+      "skinOrder": ["yellow_sleeping_junimo"],
+      "skins": {
+        "yellow_sleeping_junimo": {
+          "icon": [384, 512, 16, 16],
+          "itemId": "(F)YellowSleepingJunimo",
+          "name": "Yellow Sleeping Junimo",
+          "size": {
+            "height": 1,
+            "width": 1
+          },
+          "sprite": [384, 512, 16, 16]
         }
       }
     }

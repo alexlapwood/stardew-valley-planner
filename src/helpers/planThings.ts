@@ -1,5 +1,6 @@
 import { crops } from "../data/game/crops.json";
 import { isSolidBuildingTile } from "./defaultBuildings";
+import { getFarmItemTiles } from "./furniture";
 import { getItemSkin, isFloorItem } from "./items";
 import {
   getDoorTile,
@@ -30,9 +31,7 @@ export function getStartDay(thing: TPlanThing) {
 }
 
 export function getThingTiles(thing: TPlanThing): IFarmTile[] {
-  return isBuilding(thing)
-    ? getFootprintTiles(thing)
-    : [{ x: thing.x, y: thing.y }];
+  return isBuilding(thing) ? getFootprintTiles(thing) : getFarmItemTiles(thing);
 }
 
 // The player walks over crops, but not over a crop on a trellis

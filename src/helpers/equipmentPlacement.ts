@@ -1,13 +1,25 @@
 import { mergeDeep } from "immutable";
 
+import type { IDragRegion } from "./dragPlacement";
 import { forEachTileInRegion } from "./farm";
 import { isRandomFloor, type TPickFloorVariant } from "./floorVariant";
+import { isFurnitureItem } from "./furniture";
 import { checkEquipmentToInstall, type ICurrentItems } from "./itemPlacement";
 import { getDefaultSkin } from "./items";
 
+// Until a drag can fill a box with pieces of furniture, a drag puts 1 piece
+// down, on the tile where the drag started.
+function getPutRegion(itemId: string, region: IDragRegion): IDragRegion {
+  if (isFurnitureItem(itemId)) {
+    return { x1: region.x2, x2: region.x2, y1: region.y2, y2: region.y2 };
+  }
+
+  return region;
+}
+
 export function equipmentForRegion(
   selectedItem: ISelectedItem,
-  highlightedRegion: { x1: number; x2: number; y1: number; y2: number },
+  highlightedRegion: IDragRegion,
   date: number,
   pickFloorVariant?: TPickFloorVariant,
 ) {
@@ -16,8 +28,9 @@ export function equipmentForRegion(
   const pickVariant = isRandomFloor(selectedItem.id, skin)
     ? pickFloorVariant
     : undefined;
+  const region = getPutRegion(selectedItem.id, highlightedRegion);
 
-  forEachTileInRegion(highlightedRegion, (x, y) => {
+  forEachTileInRegion(region, (x, y) => {
     const equipmentToInstall: IInstalledEquipment = {
       dateInstalled: date,
       equipmentId: selectedItem.id,

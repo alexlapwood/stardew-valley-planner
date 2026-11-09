@@ -965,6 +965,7 @@
           }
         }
       },
+      "sortY": 32,
       "sprite": {
         "offset": {
           "x": 0,
@@ -1665,26 +1666,56 @@
         "upgrade_0": {
           "name": "Start",
           "sprite": {
+            "layers": [
+              {
+                "offset": {
+                  "x": 146,
+                  "y": 48
+                },
+                "sortY": 80.25,
+                "sprite": [160, 1168, 16, 32]
+              }
+            ],
             "offset": {
               "x": -16,
               "y": -62
             },
-            "sprite": [0, 1168, 178, 144]
+            "sprite": [0, 1168, 160, 144]
           }
         },
         "upgrade_1": {
           "name": "Upgrade 1",
           "sprite": {
+            "layers": [
+              {
+                "offset": {
+                  "x": 146,
+                  "y": 48
+                },
+                "sortY": 80.25,
+                "sprite": [160, 1168, 16, 32]
+              }
+            ],
             "offset": {
               "x": -16,
               "y": -62
             },
-            "sprite": [178, 1168, 178, 144]
+            "sprite": [176, 1168, 160, 144]
           }
         },
         "upgrade_2": {
           "name": "Upgrades 2 and 3",
           "sprite": {
+            "layers": [
+              {
+                "offset": {
+                  "x": 146,
+                  "y": 48
+                },
+                "sortY": 80.25,
+                "sprite": [160, 1168, 16, 32]
+              }
+            ],
             "offset": {
               "x": -16,
               "y": -62
@@ -1694,9 +1725,9 @@
                 "x": -16,
                 "y": -62
               },
-              "sprite": [0, 3079, 178, 144]
+              "sprite": [0, 3079, 160, 144]
             },
-            "sprite": [356, 1168, 178, 144]
+            "sprite": [336, 1168, 160, 144]
           }
         }
       },
@@ -1828,12 +1859,23 @@
         "height": 5,
         "width": 9
       },
+      "sortY": 48,
       "sprite": {
+        "layers": [
+          {
+            "offset": {
+              "x": 146,
+              "y": 48
+            },
+            "sortY": 80.25,
+            "sprite": [160, 1168, 16, 32]
+          }
+        ],
         "offset": {
           "x": -16,
           "y": -62
         },
-        "sprite": [0, 1168, 178, 144]
+        "sprite": [0, 1168, 160, 144]
       },
       "startLook": "upgrade_0",
       "tileRules": {
@@ -2403,6 +2445,7 @@
         "height": 2,
         "width": 3
       },
+      "sortY": 16,
       "sprite": {
         "offset": {
           "x": 0,
@@ -2600,6 +2643,52 @@
         "hay_pet_bowl": {
           "name": "Hay Pet Bowl",
           "sprite": {
+            "backgroundLayers": [
+              {
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "seasons": {
+                  "fall": [704, 1984, 32, 32],
+                  "spring": [640, 1984, 32, 32],
+                  "summer": [672, 1984, 32, 32],
+                  "winter": [736, 1984, 32, 32]
+                },
+                "sprite": [640, 1984, 32, 32]
+              }
+            ],
+            "offset": {
+              "x": 0,
+              "y": 0
+            },
+            "seasons": {
+              "fall": [576, 1984, 32, 32],
+              "spring": [512, 1984, 32, 32],
+              "summer": [544, 1984, 32, 32],
+              "winter": [608, 1984, 32, 32]
+            },
+            "sprite": [512, 1984, 32, 32]
+          }
+        },
+        "stone_pet_bowl": {
+          "name": "Stone Pet Bowl",
+          "sprite": {
+            "backgroundLayers": [
+              {
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "seasons": {
+                  "fall": [448, 1984, 32, 32],
+                  "spring": [384, 1984, 32, 32],
+                  "summer": [416, 1984, 32, 32],
+                  "winter": [480, 1984, 32, 32]
+                },
+                "sprite": [384, 1984, 32, 32]
+              }
+            ],
             "offset": {
               "x": 0,
               "y": 0
@@ -2612,10 +2701,12 @@
             },
             "sprite": [256, 1984, 32, 32]
           }
-        },
-        "stone_pet_bowl": {
-          "name": "Stone Pet Bowl",
-          "sprite": {
+        }
+      },
+      "sortY": 16,
+      "sprite": {
+        "backgroundLayers": [
+          {
             "offset": {
               "x": 0,
               "y": 0
@@ -2628,9 +2719,7 @@
             },
             "sprite": [128, 1984, 32, 32]
           }
-        }
-      },
-      "sprite": {
+        ],
         "offset": {
           "x": 0,
           "y": 0
@@ -3323,6 +3412,7 @@
         "height": 2,
         "width": 4
       },
+      "sortY": 16,
       "sprite": {
         "offset": {
           "x": 0,

@@ -1,6 +1,8 @@
 import { water as waterStrip } from "../data/game/water.json";
 import { drawSprite } from "./atlas";
+import type { ISortedDraw } from "./renderSorted";
 import { getSpriteAt } from "./spriteAnimation";
+import { fadedAlpha } from "./tallSprites";
 import {
   getTintedStrip,
   getWaterMotion,
@@ -128,4 +130,22 @@ export function drawFishPond(
   });
 
   context.globalAlpha = globalAlpha;
+}
+
+// The game fades all of the pond but its water (SV › FishPond.draw).
+export function getFishPondDraw(
+  context: CanvasRenderingContext2D,
+  images: IPondImages,
+  pond: IFishPond,
+  tile: IFarmTile,
+  time?: number,
+): Pick<ISortedDraw, "draw" | "fadedDraw"> {
+  return {
+    draw: () => {
+      drawFishPond(context, images, pond, tile, time);
+    },
+    fadedDraw: () => {
+      drawFishPond(context, images, pond, tile, time, fadedAlpha);
+    },
+  };
 }

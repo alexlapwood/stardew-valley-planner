@@ -17,7 +17,7 @@ const floorable = 32;
 
 function mapWithRows(rows: string[]) {
   const file = makeTestFarmMapFile(rows[0].length, rows.length);
-  file.farm.rules.rows = rows;
+  file.farm.rules.planes = [rows];
 
   return decodeFarmMap("rules", file);
 }
@@ -34,7 +34,7 @@ function ruledBuilding(
   };
 }
 
-function flagsByRow(map: IFarmMap, flags: Uint8Array) {
+function flagsByRow(map: IFarmMap, flags: Uint32Array) {
   return Array.from({ length: map.height }, (_, y) => [
     ...flags.subarray(y * map.width, (y + 1) * map.width),
   ]);

@@ -2,12 +2,9 @@ import { findBuildingsToErase } from "./buildingErase";
 import type { IDaySpan } from "./daySpan";
 import { isInSpot } from "./defaultBuildings";
 import type { IDragRegion } from "./dragPlacement";
-import {
-  forEachTileInRegion,
-  getCropsAtLocation,
-  getEquipmentAtLocation,
-} from "./farm";
+import { forEachTileInRegion, getCropsAtLocation } from "./farm";
 import { getErasableSpots, type TFixedSpot } from "./fixedBuildingErase";
+import { getEquipmentOn } from "./furniture";
 import {
   findCropToDestroy,
   findEquipmentToDestroy,
@@ -43,13 +40,14 @@ function toTop(farmItem: TFarmItem | undefined): TTopThing | undefined {
   return farmItem === undefined ? undefined : { farmItem, type: "farmItem" };
 }
 
+// A piece of furniture is a layer of each tile of its box.
 function findEquipment(
   { currentItems, date, daysOf }: ILayerScene,
-  { x, y }: IFarmTile,
+  tile: IFarmTile,
   isFloorLayer: boolean,
 ) {
   return findEquipmentToDestroy(
-    getEquipmentAtLocation(currentItems.currentEquipment, x, y).filter(
+    getEquipmentOn(currentItems.currentEquipment, tile).filter(
       (installed) => isFloorThing(installed) === isFloorLayer,
     ),
     date,
@@ -134,8 +132,9 @@ function findTopThing(scene: ILayerScene, tile: IFarmTile) {
   return undefined;
 }
 
-// buildings and fixedSpots go as a whole when they are the top of 1 tile of
-// the region. farmItems are the stored things of the plan.
+// buildings, fixedSpots and pieces of furniture go as a whole when they are
+// the top of 1 tile of the region. farmItems are the stored things of the
+// plan.
 export interface IRegionTops {
   buildings: ReadonlySet<IPlannedBuilding>;
   farmItems: readonly TFarmItem[];
@@ -150,7 +149,7 @@ export function findRegionTops(
 ): IRegionTops {
   const scene = makeLayerScene(currentItems, farmMap, region, date);
   const buildings = new Set<IPlannedBuilding>();
-  const farmItems: TFarmItem[] = [];
+  const farmItems = new Set<TFarmItem>();
   const fixedSpots = new Set<TFixedSpot>();
 
   forEachTileInRegion(region, (x, y) => {
@@ -161,7 +160,7 @@ export function findRegionTops(
     }
 
     if (top?.type === "farmItem") {
-      farmItems.push(top.farmItem);
+      farmItems.add(top.farmItem);
     }
 
     if (top?.type === "fixed") {
@@ -169,5 +168,5 @@ export function findRegionTops(
     }
   });
 
-  return { buildings, farmItems, fixedSpots };
+  return { buildings, farmItems: [...farmItems], fixedSpots };
 }

@@ -34,8 +34,8 @@ function areaOn(
 }
 
 function setTile(file: IFarmMapFile, x: number, y: number, rule: string) {
-  const row = file.farm.rules.rows[y];
-  file.farm.rules.rows[y] = row.slice(0, x) + rule + row.slice(x + 1);
+  const row = file.farm.rules.planes[0][y];
+  file.farm.rules.planes[0][y] = row.slice(0, x) + rule + row.slice(x + 1);
 }
 
 function setSapling(file: IFarmMapFile, x: number, y: number, rule: string) {
