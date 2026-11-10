@@ -59,6 +59,16 @@ function getPlacedMark(
     : { colour: "green", depth, place: "under", tile };
 }
 
+// No thing goes on a gap tile, so it is grey, as an empty tile of an erase
+// is. It is no warning, so it goes under the things of its row, as a green
+// tile with no thing on it does.
+const gapMark = (tile: IFarmTile): TTileMark => ({
+  colour: "grey",
+  depth: { layer: "item", row: tile.y },
+  place: "under",
+  tile,
+});
+
 // All the green tiles of a box go at the depth of the piece, also when it
 // does not go down.
 export function getItemMarks(preview: IItemPreview | undefined): TTileMark[] {
@@ -74,6 +84,7 @@ export function getItemMarks(preview: IItemPreview | undefined): TTileMark[] {
   );
 
   return [
+    ...preview.gapTiles.map(gapMark),
     ...preview.placedTiles.map((tile) =>
       getPlacedMark(tile, depthAt(tile), amber),
     ),

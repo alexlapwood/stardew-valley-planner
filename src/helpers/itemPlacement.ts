@@ -74,9 +74,35 @@ export function findInTheWay(currentItems: ICurrentItems, farmItem: TFarmItem) {
   return undefined;
 }
 
+interface ITileFit {
+  fits: boolean;
+  tile: IFarmTile;
+}
+
 // The days of a new thing end when a later thing that cannot share its tiles
-// starts (shownDays), so its tiles need to take it only on those days. A new
-// thing goes down only when each tile of its box takes it.
+// starts (shownDays), so its tiles need to take it only on those days.
+// currentItems are the things as they show.
+function fitNewItem<T extends TFarmItem>(
+  newItem: T,
+  plan: ICurrentItems,
+  currentItems: ICurrentItems,
+  fitsTile: TTileRule<T>,
+): ITileFit[] {
+  const days: IPlacementDays = {
+    ...getNewThingDays(plan, newItem),
+    buildings: currentItems.currentBuildings ?? [],
+    cutBushes: currentItems.currentCutBushes,
+  };
+
+  return getThingTiles(newItem).map((tile) => ({
+    fits:
+      findInTheWayAt(currentItems, newItem, tile) === undefined &&
+      fitsTile(newItem, tile, days),
+    tile,
+  }));
+}
+
+// A new thing goes down only when each tile of its box takes it.
 function checkNewItems<T extends TFarmItem>(
   newItems: readonly T[],
   plan: ICurrentItems,
@@ -84,31 +110,31 @@ function checkNewItems<T extends TFarmItem>(
   fitsTile: TTileRule<T>,
 ) {
   const currentItems = getShownPlan(plan, farmMap);
-  const blockedTiles: IFarmTile[] = [];
-  const freeTiles: IFarmTile[] = [];
   const placed: T[] = [];
   const refused: T[] = [];
 
   newItems.forEach((newItem) => {
-    const days: IPlacementDays = {
-      ...getNewThingDays(plan, newItem),
-      buildings: currentItems.currentBuildings ?? [],
-      cutBushes: currentItems.currentCutBushes,
-    };
-    const tiles = getThingTiles(newItem).map((tile) => ({
-      fits:
-        findInTheWayAt(currentItems, newItem, tile) === undefined &&
-        fitsTile(newItem, tile, days),
-      tile,
-    }));
+    const tiles = fitNewItem(newItem, plan, currentItems, fitsTile);
 
-    tiles.forEach(({ fits, tile }) => {
-      (fits ? freeTiles : blockedTiles).push(tile);
-    });
     (tiles.every(({ fits }) => fits) ? placed : refused).push(newItem);
   });
 
-  return { blockedTiles, freeTiles, placed, refused };
+  return { placed, refused };
+}
+
+// currentItems are the things as they show.
+export function fitEquipment(
+  equipmentToInstall: IInstalledEquipment,
+  plan: ICurrentItems,
+  currentItems: ICurrentItems,
+  farmMap: IFarmMap,
+) {
+  return fitNewItem(
+    equipmentToInstall,
+    plan,
+    currentItems,
+    (newItem, { x, y }, days) => canInstallAt(farmMap, newItem, x, y, days),
+  );
 }
 
 export function checkCropsToPlant(
@@ -124,29 +150,6 @@ export function checkCropsToPlant(
   );
 
   return { plantableCrops: placed, unplantableCrops: refused };
-}
-
-// freeTiles and blockedTiles are the tiles of the boxes that take the new
-// things and that do not.
-export function checkEquipmentToInstall(
-  equipmentToInstallList: readonly IInstalledEquipment[],
-  plan: ICurrentItems,
-  farmMap: IFarmMap,
-) {
-  const { blockedTiles, freeTiles, placed, refused } = checkNewItems(
-    equipmentToInstallList,
-    plan,
-    farmMap,
-    (equipmentToInstall, { x, y }, days) =>
-      canInstallAt(farmMap, equipmentToInstall, x, y, days),
-  );
-
-  return {
-    blockedTiles,
-    freeTiles,
-    installableEquipment: placed,
-    notInstallableEquipment: refused,
-  };
 }
 
 // daysOf gives the days that each thing shows.

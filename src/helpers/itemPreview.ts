@@ -1,12 +1,8 @@
 import type { IDragRegion } from "./dragPlacement";
-import { equipmentForRegion } from "./equipmentPlacement";
+import { checkEquipmentDrag, equipmentForRegion } from "./equipmentPlacement";
 import { forEachTileInRegion } from "./farm";
 import type { TPickFloorVariant } from "./floorVariant";
-import {
-  checkCropsToPlant,
-  checkEquipmentToInstall,
-  type ICurrentItems,
-} from "./itemPlacement";
+import { checkCropsToPlant, type ICurrentItems } from "./itemPlacement";
 import { findEarlyEnd, type IEarlyEnd } from "./shownDays";
 import { previewTreesToPlant, treesForRegion } from "./treePlacement";
 
@@ -26,10 +22,12 @@ export interface IItemRequest {
 // (treeGrowth), and blockerTiles are the tiles of those things. placedTiles
 // and refusedTiles are the tiles that take the new things and that do not,
 // so a piece of furniture that does not go down can still show the good
-// tiles of its box.
+// tiles of its box. gapTiles are the tiles of the drag that get no thing
+// only because of the gap (dragGap), with no box of a thing on them.
 interface IItemCheck {
   blocked: TFarmItem[];
   blockerTiles: IFarmTile[];
+  gapTiles: IFarmTile[];
   placed: TFarmItem[];
   placedTiles: IFarmTile[];
   refused: TFarmItem[];
@@ -73,6 +71,7 @@ function checkItems({
     return {
       blocked: [],
       blockerTiles: [],
+      gapTiles: [],
       placed: plantableCrops,
       placedTiles: plantableCrops,
       refused: unplantableCrops,
@@ -81,18 +80,24 @@ function checkItems({
   }
 
   if (selectedItem.type === "tree") {
-    const { blockedTrees, blockerTiles, freeTrees, unplantableTrees } =
-      previewTreesToPlant(
-        treesForRegion(selectedItem.id, region, date),
-        currentItems,
-        farmMap,
-      );
+    const {
+      blockedTrees,
+      blockerTiles,
+      freeTrees,
+      skippedTrees,
+      unplantableTrees,
+    } = previewTreesToPlant(
+      treesForRegion(selectedItem.id, region, date),
+      currentItems,
+      farmMap,
+    );
 
     const placed = [...freeTrees, ...blockedTrees];
 
     return {
       blocked: blockedTrees,
       blockerTiles,
+      gapTiles: skippedTrees,
       placed,
       placedTiles: placed,
       refused: unplantableTrees,
@@ -104,7 +109,7 @@ function checkItems({
     return undefined;
   }
 
-  const check = checkEquipmentToInstall(
+  const check = checkEquipmentDrag(
     equipmentForRegion(selectedItem, region, date, pickFloorVariant),
     currentItems,
     farmMap,
@@ -113,6 +118,7 @@ function checkItems({
   return {
     blocked: [],
     blockerTiles: [],
+    gapTiles: check.gapTiles,
     placed: check.installableEquipment,
     placedTiles: check.freeTiles,
     refused: check.notInstallableEquipment,

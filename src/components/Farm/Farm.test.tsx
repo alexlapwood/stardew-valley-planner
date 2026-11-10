@@ -369,7 +369,7 @@ describe("doing things with a selected region", () => {
         currentFarm="standard"
         date={date}
         images={mockImages}
-        selectedItem={{ id: "scarecrow", type: "equipment" }}
+        selectedItem={{ id: "keg", type: "equipment" }}
         zoom={1}
       />
     ));
@@ -378,7 +378,38 @@ describe("doing things with a selected region", () => {
 
     expect(equipment()).toEqual(
       byTile(
-        regionTiles.map(([x, y]) => scarecrow(x, y, { dateInstalled: date })),
+        regionTiles.map(([x, y]) =>
+          scarecrow(x, y, {
+            dateInstalled: date,
+            equipmentId: "keg",
+            skin: "keg",
+          }),
+        ),
+      ),
+    );
+  });
+
+  it("installs the scarecrows of a drag with the gap of their range, from the tile where the drag started", () => {
+    render(() => (
+      <Farm
+        currentFarm="standard"
+        date={date}
+        images={mockImages}
+        selectedItem={{ id: "scarecrow", type: "equipment" }}
+        zoom={1}
+      />
+    ));
+
+    dragAcrossTiles([0, 0], [20, 14]);
+
+    expect(equipment()).toEqual(
+      byTile(
+        [
+          [0, 0],
+          [13, 0],
+          [0, 13],
+          [13, 13],
+        ].map(([x, y]) => scarecrow(x, y, { dateInstalled: date })),
       ),
     );
   });
@@ -1577,6 +1608,71 @@ describe("turning a piece of furniture in hand", () => {
       3: { 3: [{ ...sideBench, x: 3 }], 6: [{ ...sideBench, x: 6 }] },
     });
   });
+
+  it("puts a piece down on each step of its turned box in a drag", () => {
+    renderFarmCanvas("standard", { ...bench, turn: 1 });
+
+    dragAcrossTiles([3, 3], [5, 6]);
+
+    const sideBench = {
+      dateInstalled: date,
+      equipmentId: "oak_bench",
+      skin: "oak_bench",
+      turn: 1,
+    };
+
+    expect(equipment()).toEqual(
+      byTile(
+        [
+          [3, 3],
+          [4, 3],
+          [5, 3],
+          [3, 5],
+          [4, 5],
+          [5, 5],
+        ].map(([x, y]) => scarecrow(x, y, sideBench)),
+      ),
+    );
+  });
+});
+
+describe("placing sprinklers", () => {
+  const sprinkler: ISelectedItem = { id: "sprinkler", type: "equipment" };
+
+  it("marks the tiles of a drag that the gap skips grey, as an erase marks an empty tile, not red, and puts the sprinklers down on the diagonal pattern", () => {
+    const canvas = renderFarmCanvas("standard", sprinkler);
+
+    fireEvent.mouseDown(canvas, { button: leftButton, ...pointOnTile(0, 0) });
+    drawImage.mockClear();
+    fireEvent.mouseMove(canvas, {
+      buttons: buttonsBitByButton[leftButton],
+      ...pointOnTile(4, 1),
+    });
+
+    expect(getHighlightedTiles("green")).toEqual([
+      [0, 0],
+      [3, 1],
+    ]);
+    expect(getHighlightedTiles("grey")).toHaveLength(8);
+    expect(getHighlightedTiles("red")).toEqual([]);
+
+    fireEvent.mouseUp(canvas, { button: leftButton, ...pointOnTile(4, 1) });
+
+    expect(equipment()).toEqual(
+      byTile(
+        [
+          [0, 0],
+          [3, 1],
+        ].map(([x, y]) =>
+          scarecrow(x, y, {
+            dateInstalled: date,
+            equipmentId: "sprinkler",
+            skin: "sprinkler",
+          }),
+        ),
+      ),
+    );
+  });
 });
 
 function appleTree(
@@ -1674,10 +1770,11 @@ describe("planting trees", () => {
       [0, 0],
       [1, 1],
     ]);
-    expect(getHighlightedTiles("red")).toEqual([
+    expect(getHighlightedTiles("grey")).toEqual([
       [1, 0],
       [2, 0],
     ]);
+    expect(getHighlightedTiles("red")).toEqual([]);
 
     fireEvent.mouseUp(screen.getByTestId("farm-canvas"), {
       button: leftButton,
@@ -1709,15 +1806,15 @@ describe("planting trees", () => {
   });
 
   it("draws a red tile and then 2 amber tiles on a thing that stops the growth and takes a sapling of the drag", () => {
-    setCrops(byTile([parsnip(1, 1)]));
+    setCrops(byTile([parsnip(0, 0)]));
     renderFarmCanvas("standard", apple);
 
     previewTreeDrag([0, 0], [1, 1]);
 
-    expect(getHighlightsOn(1, 1)).toEqual(["red", "amber", "amber"]);
-    expect(getHighlightsOn(1, 0)).toEqual(["red"]);
-    expect(getHighlightsOn(0, 1)).toEqual(["red"]);
-    expect(getHighlightsOn(0, 0)).toEqual(["amber"]);
+    expect(getHighlightsOn(0, 0)).toEqual(["red", "amber", "amber"]);
+    expect(getHighlightsOn(1, 0)).toEqual(["amber"]);
+    expect(getHighlightsOn(0, 1)).toEqual(["grey"]);
+    expect(getHighlightsOn(1, 1)).toEqual(["grey"]);
   });
 
   it("ends a tree when the pick-axe erases its trunk tile, and not its other tiles", () => {

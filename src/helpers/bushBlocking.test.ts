@@ -1,12 +1,9 @@
 import { makeTestFarmMapFile } from "../__mocks__/testFarmMap";
 import { checkBuildingOrder } from "./buildingOrders";
 import { checkBuildingToPlace } from "./buildingPlacement";
+import { checkEquipmentDrag } from "./equipmentPlacement";
 import { decodeFarmMap } from "./farmMap";
-import {
-  checkCropsToPlant,
-  checkEquipmentToInstall,
-  type ICurrentItems,
-} from "./itemPlacement";
+import { checkCropsToPlant, type ICurrentItems } from "./itemPlacement";
 import { getJunimoAreaMap } from "./junimoArea";
 import { toPlacedBuilding } from "./plannedBuildings";
 import { getScarecrowMap, getWateredSoilMap } from "./soilMaps";
@@ -114,7 +111,7 @@ describe("a bush of the farm map", () => {
       ["a floor", "flooring", "wood_floor"],
     ])("takes %s only from the date of the cut", (_, equipmentId, skin) => {
       const canInstall = (date: number, cuts: ICutBush[] = []) =>
-        checkEquipmentToInstall(
+        checkEquipmentDrag(
           [equipment(equipmentId, skin, date)],
           planWith(cuts),
           farmMap,

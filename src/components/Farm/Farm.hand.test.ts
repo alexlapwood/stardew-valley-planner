@@ -216,6 +216,9 @@ const laterParsnipOn = (x: number, y: number): IFarmCrops => ({
 
 const sprinkler: ISelectedItem = { id: "sprinkler", type: "equipment" };
 
+// A Keg has no range, so a drag puts one on each tile.
+const keg: ISelectedItem = { id: "keg", type: "equipment" };
+
 const woodFloor: ISelectedItem = {
   id: "flooring",
   skin: "wood_floor",
@@ -269,13 +272,13 @@ describe("drawPlan with a thing in hand", () => {
     const names = drawHand({
       equipment: at(installed("scarecrow", 6, 5)),
       region: { x1: 4, x2: 7, y1: 5, y2: 5 },
-      selectedItem: sprinkler,
+      selectedItem: keg,
     });
 
     expect(names.filter(onTiles("4,5", "5,5", "6,5", "7,5"))).toEqual([
-      "green 4,5",
-      "green 5,5",
       "green 7,5",
+      "green 5,5",
+      "green 4,5",
       "item 6,5",
       "item 4,5",
       "item 5,5",
@@ -284,16 +287,34 @@ describe("drawPlan with a thing in hand", () => {
     ]);
   });
 
+  it("draws the grey tile of an empty erase tile under the things of its row on each tile of a drag that the gap skips, and no red tile there", () => {
+    const names = drawHand({
+      equipment: at(installed("scarecrow", 6, 5)),
+      region: { x1: 9, x2: 4, y1: 5, y2: 5 },
+      selectedItem: sprinkler,
+    });
+
+    expect(names.filter(onTiles("4,5", "5,5", "6,5", "9,5"))).toEqual([
+      "grey 5,5",
+      "grey 6,5",
+      "green 4,5",
+      "green 9,5",
+      "item 6,5",
+      "item 4,5",
+      "item 9,5",
+    ]);
+  });
+
   it("draws a click and a drag the same way on each tile", () => {
     const plan = { equipment: at(installed("scarecrow", 6, 5)) };
     const onTile = (x: number) =>
-      drawHand({ ...plan, region: cursorOn(x, 5), selectedItem: sprinkler })
+      drawHand({ ...plan, region: cursorOn(x, 5), selectedItem: keg })
         .filter(onTiles(`${x},5`))
         .filter((name) => !name.startsWith("item 6,5"));
     const dragged = drawHand({
       ...plan,
       region: { x1: 4, x2: 7, y1: 5, y2: 5 },
-      selectedItem: sprinkler,
+      selectedItem: keg,
     });
 
     [4, 5, 6, 7].forEach((x) => {

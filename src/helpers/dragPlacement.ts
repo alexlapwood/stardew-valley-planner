@@ -7,6 +7,8 @@ export interface IDragRegion {
   y2: number;
 }
 
+// at finds the thing of the drag on any tile of its box, so that a piece of
+// furniture finds the pieces that it would go over.
 export interface IPlacedInDrag<T> {
   at: (x: number, y: number) => T | undefined;
 }
@@ -17,6 +19,21 @@ export type TDragRule<T> = (
   candidate: T,
   placedInDrag: IPlacedInDrag<T>,
 ) => boolean;
+
+// The gap keeps the things of a drag apart (dragGap). add gets each thing
+// that the drag puts down.
+export interface IDragGap<T> {
+  add?: (thing: T) => void;
+  keeps: TDragRule<T>;
+}
+
+// canPlace has the rules for each thing, also the first. tilesOf gives the
+// tiles of the box of a thing.
+interface IDragRules<T> {
+  canPlace: TDragRule<T>;
+  gap?: IDragGap<T>;
+  tilesOf?: (thing: T) => readonly IFarmTile[];
+}
 
 function stepsFrom(start: number, end: number) {
   const step = end < start ? -1 : 1;
@@ -43,27 +60,43 @@ export function getDragTiles(region: IDragRegion): IFarmTile[] {
 
 const tileKey = (x: number, y: number) => `${x},${y}`;
 
+const ownTile = (thing: IFarmTile): readonly IFarmTile[] => [thing];
+
+// The first thing goes on the tile where the drag started whatever the gap
+// says, so that a click always puts a thing down where it can. The gap goes
+// before the other rules, so a tile that it skips is not a refused tile.
+// skipped are the things that the gap leaves out.
 export function placeAlongDrag<T extends IFarmTile>(
   candidates: readonly T[],
-  canPlace: TDragRule<T>,
+  { canPlace, gap, tilesOf = ownTile }: IDragRules<T>,
 ) {
   const placed: T[] = [];
   const refused: T[] = [];
+  const skipped: T[] = [];
   const placedByTile = new Map<string, T>();
   const placedInDrag: IPlacedInDrag<T> = {
     at: (x, y) => placedByTile.get(tileKey(x, y)),
   };
 
-  candidates.forEach((candidate) => {
-    if (canPlace(candidate, placedInDrag)) {
-      placed.push(candidate);
-      placedByTile.set(tileKey(candidate.x, candidate.y), candidate);
-    } else {
-      refused.push(candidate);
+  candidates.forEach((candidate, index) => {
+    if (index > 0 && gap?.keeps(candidate, placedInDrag) === false) {
+      skipped.push(candidate);
+      return;
     }
+
+    if (!canPlace(candidate, placedInDrag)) {
+      refused.push(candidate);
+      return;
+    }
+
+    placed.push(candidate);
+    tilesOf(candidate).forEach(({ x, y }) => {
+      placedByTile.set(tileKey(x, y), candidate);
+    });
+    gap?.add?.(candidate);
   });
 
-  return { placed, refused };
+  return { placed, refused, skipped };
 }
 
 export function squareAround({ x, y }: IFarmTile, radius: number) {

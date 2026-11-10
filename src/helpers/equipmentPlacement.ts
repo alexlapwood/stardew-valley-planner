@@ -1,29 +1,28 @@
 import { mergeDeep } from "immutable";
 
-import type { IDragRegion } from "./dragPlacement";
-import { forEachTileInRegion } from "./farm";
+import { getDragGap } from "./dragGap";
+import {
+  getDragTiles,
+  type IDragRegion,
+  type IPlacedInDrag,
+  placeAlongDrag,
+} from "./dragPlacement";
 import { isRandomFloor, type TPickFloorVariant } from "./floorVariant";
-import { isFurnitureItem, isStoredTurn } from "./furniture";
-import { checkEquipmentToInstall, type ICurrentItems } from "./itemPlacement";
+import { isStoredTurn } from "./furniture";
+import { fitEquipment, type ICurrentItems } from "./itemPlacement";
 import { getDefaultSkin } from "./items";
+import { getThingTiles } from "./planThings";
+import { getShownPlan } from "./shownDays";
+import { isInTheWayOf } from "./tileSharing";
 
-// Until a drag can fill a box with pieces of furniture, a drag puts 1 piece
-// down, on the tile where the drag started.
-function getPutRegion(itemId: string, region: IDragRegion): IDragRegion {
-  if (isFurnitureItem(itemId)) {
-    return { x1: region.x2, x2: region.x2, y1: region.y2, y2: region.y2 };
-  }
-
-  return region;
-}
-
+// The things are in the order of the drag, because the gap starts at the
+// first one (dragGap).
 export function equipmentForRegion(
   selectedItem: ISelectedItem,
   highlightedRegion: IDragRegion,
   date: number,
   pickFloorVariant?: TPickFloorVariant,
 ) {
-  const equipmentToInstallList: IInstalledEquipment[] = [];
   const skin = selectedItem.skin ?? getDefaultSkin(selectedItem.id);
   const pickVariant = isRandomFloor(selectedItem.id, skin)
     ? pickFloorVariant
@@ -31,9 +30,8 @@ export function equipmentForRegion(
   const turn = isStoredTurn(selectedItem.id, skin, selectedItem.turn)
     ? selectedItem.turn
     : undefined;
-  const region = getPutRegion(selectedItem.id, highlightedRegion);
 
-  forEachTileInRegion(region, (x, y) => {
+  return getDragTiles(highlightedRegion).map(({ x, y }) => {
     const equipmentToInstall: IInstalledEquipment = {
       dateInstalled: date,
       equipmentId: selectedItem.id,
@@ -51,10 +49,72 @@ export function equipmentForRegion(
       equipmentToInstall.turn = turn;
     }
 
-    equipmentToInstallList.push(equipmentToInstall);
+    return equipmentToInstall;
   });
+}
 
-  return equipmentToInstallList;
+const tileKey = ({ x, y }: IFarmTile) => `${x},${y}`;
+
+function isTakenInDrag(
+  placedInDrag: IPlacedInDrag<IInstalledEquipment>,
+  equipmentToInstall: IInstalledEquipment,
+  tile: IFarmTile,
+) {
+  const placed = placedInDrag.at(tile.x, tile.y);
+
+  return placed !== undefined && isInTheWayOf(placed, equipmentToInstall, tile);
+}
+
+// The things of a drag keep the gap of the thing in hand (dragGap), and a
+// thing goes down only when each tile of its box takes it, also with the
+// things that the drag put down before it. freeTiles and blockedTiles are
+// the tiles of the boxes that take the new things and that do not, and
+// gapTiles the other tiles where the gap puts no thing.
+export function checkEquipmentDrag(
+  equipmentToInstallList: readonly IInstalledEquipment[],
+  plan: ICurrentItems,
+  farmMap: IFarmMap,
+) {
+  const currentItems = getShownPlan(plan, farmMap);
+  const freeTiles = new Map<string, IFarmTile>();
+  const blockedTiles = new Map<string, IFarmTile>();
+  const [first] = equipmentToInstallList;
+  const { placed, refused, skipped } = placeAlongDrag(equipmentToInstallList, {
+    canPlace: (equipmentToInstall, placedInDrag) => {
+      const tiles = fitEquipment(
+        equipmentToInstall,
+        plan,
+        currentItems,
+        farmMap,
+      ).map(({ fits, tile }) => ({
+        fits: fits && !isTakenInDrag(placedInDrag, equipmentToInstall, tile),
+        tile,
+      }));
+
+      tiles.forEach(({ fits, tile }) => {
+        (fits ? freeTiles : blockedTiles).set(tileKey(tile), tile);
+      });
+
+      return tiles.every(({ fits }) => fits);
+    },
+    gap:
+      first === undefined
+        ? undefined
+        : getDragGap(first, currentItems.currentEquipment),
+    tilesOf: getThingTiles,
+  });
+  const isMarked = (tile: IFarmTile) =>
+    freeTiles.has(tileKey(tile)) || blockedTiles.has(tileKey(tile));
+
+  return {
+    blockedTiles: [...blockedTiles.values()],
+    freeTiles: [...freeTiles.values()],
+    gapTiles: skipped
+      .map(({ x, y }) => ({ x, y }))
+      .filter((tile) => !isMarked(tile)),
+    installableEquipment: placed,
+    notInstallableEquipment: refused,
+  };
 }
 
 export function installableEquipmentByTile(
@@ -62,7 +122,7 @@ export function installableEquipmentByTile(
   currentItems: ICurrentItems,
   farmMap: IFarmMap,
 ) {
-  const { installableEquipment } = checkEquipmentToInstall(
+  const { installableEquipment } = checkEquipmentDrag(
     equipmentToInstallList,
     currentItems,
     farmMap,

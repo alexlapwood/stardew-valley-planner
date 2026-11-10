@@ -315,6 +315,39 @@ describe("the fruit tree spacing", () => {
     expect(tilesOf(plantableTrees)).toEqual([[5, 0]]);
   });
 
+  it("skips the tiles that the spacing leaves out, and does not refuse them", () => {
+    const { skippedTrees, unplantableTrees } = plantDrag(
+      "apple",
+      [0, 0],
+      [3, 0],
+    );
+
+    expect(tilesOf(skippedTrees)).toEqual([
+      [1, 0],
+      [2, 0],
+    ]);
+    expect(unplantableTrees).toEqual([]);
+  });
+
+  it("refuses the first tree of a drag when a tree of the plan is too close, because the spacing is a rule of the game, and skips the others", () => {
+    const cherry = tree(0, { treeId: "cherry", x: 2, y: 0 });
+    const { skippedTrees, unplantableTrees } = plantDrag(
+      "apple",
+      [0, 0],
+      [6, 0],
+      { 0: { 2: [cherry] } },
+    );
+
+    expect(tilesOf(unplantableTrees)).toEqual([[0, 0]]);
+    expect(tilesOf(skippedTrees)).toEqual([
+      [1, 0],
+      [2, 0],
+      [3, 0],
+      [4, 0],
+      [6, 0],
+    ]);
+  });
+
   it("plants a tea bush on each free tile of a drag", () => {
     const { plantableTrees } = plantDrag("tea_bush", [0, 0], [2, 1]);
 

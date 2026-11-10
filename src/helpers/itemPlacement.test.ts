@@ -1,7 +1,7 @@
 import { testFarmMap } from "../__mocks__/testFarmMap";
+import { checkEquipmentDrag } from "./equipmentPlacement";
 import {
   checkCropsToPlant,
-  checkEquipmentToInstall,
   destroyCrops,
   destroyEquipment,
   findCropToDestroy,
@@ -58,24 +58,15 @@ describe("items on a tree tile", () => {
   });
 
   it("installs equipment only before the tree, and the tree ends it on the planting day", () => {
-    const { installableEquipment, notInstallableEquipment } =
-      checkEquipmentToInstall(
-        [scarecrowOn(0), scarecrowOn(10), scarecrowOn(112)],
-        { currentCrops, currentEquipment: {} },
-        testFarmMap,
-      );
+    const tree = { crops: [appleTree] };
 
-    expect(installableEquipment).toEqual([scarecrowOn(0)]);
-    expect(notInstallableEquipment).toEqual([
-      scarecrowOn(10),
-      scarecrowOn(112),
-    ]);
+    expect(putDown(scarecrowOn(0), tree)).toEqual({
+      isPlaced: true,
+      lastDay: 9,
+    });
     expect(
-      getShownDays(
-        { currentCrops, currentEquipment: { 0: { 0: installableEquipment } } },
-        installableEquipment[0],
-      ),
-    ).toEqual({ firstDay: 0, lastDay: 9 });
+      [10, 112].map((date) => putDown(scarecrowOn(date), tree).isPlaced),
+    ).toEqual([false, false]);
   });
 
   it("finds and destroys the tree from its planting day, with no last day", () => {
@@ -136,46 +127,26 @@ describe("items on a planned building tile", () => {
   });
 
   it("installs a thing before the building, which ends it on the order day (U6), not a thing while the building is there, and a floor under the building", () => {
-    const { installableEquipment, notInstallableEquipment } =
-      checkEquipmentToInstall(
-        [scarecrowOn(0), scarecrowOn(12), scarecrowOn(30), woodFloorOn(0)],
-        { currentBuildings, currentCrops: {}, currentEquipment: {} },
-        testFarmMap,
-      );
-    const [beforeBuilding, , floor] = installableEquipment;
-    const after = {
-      currentBuildings,
-      currentCrops: {},
-      currentEquipment: { 0: { 0: [beforeBuilding, floor] } },
-    };
+    const building = { buildings: currentBuildings };
 
-    expect(installableEquipment).toEqual([
-      scarecrowOn(0),
-      scarecrowOn(30),
-      woodFloorOn(0),
-    ]);
-    expect(notInstallableEquipment).toEqual([scarecrowOn(12)]);
+    expect(
+      [scarecrowOn(0), scarecrowOn(12), scarecrowOn(30), woodFloorOn(0)].map(
+        (thing) => putDown(thing, building).isPlaced,
+      ),
+    ).toEqual([true, false, true, true]);
     expect([
-      getShownDays(after, beforeBuilding).lastDay,
-      getShownDays(after, floor).lastDay,
+      putDown(scarecrowOn(0), building).lastDay,
+      putDown(woodFloorOn(0), building).lastDay,
     ]).toEqual([9, undefined]);
   });
 
   it("installs a thing that a later crop takes away before the building comes", () => {
-    const currentCrops = { 0: { 0: [parsnipOn(3)] } };
-    const { installableEquipment } = checkEquipmentToInstall(
-      [scarecrowOn(0)],
-      { currentBuildings, currentCrops, currentEquipment: {} },
-      testFarmMap,
-    );
-    const after = {
-      currentBuildings,
-      currentCrops,
-      currentEquipment: { 0: { 0: installableEquipment } },
-    };
-
-    expect(installableEquipment).toEqual([scarecrowOn(0)]);
-    expect(getShownDays(after, installableEquipment[0]).lastDay).toBe(2);
+    expect(
+      putDown(scarecrowOn(0), {
+        buildings: currentBuildings,
+        crops: [parsnipOn(3)],
+      }),
+    ).toEqual({ isPlaced: true, lastDay: 2 });
   });
 });
 
@@ -422,509 +393,6 @@ describe("checkCropsToPlant", () => {
   });
 });
 
-describe("checkEquipmentToInstall", () => {
-  it("can detect overlapping crops", () => {
-    const equipmentToInstall: IInstalledEquipment[] = [
-      {
-        dateInstalled: 0,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-      {
-        dateInstalled: 0,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 1,
-        y: 0,
-      },
-      {
-        dateInstalled: 0,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 2,
-        y: 0,
-      },
-    ];
-
-    const currentCrops: IFarmCrops = {
-      0: {
-        0: [{ cropId: "parsnip", datePlanted: 0, type: "crop", x: 0, y: 0 }],
-      },
-    };
-
-    const currentEquipment: IFarmEquipment = {};
-
-    const { installableEquipment, notInstallableEquipment } =
-      checkEquipmentToInstall(
-        equipmentToInstall,
-        {
-          currentCrops,
-          currentEquipment,
-        },
-        testFarmMap,
-      );
-
-    expect(installableEquipment).toHaveLength(2);
-    expect(notInstallableEquipment).toHaveLength(1);
-  });
-
-  it("can detect crops that are still growing here", () => {
-    const equipmentToInstall: IInstalledEquipment[] = [
-      {
-        dateInstalled: 0,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-      {
-        dateInstalled: 1,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-      {
-        dateInstalled: 2,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-      {
-        dateInstalled: 3,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-      {
-        dateInstalled: 4,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-      {
-        dateInstalled: 5,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-    ];
-
-    const currentCrops: IFarmCrops = {
-      0: {
-        0: [{ cropId: "parsnip", datePlanted: 0, type: "crop", x: 0, y: 0 }],
-      },
-    };
-
-    const currentEquipment: IFarmEquipment = {};
-
-    const { installableEquipment, notInstallableEquipment } =
-      checkEquipmentToInstall(
-        equipmentToInstall,
-        {
-          currentCrops,
-          currentEquipment,
-        },
-        testFarmMap,
-      );
-
-    expect(installableEquipment).toHaveLength(2);
-    expect(notInstallableEquipment).toHaveLength(4);
-  });
-
-  it("can install equipment before crops are planted", () => {
-    const equipmentToInstall: IInstalledEquipment[] = [
-      {
-        dateInstalled: 0,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-      {
-        dateInstalled: 1,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-      {
-        dateInstalled: 2,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-      {
-        dateInstalled: 3,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-      {
-        dateInstalled: 4,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-      {
-        dateInstalled: 5,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-    ];
-
-    const currentCrops: IFarmCrops = {
-      0: {
-        0: [{ cropId: "parsnip", datePlanted: 5, type: "crop", x: 0, y: 0 }],
-      },
-    };
-
-    const currentEquipment: IFarmEquipment = {};
-
-    const { installableEquipment, notInstallableEquipment } =
-      checkEquipmentToInstall(
-        equipmentToInstall,
-        {
-          currentCrops,
-          currentEquipment,
-        },
-        testFarmMap,
-      );
-
-    expect(installableEquipment).toHaveLength(5);
-    expect(notInstallableEquipment).toHaveLength(1);
-  });
-
-  it("can detect overlapping equipment", () => {
-    const equipmentToInstall: IInstalledEquipment[] = [
-      {
-        dateInstalled: 0,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-      {
-        dateInstalled: 0,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 1,
-        y: 0,
-      },
-      {
-        dateInstalled: 0,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 2,
-        y: 0,
-      },
-    ];
-
-    const currentCrops: IFarmCrops = {};
-
-    const currentEquipment: IFarmEquipment = {
-      0: {
-        0: [
-          {
-            dateInstalled: 0,
-            equipmentId: "scarecrow",
-            skin: "scarecrow",
-            type: "equipment",
-            x: 0,
-            y: 0,
-          },
-        ],
-      },
-    };
-
-    const { installableEquipment, notInstallableEquipment } =
-      checkEquipmentToInstall(
-        equipmentToInstall,
-        {
-          currentCrops,
-          currentEquipment,
-        },
-        testFarmMap,
-      );
-
-    expect(installableEquipment).toHaveLength(2);
-    expect(notInstallableEquipment).toHaveLength(1);
-  });
-
-  it("can detect equipment that was installed in the past", () => {
-    const equipmentToInstall: IInstalledEquipment[] = [
-      {
-        dateInstalled: 999,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-    ];
-
-    const currentCrops: IFarmCrops = {};
-
-    const currentEquipment: IFarmEquipment = {
-      0: {
-        0: [
-          {
-            dateInstalled: 0,
-            equipmentId: "scarecrow",
-            skin: "scarecrow",
-            type: "equipment",
-            x: 0,
-            y: 0,
-          },
-        ],
-      },
-    };
-
-    const { installableEquipment, notInstallableEquipment } =
-      checkEquipmentToInstall(
-        equipmentToInstall,
-        {
-          currentCrops,
-          currentEquipment,
-        },
-        testFarmMap,
-      );
-
-    expect(installableEquipment).toHaveLength(0);
-    expect(notInstallableEquipment).toHaveLength(1);
-  });
-
-  it("can install equipment before other equipment is installed", () => {
-    const equipmentToInstall: IInstalledEquipment[] = [
-      {
-        dateInstalled: 0,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-      {
-        dateInstalled: 1,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-      {
-        dateInstalled: 2,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-      {
-        dateInstalled: 3,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-      {
-        dateInstalled: 4,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-      {
-        dateInstalled: 5,
-        equipmentId: "scarecrow",
-        skin: "scarecrow",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-    ];
-
-    const currentCrops: IFarmCrops = {};
-
-    const currentEquipment: IFarmEquipment = {
-      0: {
-        0: [
-          {
-            dateInstalled: 5,
-            equipmentId: "scarecrow",
-            skin: "scarecrow",
-            type: "equipment",
-            x: 0,
-            y: 0,
-          },
-        ],
-      },
-    };
-
-    const { installableEquipment, notInstallableEquipment } =
-      checkEquipmentToInstall(
-        equipmentToInstall,
-        {
-          currentCrops,
-          currentEquipment,
-        },
-        testFarmMap,
-      );
-
-    expect(installableEquipment).toHaveLength(5);
-    expect(notInstallableEquipment).toHaveLength(1);
-  });
-
-  it("can detect overlapping flooring", () => {
-    const equipmentToInstall: IInstalledEquipment[] = [
-      {
-        dateInstalled: 0,
-        equipmentId: "flooring",
-        skin: "wood_floor",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-      {
-        dateInstalled: 0,
-        equipmentId: "flooring",
-        skin: "wood_floor",
-        type: "equipment",
-        x: 1,
-        y: 0,
-      },
-      {
-        dateInstalled: 0,
-        equipmentId: "flooring",
-        skin: "wood_floor",
-        type: "equipment",
-        x: 2,
-        y: 0,
-      },
-    ];
-
-    const currentCrops: IFarmCrops = {};
-
-    const currentEquipment: IFarmEquipment = {
-      0: {
-        0: [
-          {
-            dateInstalled: 0,
-            equipmentId: "flooring",
-            skin: "wood_floor",
-            type: "equipment",
-            x: 0,
-            y: 0,
-          },
-        ],
-      },
-    };
-
-    const { installableEquipment, notInstallableEquipment } =
-      checkEquipmentToInstall(
-        equipmentToInstall,
-        {
-          currentCrops,
-          currentEquipment,
-        },
-        testFarmMap,
-      );
-
-    expect(installableEquipment).toHaveLength(2);
-    expect(notInstallableEquipment).toHaveLength(1);
-  });
-
-  it("does not detect overlapping flooring and equipment", () => {
-    const equipmentToInstall: IInstalledEquipment[] = [
-      {
-        dateInstalled: 0,
-        equipmentId: "flooring",
-        skin: "wood_floor",
-        type: "equipment",
-        x: 0,
-        y: 0,
-      },
-      {
-        dateInstalled: 0,
-        equipmentId: "flooring",
-        skin: "wood_floor",
-        type: "equipment",
-        x: 1,
-        y: 0,
-      },
-      {
-        dateInstalled: 0,
-        equipmentId: "flooring",
-        skin: "wood_floor",
-        type: "equipment",
-        x: 2,
-        y: 0,
-      },
-    ];
-
-    const currentCrops: IFarmCrops = {};
-
-    const currentEquipment: IFarmEquipment = {
-      0: {
-        0: [
-          {
-            dateInstalled: 0,
-            equipmentId: "scarecrow",
-            skin: "scarecrow",
-            type: "equipment",
-            x: 0,
-            y: 0,
-          },
-        ],
-      },
-    };
-
-    const { installableEquipment, notInstallableEquipment } =
-      checkEquipmentToInstall(
-        equipmentToInstall,
-        {
-          currentCrops,
-          currentEquipment,
-        },
-        testFarmMap,
-      );
-
-    expect(installableEquipment).toHaveLength(3);
-    expect(notInstallableEquipment).toHaveLength(0);
-  });
-});
-
 function itemOn(
   equipmentId: string,
   skin: string,
@@ -967,8 +435,8 @@ function putDown(newThing: TFarmItem, parts: IPlanParts) {
   const plan = planOf(parts);
   const isPlaced =
     newThing.type === "equipment"
-      ? checkEquipmentToInstall([newThing], plan, testFarmMap)
-          .installableEquipment.length === 1
+      ? checkEquipmentDrag([newThing], plan, testFarmMap).installableEquipment
+          .length === 1
       : newThing.type === "crop" &&
         checkCropsToPlant([newThing], plan, testFarmMap).plantableCrops
           .length === 1;
@@ -1358,22 +826,6 @@ describe("a piece of furniture", () => {
     });
   });
 
-  it("checks each tile of the box, and gives the tiles that take the table and the tiles that do not", () => {
-    const check = checkEquipmentToInstall(
-      [tableOn(5)],
-      planOf({ crops: [farParsnipOn(5)] }),
-      testFarmMap,
-    );
-
-    expect(check.notInstallableEquipment).toEqual([tableOn(5)]);
-    expect(check.blockedTiles).toEqual([farTile]);
-    expect(check.freeTiles).toEqual([
-      { x: 10, y: 20 },
-      { x: 11, y: 20 },
-      { x: 10, y: 21 },
-    ]);
-  });
-
   it("refuses a table whose box goes off the map", () => {
     // The test farm is 80 tiles wide.
     expect(putDown(tableOn(0, { x: 79, y: 20 }), {}).isPlaced).toBe(false);
@@ -1422,7 +874,7 @@ describe("a piece of furniture", () => {
     it("refuses a table whose box covers the open corner and a solid tile while the Cabin stands", () => {
       // The table at 9, 31 covers x 9-10 and y 31-32: the corner at 10, 32
       // and the solid tile at 10, 31.
-      const check = checkEquipmentToInstall(
+      const check = checkEquipmentDrag(
         [tableOn(20, { x: 9, y: 31 })],
         planOf({ buildings: [cabin] }),
         testFarmMap,
@@ -1446,13 +898,14 @@ describe("a piece of furniture", () => {
     });
 
     it("refuses a bench whose box goes from the deck onto the porch, and gives the porch tile", () => {
-      const check = checkEquipmentToInstall(
-        [deckBenchAt(61), deckBenchAt(62)],
+      const check = checkEquipmentDrag(
+        [deckBenchAt(62)],
         planOf({}),
         testFarmMap,
       );
 
-      expect(check.installableEquipment).toEqual([deckBenchAt(61)]);
+      expect(putDown(deckBenchAt(61), {}).isPlaced).toBe(true);
+      expect(check.installableEquipment).toEqual([]);
       expect(check.blockedTiles).toEqual([{ x: 63, y: 15 }]);
     });
   });
@@ -1491,7 +944,7 @@ describe("a turned piece of furniture", () => {
   });
 
   it("gives the tiles of its turned box that take it and that do not", () => {
-    const check = checkEquipmentToInstall(
+    const check = checkEquipmentDrag(
       [benchOn(5, 3)],
       planOf({ crops: [parsnipAt(belowTile, 5)] }),
       testFarmMap,

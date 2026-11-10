@@ -55,7 +55,7 @@ function hasTreeSpacing({
   placedInDrag,
   tree,
   treeToPlant,
-}: ITreeCheck) {
+}: Omit<ITreeCheck, "days" | "farmMap">) {
   const { spacingTrees, treeSpacing } = tree.placement;
 
   if (spacingTrees === undefined || treeSpacing === undefined) {
@@ -103,15 +103,17 @@ export function treesForRegion(
   }));
 }
 
+// The tree spacing is the gap of a drag, so a tree that is too close to a
+// tree of the drag or of the plan is skipped, and not refused. The first tree
+// of a drag keeps the spacing as a rule.
 export function checkTreesToPlant(
   treesToPlant: readonly IPlantedTree[],
   plan: ICurrentItems,
   farmMap: IFarmMap,
 ) {
   const currentItems = getShownPlan(plan, farmMap);
-  const { placed, refused } = placeAlongDrag(
-    treesToPlant,
-    (treeToPlant, placedInDrag) => {
+  const { placed, refused, skipped } = placeAlongDrag(treesToPlant, {
+    canPlace: (treeToPlant, placedInDrag) => {
       const check: ITreeCheck = {
         currentItems,
         days: getNewThingDays(plan, treeToPlant),
@@ -123,9 +125,22 @@ export function checkTreesToPlant(
 
       return treeRules.every((rule) => rule(check));
     },
-  );
+    gap: {
+      keeps: (treeToPlant, placedInDrag) =>
+        hasTreeSpacing({
+          currentItems,
+          placedInDrag,
+          tree: trees[treeToPlant.treeId],
+          treeToPlant,
+        }),
+    },
+  });
 
-  return { plantableTrees: placed, unplantableTrees: refused };
+  return {
+    plantableTrees: placed,
+    skippedTrees: skipped,
+    unplantableTrees: refused,
+  };
 }
 
 function addTiles(tiles: Map<string, IFarmTile>, more: readonly IFarmTile[]) {
@@ -141,7 +156,7 @@ export function previewTreesToPlant(
   currentItems: ICurrentItems,
   farmMap: IFarmMap,
 ) {
-  const { plantableTrees, unplantableTrees } = checkTreesToPlant(
+  const { plantableTrees, skippedTrees, unplantableTrees } = checkTreesToPlant(
     treesToPlant,
     currentItems,
     farmMap,
@@ -170,6 +185,7 @@ export function previewTreesToPlant(
     blockedTrees,
     blockerTiles: [...blockerTiles.values()],
     freeTrees,
+    skippedTrees,
     unplantableTrees,
   };
 }

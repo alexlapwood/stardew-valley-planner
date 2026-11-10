@@ -54,6 +54,7 @@ function makePreview(overrides: Partial<IItemPreview>): IItemPreview {
     blocked: [],
     blockerTiles: [],
     earlyEnds: [],
+    gapTiles: [],
     placed: [],
     placedTiles: [],
     refused: [],
@@ -159,6 +160,33 @@ describe("getItemMarks", () => {
     ).toEqual([
       { colour: "amber", depth: "top", tile: appleOn(10, 10) },
       { colour: "red", depth: "top", tile: appleOn(11, 11) },
+    ]);
+  });
+
+  it("puts a grey mark, as an empty erase tile has, under the things of the row of each gap tile, and no red mark there", () => {
+    const sprinkler = thingOn("sprinkler", "sprinkler", 0);
+
+    expect(
+      getItemMarks(
+        makePreview({
+          gapTiles: [{ x: 1, y: 4 }],
+          placed: [sprinkler],
+          placedTiles: [sprinkler],
+        }),
+      ),
+    ).toEqual([
+      {
+        colour: "grey",
+        depth: { layer: "item", row: 4 },
+        place: "under",
+        tile: { x: 1, y: 4 },
+      },
+      {
+        colour: "green",
+        depth: { layer: "item", row: 4 },
+        place: "under",
+        tile: sprinkler,
+      },
     ]);
   });
 });
