@@ -1,18 +1,41 @@
 import { testFarmMap } from "../__mocks__/testFarmMap";
+import {
+  testFlame,
+  testPlantParts,
+  torchIds,
+} from "../__mocks__/testPlantAndFlames";
 import { buildings } from "../data/game/buildings.json";
 import { items } from "../data/game/items.json";
+import { readFarmData, toSavedFarmData } from "../state/farmData";
 import { defaultFarmLooks, getDefaultBuildingDraws } from "./defaultBuildings";
 import { getItemDraws, renderRugsToContext } from "./renderItems";
 import { renderSortedDraws } from "./renderSorted";
+
+vi.mock("../data/game/items.json", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("../data/game/items.json")>();
+  const { withPlantAndFlames } =
+    await import("../__mocks__/testPlantAndFlames");
+
+  return { ...original, items: withPlantAndFlames(original.items) };
+});
 
 const image = {} as CanvasImageSource;
 const images = { crops: image, fences: image, items: image, trees: image };
 const noSchedule = () => ({ matureDate: undefined, stageDates: [] });
 
-function drawsOf(farmItems: IFarmEquipment) {
+function drawsOf(farmItems: IFarmEquipment, time?: number) {
   const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
   const context = { drawImage } as unknown as CanvasRenderingContext2D;
-  const draws = getItemDraws(context, images, farmItems, 0, noSchedule);
+  const draws = getItemDraws(
+    context,
+    images,
+    farmItems,
+    0,
+    noSchedule,
+    undefined,
+    time,
+  );
 
   draws.forEach(({ draw }) => {
     draw();
@@ -166,6 +189,121 @@ describe("getItemDraws with a turned piece of furniture", () => {
 
     expect(calls.map(([name]) => name)).toEqual(["drawImage"]);
     expect(calls[0]?.slice(2, 6)).toEqual(turnSpriteOf("oak_bench", 2));
+  });
+});
+
+// The source rect and the place of each draw.
+const drawnOf = (calls: unknown[][]) =>
+  calls.map(([, sx, sy, width, height, dx, dy]) => [
+    [sx, sy, width, height],
+    [dx, dy],
+  ]);
+
+const cactusAt = (parts?: IPlantPartIndexes): IInstalledEquipment => ({
+  ...installed("cactus", 10, 20),
+  ...(parts === undefined ? {} : { parts }),
+});
+
+const torch = installed("plain_torch", 10, 20);
+
+const flameAt = (time: number) =>
+  drawnOf(drawsOf({ 20: { 10: [torch] } }, time).calls)[1]?.[0];
+
+describe("getItemDraws with a cactus", () => {
+  const { bottom, middle, top } = testPlantParts;
+
+  it("draws the bottom, the middle and the top of its parts, each at its offset from the tile, in 1 draw at its row", () => {
+    const { calls, draws } = drawsOf({
+      20: { 10: [cactusAt({ bottom: 2, middle: 5, top: 7 })] },
+    });
+
+    expect(drawnOf(calls)).toEqual([
+      [bottom[2], [160, 320]],
+      [middle[5], [159, 312]],
+      [top[7], [159, 296]],
+    ]);
+    expect(draws.map(({ row }) => row)).toEqual([20]);
+  });
+
+  it.each([
+    [{ bottom: 16, middle: 5, top: 7 }, [bottom[0], middle[5], top[7]]],
+    [{ bottom: 2, middle: 24, top: 7 }, [bottom[2], middle[0], top[7]]],
+    [{ bottom: 2, middle: 5, top: 9000 }, [bottom[2], middle[5], top[0]]],
+  ])(
+    "draws the first part of a kind for a part that the data does not have: %o",
+    (parts, sprites) => {
+      const { calls } = drawsOf({ 20: { 10: [cactusAt(parts)] } });
+
+      expect(drawnOf(calls).map(([sprite]) => sprite)).toEqual(sprites);
+    },
+  );
+
+  it("draws a cactus of a saved plan with the parts it was saved with, and the first part of a kind for a number past its parts", () => {
+    const cacti = {
+      20: {
+        10: [cactusAt({ bottom: 15, middle: 23, top: 6 })],
+        12: [{ ...cactusAt({ bottom: 16, middle: 24, top: 9000 }), x: 12 }],
+      },
+    };
+    const read = readFarmData(
+      JSON.parse(
+        toSavedFarmData({
+          buildings: [],
+          crops: {},
+          cutBushes: [],
+          date: 0,
+          equipment: cacti,
+          farm: "beach",
+          houseUpgrades: [],
+          petBowlPaints: [],
+        }),
+      ),
+    );
+
+    expect(read?.data.equipment).toEqual(cacti);
+    expect(
+      drawnOf(drawsOf(read?.data.equipment ?? {}).calls).map(
+        ([sprite]) => sprite,
+      ),
+    ).toEqual([bottom[15], middle[23], top[6], bottom[0], middle[0], top[0]]);
+  });
+
+  it("draws the first parts for a cactus with no parts", () => {
+    const { calls } = drawsOf({ 20: { 10: [cactusAt()] } });
+
+    expect(drawnOf(calls).map(([sprite]) => sprite)).toEqual([
+      bottom[0],
+      middle[0],
+      top[0],
+    ]);
+  });
+});
+
+describe("getItemDraws with a torch", () => {
+  it("draws the first frame of the flame over the sprite when there is no time, at the offset rounded to whole pixels", () => {
+    const { calls, draws } = drawsOf({ 20: { 10: [torch] } });
+
+    expect(drawnOf(calls)).toEqual([
+      [spriteOf("plain_torch"), [160, 336 - 32]],
+      [testFlame.frames[0], [163, 320 - 18]],
+    ]);
+    expect(draws).toHaveLength(1);
+  });
+
+  it.each(torchIds)("draws the flame of %s", (torchId) => {
+    const { calls } = drawsOf({ 20: { 10: [installed(torchId, 10, 20)] } });
+
+    expect(drawnOf(calls).at(-1)?.[0]).toEqual(testFlame.frames[0]);
+  });
+
+  it("draws the flame frame of the time of the map clock", () => {
+    expect([0, 100, 250, 350, 400].map(flameAt)).toEqual([
+      testFlame.frames[0],
+      testFlame.frames[1],
+      testFlame.frames[2],
+      testFlame.frames[3],
+      testFlame.frames[0],
+    ]);
   });
 });
 

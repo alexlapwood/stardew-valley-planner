@@ -116,12 +116,23 @@ type TPlantedItem = IPlantedCrop | IPlantedTree;
 // no other end, because a later thing on the tile ends it (shownDays).
 type TFarmItem = TPlantedItem | IInstalledEquipment;
 
+// The places of the parts of a plant in the parts of its skin (plantParts),
+// as the game saves them (SV › RandomizedPlantFurniture.topIndex,
+// middleIndex and bottomIndex).
+interface IPlantPartIndexes {
+  bottom: number;
+  middle: number;
+  top: number;
+}
+
 // turn is the place of the look of a piece of furniture in the turns of its
-// skin. The plan keeps no turn for the front, turns[0].
+// skin. The plan keeps no turn for the front, turns[0]. variant is the random
+// look of a random floor (floorVariant).
 interface IInstalledEquipment {
   dateInstalled: number;
   dateDestroyed?: number;
   equipmentId: string;
+  parts?: IPlantPartIndexes;
   skin: string;
   turn?: number;
   type: "equipment";

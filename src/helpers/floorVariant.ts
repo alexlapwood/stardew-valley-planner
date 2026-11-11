@@ -1,21 +1,26 @@
 import { getItemSkin } from "./items";
 
-export type TPickFloorVariant = (x: number, y: number) => number;
+// SV › Flooring.ApplyFlooringFlags picks the look with Game1.random.Next(16),
+// and saves it as Flooring.whichView.
+export const floorVariantCount = 16;
 
-// SV › Flooring.ApplyFlooringFlags picks the look with Game1.random.Next(16).
-const floorVariantCount = 16;
+export function isRandomFloor(equipmentId: string, skin: string) {
+  return getItemSkin(equipmentId, skin)?.floor?.connectType === "Random";
+}
 
-export function isFloorVariant(value: unknown): value is number {
+// Only a random floor has a variant.
+export function isStoredVariant(
+  equipmentId: string,
+  skin: string,
+  value: unknown,
+): value is number {
   return (
+    isRandomFloor(equipmentId, skin) &&
     typeof value === "number" &&
     Number.isInteger(value) &&
     value >= 0 &&
     value < floorVariantCount
   );
-}
-
-export function isRandomFloor(equipmentId: string, skin: string) {
-  return getItemSkin(equipmentId, skin)?.floor?.connectType === "Random";
 }
 
 // The murmur3 fmix32 finaliser spreads each input bit over all output bits,
@@ -33,24 +38,4 @@ export function hashFloorVariant(x: number, y: number) {
   const unit = (mix(mix(x + 0x9e3779b9) ^ y) >>> 0) / 2 ** 32;
 
   return Math.floor(unit * floorVariantCount);
-}
-
-export function createFloorVariantPicker(random: () => number = Math.random) {
-  const picks = new Map<string, number>();
-
-  const pick: TPickFloorVariant = (x, y) => {
-    const key = `${x},${y}`;
-    const picked = picks.get(key) ?? Math.floor(random() * floorVariantCount);
-
-    picks.set(key, picked);
-
-    return picked;
-  };
-
-  return {
-    pick,
-    reset: () => {
-      picks.clear();
-    },
-  };
 }

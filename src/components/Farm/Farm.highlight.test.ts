@@ -71,7 +71,7 @@ function drawOnDeck(selectedItem: ISelectedItem) {
     equipment: {},
     highlightedRegion: { x1: 31, x2: 31, y1: 13, y2: 13 },
     images: mockImages,
-    pickFloorVariant: () => 0,
+    pickRandom: () => 0,
     scene: makeScene(),
     selectedItem,
   });

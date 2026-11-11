@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { type ComponentProps, createSignal } from "solid-js";
 
+import { torchIds } from "../../../../__mocks__/testPlantAndFlames";
 import { items } from "../../../../data/game/items.json";
 import { pickEquipment, turnItemInHand } from "../../../../helpers/handTurn";
 import EquipmentMenuItem from "./EquipmentMenuItem";
@@ -73,7 +74,7 @@ function iconSprite(container: HTMLElement) {
 function spritePosition(rect: TSpriteRect | undefined) {
   return rect
     ?.slice(0, 2)
-    .map((position) => `-${position}px`)
+    .map((position) => `${-position}px`)
     .join(" ");
 }
 
@@ -297,6 +298,62 @@ describe("<EquipmentMenuItem />", () => {
       expect(turnEquipment).toHaveBeenCalledOnce();
       expect(selectEquipment).not.toHaveBeenCalled();
     });
+  });
+
+  describe("torch row", () => {
+    const torchRows = torchIds.flatMap((torchId): [string, boolean][] => [
+      [torchId, true],
+      [torchId, false],
+    ]);
+
+    it.each(torchRows)(
+      "has no Flame button, because the flame of %s always shows (in hand: %s)",
+      (torchId, isInHand) => {
+        const { container } = renderItem(
+          { equipmentId: torchId },
+          isInHand
+            ? { id: torchId, skin: torchId, type: "equipment" }
+            : undefined,
+        );
+
+        expect(screen.queryAllByRole("button")).toEqual([]);
+        expect(container.textContent).not.toMatch(/🔥|flame/iu);
+      },
+    );
+  });
+
+  describe("cactus row", () => {
+    const skin = items.cactus.skins.cactus;
+    const cactusInHand: ISelectedItem = {
+      id: "cactus",
+      skin: "cactus",
+      type: "equipment",
+    };
+    const partSprites = [
+      ...(skin?.plantParts?.bottom ?? []),
+      ...(skin?.plantParts?.middle ?? []),
+      ...(skin?.plantParts?.top ?? []),
+    ].map(spritePosition);
+
+    it.each([
+      ["not in hand", undefined],
+      ["in hand", cactusInHand],
+    ])(
+      "shows the icon of the skin, with the whole cactus, not one of its parts, %s",
+      (_, inHand) => {
+        const { container } = renderItem({ equipmentId: "cactus" }, inHand);
+        const [, , , height = 0] = skin?.icon ?? [];
+        const fitted = iconBox(container).firstElementChild;
+
+        expect(partSprites).not.toHaveLength(0);
+        expect(iconSprite(container)).toBe(spritePosition(skin?.icon));
+        expect(partSprites).not.toContain(iconSprite(container));
+        expect(height).toBeGreaterThan(16);
+        expect(
+          fitted instanceof HTMLElement ? fitted.style.transform : undefined,
+        ).toBe(`scale(${16 / height})`);
+      },
+    );
   });
 
   describe("icon of the piece in hand", () => {

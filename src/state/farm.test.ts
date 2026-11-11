@@ -43,6 +43,14 @@ const petBowlPaints: IPlannedPaint[] = [
   { datePainted: 3, skin: "stone_pet_bowl" },
 ];
 
+function pieceAt(
+  x: number,
+  fields: Pick<IInstalledEquipment, "equipmentId" | "skin"> &
+    Partial<IInstalledEquipment>,
+): IInstalledEquipment {
+  return { dateInstalled: 1, type: "equipment", x, y: 4, ...fields };
+}
+
 async function loadFarmState() {
   vi.resetModules();
   // vi.resetModules loads Solid again, and Solid warns when it finds the flag
@@ -204,6 +212,47 @@ describe("Farm state", () => {
     expect(state.planStore.planInfo()?.id).toBe(plan?.id);
     expect(state.houseUpgrades()).toEqual(houseUpgrades);
     expect(state.petBowlPaints()).toEqual(petBowlPaints);
+  });
+
+  // The game data has 16 cactus bottoms, 24 middles and 24 tops.
+  it("keeps the parts of each cactus and the look of each Stepping Stone after a reload and when a saved file opens again, also part numbers past the parts of the game data", async () => {
+    const cactus = { equipmentId: "cactus", skin: "cactus" };
+    const equipment: IFarmEquipment = {
+      4: {
+        1: [
+          pieceAt(1, { ...cactus, parts: { bottom: 3, middle: 17, top: 9 } }),
+        ],
+        2: [
+          pieceAt(2, {
+            ...cactus,
+            parts: { bottom: 16, middle: 24, top: 9000 },
+          }),
+        ],
+        3: [
+          pieceAt(3, {
+            equipmentId: "flooring",
+            skin: "stepping_stone_path",
+            variant: 11,
+          }),
+        ],
+      },
+    };
+    const first = await loadFarmState();
+    await first.planStore.addPlan(newFarmData("forest"), "Desert");
+    first.setEquipment(equipment);
+
+    const second = await loadFarmState();
+
+    expect(second.equipment()).toEqual(equipment);
+
+    second.savePlanFile();
+    const saved = saveAs.mock.calls[0][0];
+    const plan = await second.planStore.addPlanFromFile(
+      new File([await saved.text()], "Desert.layout.json"),
+    );
+
+    expect(plan?.equipment).toEqual(equipment);
+    expect(second.equipment()).toEqual(equipment);
   });
 
   it("keeps only the cuts of the destroyable bushes of the farm map when a file opens, and reports the others", async () => {

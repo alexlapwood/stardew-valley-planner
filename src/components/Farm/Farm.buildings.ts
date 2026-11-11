@@ -3,6 +3,7 @@ import { getSeasonName } from "../../helpers/date";
 import { getDefaultBuildings } from "../../helpers/defaultBuildings";
 import { getFarmLooksOn } from "../../helpers/farmLooks";
 import { getHouseLook } from "../../helpers/houseUpgrades";
+import { previewItems } from "../../helpers/itemPreview";
 import { earliestChange } from "../../helpers/mapFrames";
 import { toPreviewBuilding } from "../../helpers/plannedBuildings";
 import {
@@ -11,7 +12,12 @@ import {
 } from "../../helpers/renderBuildingSites";
 import { getPassesNextChange } from "../../helpers/renderFarmMap";
 import { getShownPlanBuildings } from "../../helpers/shownDays";
-import type { IBuildingPreview } from "./Farm.preview";
+import {
+  getFlamesNextChange,
+  getItemFlame,
+  getShownFlames,
+} from "../../helpers/torchFlame";
+import type { IBuildingPreview, IPreviewState } from "./Farm.preview";
 
 // buildings are the buildings that the plan stores, and crops and equipment
 // are the things that can end them early (shownDays).
@@ -90,20 +96,81 @@ function getShownBuildings(
 
 const noBuilds: IBuildScene = { built: new Set(), sites: [], upgrading: [] };
 
+function toPlanBuildings(
+  { currentItems, date }: IPreviewState,
+  buildingPreview: IBuildingPreview | undefined,
+): IPlanBuildings {
+  return {
+    buildingPreview,
+    buildings: currentItems.currentBuildings ?? [],
+    crops: currentItems.currentCrops,
+    date,
+    equipment: currentItems.currentEquipment,
+    greenhouseRepair: currentItems.currentGreenhouseRepair,
+    houseColorPaints: currentItems.currentHouseColorPaints,
+    houseUpgrades: currentItems.currentHouseUpgrades,
+    petBowlPaints: currentItems.currentPetBowlPaints,
+  };
+}
+
+// A torch in hand shows only on the tiles that take it, not on a red tile
+// (getHandItems). The check of the tiles is slow, so the clock does it only
+// for a torch in hand.
+function getFlamesInHand({
+  currentItems,
+  date,
+  farmMap,
+  highlightedRegion,
+  selectedItem,
+}: IPreviewState) {
+  const flame = getItemFlame(selectedItem);
+
+  if (
+    flame === undefined ||
+    highlightedRegion === undefined ||
+    selectedItem === undefined
+  ) {
+    return [];
+  }
+
+  const preview = previewItems({
+    currentItems,
+    date,
+    farmMap,
+    region: highlightedRegion,
+    selectedItem,
+  });
+
+  return preview === undefined || preview.placed.length === 0 ? [] : [flame];
+}
+
+function getFlamesShown(state: IPreviewState) {
+  return [
+    ...getShownFlames(state.currentItems, state.date),
+    ...getFlamesInHand(state),
+  ];
+}
+
 // The build animations keep their own clock, so this clock takes the
-// buildings as they are when no build plays.
-export function getPlanNextChange(map: IFarmMap, plan: IPlanBuildings) {
-  const { buildingPreview } = plan;
+// buildings as they are when no build plays. A flame changes the plan only
+// while a torch shows, so the flames set no timer when no torch shows.
+export function getPlanNextChange(
+  state: IPreviewState,
+  buildingPreview: IBuildingPreview | undefined,
+) {
+  const { farmMap } = state;
+  const plan = toPlanBuildings(state, buildingPreview);
   const looks = getFixedLooks(plan, buildingPreview, noBuilds);
 
   return earliestChange([
-    getPassesNextChange(map, ["front", "above"]),
+    getPassesNextChange(farmMap, ["front", "above"]),
     getBuildingsNextChange(
       [
-        ...getDefaultBuildings(map, looks),
+        ...getDefaultBuildings(farmMap, looks),
         ...getShownBuildings(plan, buildingPreview, noBuilds),
       ],
       getSeasonName(plan.date),
     ),
+    getFlamesNextChange(getFlamesShown(state)),
   ]);
 }

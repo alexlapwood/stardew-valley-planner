@@ -1,5 +1,5 @@
-import { hashFloorVariant } from "../../../helpers/floorVariant";
 import { getMapSlots } from "../../../helpers/mapSlots";
+import { createRandomPicker } from "../../../helpers/randomPicker";
 import { drawMap, drawPlan } from "../../Farm/Farm.canvas";
 
 const tileSize = 16;
@@ -46,7 +46,7 @@ export function drawFarmPreview(
     date: 0,
     equipment: {},
     images,
-    pickFloorVariant: hashFloorVariant,
+    pickRandom: createRandomPicker().pick,
     scene,
     time: 0,
   });

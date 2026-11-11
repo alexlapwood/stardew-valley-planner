@@ -30,6 +30,7 @@ import type { IRegion } from "./Farm.region";
 
 // placedBuildings are all the buildings that the map draws, also the one in
 // hand. plannedItems are the things of the plan as they show on the date.
+// time is the time of the map clock, for the flames of the torches.
 export interface ITilesScene {
   buildingPreview?: IBuildingPreview;
   currentItems: ICurrentItems;
@@ -41,6 +42,7 @@ export interface ITilesScene {
   placedBuildings: readonly IPlacedBuilding[];
   plannedItems: IFarmItems<TFarmItem[]>;
   selectedItem?: ISelectedItem;
+  time?: number;
 }
 
 // The tiles of the preview are in the sort with the sprites (sorted), and
@@ -156,6 +158,7 @@ export function getPreviewTiles(
             date,
             getTreeSchedule: scene.getTreeSchedule,
             plannedItems: scene.plannedItems,
+            time: scene.time,
           })),
     ],
   };

@@ -2,6 +2,8 @@ type TSpriteRect = [x: number, y: number, width: number, height: number];
 
 type TTileOffset = [dx: number, dy: number];
 
+type TPixelOffset = [dx: number, dy: number];
+
 interface IPixelOffset {
   x: number;
   y: number;

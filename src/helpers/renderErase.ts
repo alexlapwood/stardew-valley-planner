@@ -29,11 +29,13 @@ export interface IErasePreview {
 }
 
 // plannedItems are all the items of the plan as they show, because a fence
-// that goes joins to the fences beside it.
+// that goes joins to the fences beside it. time is the time of the map
+// clock, so the red flame of a torch that goes is the frame of its flame.
 export interface IGoneItemsScene {
   date: number;
   getTreeSchedule: TGetTreeSchedule;
   plannedItems: IFarmItems<TFarmItem[]>;
+  time?: number;
 }
 
 type TItemAtlases = Record<keyof IItemImages, HTMLImageElement>;
@@ -120,7 +122,7 @@ export function getGoneItemDraws(
   context: CanvasRenderingContext2D,
   { goneItems }: IErasePreview,
   images: TItemAtlases,
-  { date, getTreeSchedule, plannedItems }: IGoneItemsScene,
+  { date, getTreeSchedule, plannedItems, time }: IGoneItemsScene,
 ): ISortedDraw[] {
   const redImages = goneItems.length === 0 ? undefined : getRedImages(images);
 
@@ -147,6 +149,7 @@ export function getGoneItemDraws(
     date,
     getTreeSchedule,
     getFenceMap(plannedItems, date),
+    time,
   ).map((draw): ISortedDraw => ({ ...draw, place: "over" }));
 }
 

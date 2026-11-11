@@ -4,7 +4,6 @@ import {
   type IBuildingMotion,
   type IPlacedBuilding,
 } from "../../helpers/defaultBuildings";
-import type { TPickFloorVariant } from "../../helpers/floorVariant";
 import type { ICurrentItems } from "../../helpers/itemPlacement";
 import {
   getHandItems,
@@ -12,6 +11,7 @@ import {
   type IItemPreview,
   previewItems,
 } from "../../helpers/itemPreview";
+import type { TPickRandom } from "../../helpers/randomPicker";
 import {
   getItemDraws,
   type IItemImages,
@@ -36,7 +36,7 @@ interface IHandState {
   date: number;
   farmMap: IFarmMap;
   highlightedRegion?: IRegion;
-  pickFloorVariant: TPickFloorVariant;
+  pickRandom: TPickRandom;
   selectedItem?: ISelectedItem;
 }
 
@@ -61,7 +61,7 @@ function previewItemsOf(state: IHandState) {
         currentItems,
         date,
         farmMap,
-        pickFloorVariant: state.pickFloorVariant,
+        pickRandom: state.pickRandom,
         region: highlightedRegion,
         selectedItem,
       });
@@ -90,7 +90,15 @@ export function getHandDraws(
 ): ISortedDraw[] {
   return [
     ...[hand.crops, hand.equipment].flatMap((farmItems) =>
-      getItemDraws(context, images, farmItems, date, getTreeSchedule, fenceMap),
+      getItemDraws(
+        context,
+        images,
+        farmItems,
+        date,
+        getTreeSchedule,
+        fenceMap,
+        motion.time,
+      ),
     ),
     ...getBuildingDraws(
       context,

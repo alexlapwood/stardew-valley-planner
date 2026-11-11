@@ -15,10 +15,10 @@ import {
   peekFarmScene,
   type TFarmId,
 } from "../../helpers/farmMapLoader";
-import { createFloorVariantPicker } from "../../helpers/floorVariant";
 import { createFrameTime, createMapClock } from "../../helpers/mapClock";
 import { earliestChange, noChange } from "../../helpers/mapFrames";
 import { getMapSlots, type IMapSlots } from "../../helpers/mapSlots";
+import { createRandomPicker } from "../../helpers/randomPicker";
 import {
   buildings,
   crops,
@@ -145,9 +145,9 @@ export default function Farm(props: IProps) {
   }));
 
   // The preview and the placement share these picks until the drag puts the
-  // floor down, so the preview does not flicker and the placed floor looks
-  // like the preview.
-  const floorVariants = createFloorVariantPicker();
+  // things down, so the preview does not flicker and a placed Stepping Stone
+  // or cactus looks like the preview.
+  const randomPicks = createRandomPicker();
 
   const {
     getActiveItem,
@@ -171,9 +171,9 @@ export default function Farm(props: IProps) {
       const build = applyItem(item, region, {
         date: props.date,
         farmMap: map,
-        pickFloorVariant: floorVariants.pick,
+        pickRandom: randomPicks.pick,
       });
-      floorVariants.reset();
+      randomPicks.reset();
 
       if (build !== undefined) {
         builds.start(build, props.date, clock.now());
@@ -213,21 +213,11 @@ export default function Farm(props: IProps) {
   });
 
   const planNextChange = createMemo(() => {
-    const map = farmMap();
+    const state = previewState();
 
-    return map === undefined
+    return state === undefined
       ? noChange
-      : getPlanNextChange(map, {
-          buildingPreview: buildingPreview(),
-          buildings: buildings(),
-          crops: crops(),
-          date: props.date,
-          equipment: equipment(),
-          greenhouseRepair: greenhouseRepair(),
-          houseColorPaints: houseColorPaints(),
-          houseUpgrades: houseUpgrades(),
-          petBowlPaints: petBowlPaints(),
-        });
+      : getPlanNextChange(state, buildingPreview());
   });
 
   const clock = createMapClock(
@@ -273,7 +263,7 @@ export default function Farm(props: IProps) {
         houseUpgrades: houseUpgrades(),
         images: props.images,
         petBowlPaints: petBowlPaints(),
-        pickFloorVariant: floorVariants.pick,
+        pickRandom: randomPicks.pick,
         scene: currentScene,
         selectedItem: getActiveItem(),
         time: planTime(),

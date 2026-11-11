@@ -121,7 +121,7 @@ function draw({
     equipment: equipmentByTile,
     highlightedRegion,
     images: mockImages,
-    pickFloorVariant: () => 0,
+    pickRandom: () => 0,
     scene,
     selectedItem,
   });

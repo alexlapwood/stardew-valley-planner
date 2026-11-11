@@ -39,6 +39,25 @@ interface IItemTurn {
   sprite: TSpriteRect;
 }
 
+// The parts of a plant that has a random top, middle and bottom. Each offset
+// is from the top-left corner of the tile.
+interface IPlantParts {
+  bottom: TSpriteRect[];
+  bottomOffset: TPixelOffset;
+  middle: TSpriteRect[];
+  middleOffset: TPixelOffset;
+  top: TSpriteRect[];
+  topOffset: TPixelOffset;
+}
+
+// The frames of the flame of a torch, in a loop. offset is from the top-left
+// corner of the tile, and can have a fraction.
+interface IItemFlame {
+  frameMs: number;
+  frames: TSpriteRect[];
+  offset: TPixelOffset;
+}
+
 // size is the box of a piece of furniture in tiles, in its default turn. The
 // game draws the sprite with its bottom-left corner on the bottom-left corner
 // of the box (SV › Furniture.updateDrawPosition). turns are the looks of a
@@ -48,12 +67,14 @@ interface IItemSkin {
   buy?: Partial<Record<string, IShopOffer>>;
   crowRange?: IItemRange;
   fence?: IFenceSkin;
+  flame?: IItemFlame;
   floor?: IFloorSkin;
   flowerRange?: IItemRange;
   icon: TSpriteRect;
   itemId: string;
   name: string;
   passable?: boolean;
+  plantParts?: IPlantParts;
   size?: { height: number; width: number };
   sprite?: TSpriteRect;
   spritesBySeason?: Partial<Record<string, TSpriteRect>>;

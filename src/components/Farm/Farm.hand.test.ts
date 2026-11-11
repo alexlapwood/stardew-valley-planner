@@ -140,7 +140,7 @@ function draw({ date = 0, region, ...plan }: IDrawOptions) {
     equipment: plan.equipment ?? {},
     highlightedRegion: region,
     images: mockImages,
-    pickFloorVariant: () => 0,
+    pickRandom: () => 0,
     scene: makeScene(),
     selectedItem: plan.selectedItem,
   });

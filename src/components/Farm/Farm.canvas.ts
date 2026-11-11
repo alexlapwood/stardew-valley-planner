@@ -8,7 +8,6 @@ import {
   getDefaultBuildings,
 } from "../../helpers/defaultBuildings";
 import { getFenceMap } from "../../helpers/farm";
-import type { TPickFloorVariant } from "../../helpers/floorVariant";
 import type { ICurrentItems } from "../../helpers/itemPlacement";
 import { earliestChange } from "../../helpers/mapFrames";
 import {
@@ -16,6 +15,7 @@ import {
   getSlotsNextChange,
   type IMapSlots,
 } from "../../helpers/mapSlots";
+import type { TPickRandom } from "../../helpers/randomPicker";
 import {
   getBuildingSiteDraws,
   getBuildScene,
@@ -64,7 +64,7 @@ interface IFarmCanvasState {
   houseUpgrades?: readonly IPlannedHouseUpgrade[];
   images: HTMLImageElement[];
   petBowlPaints?: readonly IPlannedPaint[];
-  pickFloorVariant: TPickFloorVariant;
+  pickRandom: TPickRandom;
   scene: IFarmScene;
   selectedItem?: ISelectedItem;
   time?: number;
@@ -201,6 +201,7 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
     ],
     plannedItems,
     selectedItem: state.selectedItem,
+    time,
   });
 
   drawGround(context, images, {
@@ -239,6 +240,7 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
           date,
           getScheduleOf,
           fenceMap,
+          time,
         ),
         ...getDefaultBuildingDraws(
           context,

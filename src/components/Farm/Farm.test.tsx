@@ -31,6 +31,15 @@ import {
 import PlanSwitcher from "../Header/PlanSwitcher/PlanSwitcher";
 import Farm from "./Farm";
 
+vi.mock("../../data/game/items.json", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("../../data/game/items.json")>();
+  const { withPlantAndFlames } =
+    await import("../../__mocks__/testPlantAndFlames");
+
+  return { ...original, items: withPlantAndFlames(original.items) };
+});
+
 // With the scene loaded before the tests, the farm draws on its first render,
 // so the tests do not have to wait for it.
 beforeAll(async () => {
@@ -1633,6 +1642,136 @@ describe("turning a piece of furniture in hand", () => {
         ].map(([x, y]) => scarecrow(x, y, sideBench)),
       ),
     );
+  });
+});
+
+interface ICactusLook {
+  parts?: IPlantPartIndexes;
+  x: number;
+  y: number;
+}
+
+function getPlacedCactusLooks(): ICactusLook[] {
+  return getPlacedFloors().map(({ parts, x, y }) => ({ parts, x, y }));
+}
+
+describe("placing cacti", () => {
+  const cactus: ISelectedItem = { id: "cactus", type: "equipment" };
+  const partRows = { bottom: 4000, middle: 4016, top: 4032 };
+
+  // Each cactus draws its bottom, then its middle and its top. The test parts
+  // are 16 px apart in their rows. A part that is not in its row reads as -1.
+  function getDrawnCactusLooks(): ICactusLook[] {
+    const sprites = getDrawnEquipmentSprites();
+    const partAt = (index: number, row: number) => {
+      const sprite = sprites.at(index);
+
+      return sprite?.[1] === row ? sprite[0] / 16 : -1;
+    };
+
+    return sprites
+      .flatMap(([sx, sy, , , dx, dy], index) =>
+        sy === partRows.bottom
+          ? [
+              {
+                parts: {
+                  bottom: sx / 16,
+                  middle: partAt(index + 1, partRows.middle),
+                  top: partAt(index + 2, partRows.top),
+                },
+                x: dx / 16,
+                y: dy / 16,
+              },
+            ]
+          : [],
+      )
+      .toSorted(byPosition);
+  }
+
+  function previewCactiTo(canvas: HTMLElement, x: number, y: number) {
+    drawImage.mockClear();
+    fireEvent.mouseMove(canvas, {
+      buttons: buttonsBitByButton[leftButton],
+      ...pointOnTile(x, y),
+    });
+
+    return getDrawnCactusLooks();
+  }
+
+  function hoverCactusOn(canvas: HTMLElement, x: number, y: number) {
+    drawImage.mockClear();
+    fireEvent.mouseMove(canvas, pointOnTile(x, y));
+
+    return getDrawnCactusLooks();
+  }
+
+  it("gives each cactus of a drag its own parts for the whole drag, and puts down the parts of the preview", () => {
+    const random = mockRandomLooks();
+    const canvas = renderFarmCanvas("standard", cactus);
+
+    fireEvent.mouseMove(canvas, pointOnTile(0, 0));
+    fireEvent.mouseDown(canvas, { button: leftButton, ...pointOnTile(0, 0) });
+    const firstPreview = previewCactiTo(canvas, 1, 1);
+    previewCactiTo(canvas, 1, 0);
+    const lastPreview = previewCactiTo(canvas, 1, 1);
+
+    expect(random).toHaveBeenCalledTimes(4 * 3);
+    expect(lastPreview).toHaveLength(4);
+    expect(lastPreview).toEqual(firstPreview);
+    expect(
+      new Set(lastPreview.map(({ parts }) => JSON.stringify(parts))).size,
+    ).toBe(4);
+
+    fireEvent.mouseUp(canvas, { button: leftButton, ...pointOnTile(1, 1) });
+
+    expect(getPlacedCactusLooks()).toEqual(lastPreview);
+  });
+
+  it("picks the top and the middle of a cactus apart", () => {
+    mockRandomLooks();
+    const canvas = renderFarmCanvas("standard", cactus);
+
+    fireEvent.mouseMove(canvas, pointOnTile(0, 0));
+    fireEvent.mouseDown(canvas, { button: leftButton, ...pointOnTile(0, 0) });
+    const preview = previewCactiTo(canvas, 1, 1);
+
+    expect(preview.some(({ parts }) => parts?.top !== parts?.middle)).toBe(
+      true,
+    );
+  });
+
+  it("puts down the parts that the hand showed on the tile with a click", () => {
+    mockRandomLooks();
+    const canvas = renderFarmCanvas("standard", cactus);
+
+    const [shown] = previewCactiTo(canvas, 3, 2);
+    dragAcrossTiles([3, 2], [3, 2]);
+
+    expect(getPlacedCactusLooks()).toEqual([shown]);
+  });
+
+  it("gives each tile that the hand goes over its own look, keeps it while the hand is on other tiles, and a click puts down the look that the hand showed on the tile", () => {
+    const random = mockRandomLooks();
+    const canvas = renderFarmCanvas("standard", cactus);
+
+    const shown = [3, 4, 5].map((x) => hoverCactusOn(canvas, x, 2));
+    const shownAgain = hoverCactusOn(canvas, 4, 2);
+
+    expect(shown.map((looks) => looks.map(({ x, y }) => [x, y]))).toEqual([
+      [[3, 2]],
+      [[4, 2]],
+      [[5, 2]],
+    ]);
+    expect(
+      new Set(shown.map(([look]) => JSON.stringify(look?.parts))).size,
+    ).toBe(3);
+    expect(shownAgain).toEqual(shown[1]);
+    expect(random).toHaveBeenCalledTimes(3 * 3);
+
+    fireEvent.mouseDown(canvas, { button: leftButton, ...pointOnTile(4, 2) });
+    fireEvent.mouseUp(canvas, { button: leftButton, ...pointOnTile(4, 2) });
+
+    expect(getPlacedCactusLooks()).toEqual(shown[1]);
   });
 });
 

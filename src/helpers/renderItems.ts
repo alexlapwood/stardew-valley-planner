@@ -11,9 +11,11 @@ import {
 import { getBottomRow, getFurnitureLook } from "./furniture";
 import { getItem, getItemSkin, getSkinSprite } from "./items";
 import { isRugThing } from "./planThings";
+import { getPlantPieces } from "./plantParts";
 import { renderFenceToContext } from "./renderFences";
 import type { ISortedDraw } from "./renderSorted";
 import { getTreeTallSprite, type ITallSprite } from "./tallSprites";
+import { getFlame, getFlamePiece } from "./torchFlame";
 import {
   getPlantedTreeLook,
   isTreeHereToday,
@@ -32,6 +34,13 @@ export interface IItemImages {
 type TItemDraw = Pick<ISortedDraw, "draw" | "tall">;
 
 export type TGetTreeSchedule = (plantedTree: IPlantedTree) => ITreeSchedule;
+
+// time is the time of the map clock. With no time, a flame is still.
+interface IItemScene {
+  date: number;
+  getTreeSchedule: TGetTreeSchedule;
+  time?: number;
+}
 
 function getTreeSpriteOrigin({ x, y }: IPlantedTree, { offset }: ITreeSprite) {
   return { x: x * 16 + offset.x, y: y * 16 + offset.y };
@@ -82,8 +91,7 @@ function getItemDraw(
   images: IItemImages,
   farmItem: TFarmItem,
   fenceMap: string[][],
-  date: number,
-  getTreeSchedule: TGetTreeSchedule,
+  { date, getTreeSchedule, time }: IItemScene,
 ): TItemDraw | undefined {
   if (farmItem.type === "crop") {
     return isCropHereToday(farmItem, date)
@@ -126,7 +134,7 @@ function getItemDraw(
       ? undefined
       : {
           draw: () => {
-            renderFurnitureToContext(context, images.items, farmItem);
+            renderFurnitureToContext(context, images.items, farmItem, time);
           },
         };
   }
@@ -152,18 +160,13 @@ export function getItemDraws(
   date: number,
   getTreeSchedule: TGetTreeSchedule,
   fenceMap = getFenceMap(farmItems, date),
+  time?: number,
 ) {
   const draws: ISortedDraw[] = [];
+  const scene: IItemScene = { date, getTreeSchedule, time };
 
   forEachFarmItem<TFarmItem>(farmItems, (farmItem) => {
-    const itemDraw = getItemDraw(
-      context,
-      images,
-      farmItem,
-      fenceMap,
-      date,
-      getTreeSchedule,
-    );
+    const itemDraw = getItemDraw(context, images, farmItem, fenceMap, scene);
 
     if (itemDraw !== undefined) {
       draws.push({ ...itemDraw, layer: "item", row: getBottomRow(farmItem) });
@@ -243,15 +246,46 @@ export function renderEquipmentToContext(
   }
 }
 
+function renderPiecesOnTile(
+  context: CanvasRenderingContext2D,
+  itemsImage: CanvasImageSource,
+  { x, y }: IFarmTile,
+  pieces: readonly ISpritePiece[],
+) {
+  pieces.forEach(({ offset, sprite }) => {
+    drawSprite(
+      context,
+      itemsImage,
+      sprite,
+      x * 16 + offset.x,
+      y * 16 + offset.y,
+    );
+  });
+}
+
 // The game draws a piece with the bottom-left corner of its sprite on the
 // bottom-left corner of its box, also in a turn, so a tall turn goes up past
 // its box. A flipped look is mirrored in the same place
-// (SV › Furniture.updateDrawPosition, Furniture.draw).
+// (SV › Furniture.updateDrawPosition, Furniture.draw). A plant has no sprite
+// of its own, only the parts of its look.
 function renderFurnitureToContext(
   context: CanvasRenderingContext2D,
   itemsImage: CanvasImageSource,
   piece: IInstalledEquipment,
+  time = 0,
 ) {
+  const plantParts = getItemSkin(piece.equipmentId, piece.skin)?.plantParts;
+
+  if (plantParts !== undefined) {
+    renderPiecesOnTile(
+      context,
+      itemsImage,
+      piece,
+      getPlantPieces(plantParts, piece.parts),
+    );
+    return;
+  }
+
   const { flipped, size, sprite } = getFurnitureLook(piece);
 
   if (sprite !== undefined) {
@@ -260,6 +294,14 @@ function renderFurnitureToContext(
     const draw = flipped ? drawSpriteFlipped : drawSprite;
 
     draw(context, itemsImage, sprite, piece.x * 16, bottom - height);
+  }
+
+  const flame = getFlame(piece);
+
+  if (flame !== undefined) {
+    renderPiecesOnTile(context, itemsImage, piece, [
+      getFlamePiece(flame, time),
+    ]);
   }
 }
 

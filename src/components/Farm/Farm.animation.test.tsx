@@ -6,6 +6,7 @@ import {
   makeTestFarmMapFile,
   mockFarmMapFetch,
 } from "../../__mocks__/testFarmMap";
+import { testFlame, torchIds } from "../../__mocks__/testPlantAndFlames";
 import { atlasUrls } from "../../helpers/atlas";
 import { loadFarmScene, type TFarmId } from "../../helpers/farmMapLoader";
 import {
@@ -17,6 +18,15 @@ import {
   setHouseUpgrades,
 } from "../../state/farm";
 import Farm from "./Farm";
+
+vi.mock("../../data/game/items.json", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("../../data/game/items.json")>();
+  const { withPlantAndFlames } =
+    await import("../../__mocks__/testPlantAndFlames");
+
+  return { ...original, items: withPlantAndFlames(original.items) };
+});
 
 class LoadingImage {
   onload?: () => void;
@@ -305,6 +315,252 @@ describe("animating the buildings", () => {
     expect(vi.getTimerCount()).toBe(0);
     expect(countDraws().plan).toBe(1);
     expect(millFrames()).toEqual(["0,1856"]);
+  });
+});
+
+function placed(
+  equipmentId: string,
+  fields: Partial<IInstalledEquipment> = {},
+): IInstalledEquipment {
+  return {
+    dateInstalled: 0,
+    equipmentId,
+    skin: equipmentId,
+    type: "equipment",
+    x: 1,
+    y: 2,
+    ...fields,
+  };
+}
+
+const torch = (fields: Partial<IInstalledEquipment> = {}) =>
+  placed("plain_torch", fields);
+
+const torchInHand: ISelectedItem = {
+  id: "plain_torch",
+  skin: "plain_torch",
+  type: "equipment",
+};
+
+const onTile1x1 = { clientX: 24, clientY: 24 };
+
+// The frame of each flame that the plan draws, in the order of the draws.
+function flameFramesOf(planCanvas: HTMLCanvasElement) {
+  return contextOf(planCanvas).drawImage.mock.calls.flatMap(
+    ([image, ...rect]: unknown[]) => {
+      const frame = testFlame.frames.findIndex(
+        (frameRect) => frameRect.join() === rect.slice(0, 4).join(),
+      );
+
+      return image instanceof HTMLImageElement &&
+        image.src.includes(atlasUrls.items) &&
+        frame !== -1
+        ? [frame]
+        : [];
+    },
+  );
+}
+
+function setPlanPieces(pieces: IInstalledEquipment[]) {
+  const byTile: IFarmEquipment = {};
+
+  pieces.forEach((piece) => {
+    byTile[piece.y] = { ...byTile[piece.y], [piece.x]: [piece] };
+  });
+  setEquipment(byTile);
+}
+
+function renderWithTorches(pieces: IInstalledEquipment[]) {
+  setPlanPieces(pieces);
+
+  const countDraws = renderFarm("forest");
+  const { planCanvas } = getCanvases();
+
+  return { countDraws, flameFrames: () => flameFramesOf(planCanvas) };
+}
+
+function renderWithTorchInHand(pieces: IInstalledEquipment[] = []) {
+  setPlanPieces(pieces);
+  render(() => (
+    <Farm
+      currentFarm="forest"
+      date={0}
+      images={mockImages}
+      selectedItem={torchInHand}
+      zoom={1}
+    />
+  ));
+
+  const { planCanvas } = getCanvases();
+
+  return {
+    flameFrames: () => flameFramesOf(planCanvas),
+    forgetDraws: () => {
+      contextOf(planCanvas).drawImage.mockClear();
+    },
+    planCanvas,
+    redTiles: () =>
+      contextOf(planCanvas).drawImage.mock.calls.flatMap(
+        ([image, x, y]: unknown[]) =>
+          image instanceof HTMLImageElement &&
+          image.src.includes("highlight-red") &&
+          typeof x === "number" &&
+          typeof y === "number"
+            ? [[x / 16, y / 16]]
+            : [],
+      ),
+  };
+}
+
+describe("animating the flames of the torches", () => {
+  it("draws the plan again at each 100 ms frame of a torch, with the frame of the time, and all flames in step", () => {
+    const { countDraws, flameFrames } = renderWithTorches([
+      torch(),
+      torch({ x: 3 }),
+    ]);
+
+    expect(countDraws()).toEqual({ map: 1, plan: 1 });
+    expect(flameFrames()).toEqual([0, 0]);
+
+    vi.advanceTimersByTime(99);
+
+    expect(countDraws().plan).toBe(1);
+
+    vi.advanceTimersByTime(1);
+
+    expect(countDraws()).toEqual({ map: 1, plan: 2 });
+    expect(flameFrames().slice(-2)).toEqual([1, 1]);
+
+    vi.advanceTimersByTime(300);
+
+    expect(countDraws().plan).toBe(5);
+    expect(flameFrames().slice(-2)).toEqual([0, 0]);
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
+  it("draws a flame on each torch of the plan, of each kind, all at the frame of the map clock", () => {
+    const { flameFrames } = renderWithTorches(
+      torchIds.map((torchId, index) => placed(torchId, { x: index })),
+    );
+
+    expect(flameFrames()).toEqual([0, 0, 0]);
+
+    [1, 2, 3, 0].forEach((frame) => {
+      vi.advanceTimersByTime(100);
+
+      expect(flameFrames().slice(-3)).toEqual([frame, frame, frame]);
+    });
+  });
+
+  it("draws a torch that goes on the plan later at the frame of the map clock, in step with the torches already there", () => {
+    const { flameFrames } = renderWithTorches([torch()]);
+
+    vi.advanceTimersByTime(250);
+    setPlanPieces([torch(), torch({ x: 3 })]);
+
+    expect(flameFrames().slice(-2)).toEqual([2, 2]);
+  });
+
+  it("sets no timer for a torch that is not on the farm on the date, or for a thing with no flame", () => {
+    const { countDraws, flameFrames } = renderWithTorches([
+      torch({ dateInstalled: 5 }),
+      placed("keg", { x: 3 }),
+    ]);
+
+    vi.advanceTimersByTime(5000);
+
+    expect(vi.getTimerCount()).toBe(0);
+    expect(countDraws().plan).toBe(1);
+    expect(flameFrames()).toEqual([]);
+  });
+
+  it("shows a still flame at its first frame when the device asks for reduced motion", () => {
+    stubReducedMotion();
+
+    const { countDraws, flameFrames } = renderWithTorches([torch()]);
+
+    vi.advanceTimersByTime(5000);
+
+    expect(vi.getTimerCount()).toBe(0);
+    expect(countDraws().plan).toBe(1);
+    expect(flameFrames()).toEqual([0]);
+  });
+
+  it("plays the flame of a torch in hand while the cursor is on the farm", () => {
+    const { flameFrames, planCanvas } = renderWithTorchInHand();
+
+    expect(vi.getTimerCount()).toBe(0);
+
+    fireEvent.mouseMove(planCanvas, onTile1x1);
+
+    expect(flameFrames().at(-1)).toBe(0);
+    expect(vi.getTimerCount()).toBe(1);
+
+    vi.advanceTimersByTime(100);
+
+    expect(flameFrames().at(-1)).toBe(1);
+
+    fireEvent.mouseOut(planCanvas);
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("draws the flame of a torch in hand at the frame of the map clock, in step with the torches on the plan", () => {
+    const { flameFrames, forgetDraws, planCanvas } = renderWithTorchInHand([
+      torch({ x: 3 }),
+    ]);
+
+    vi.advanceTimersByTime(250);
+    forgetDraws();
+    fireEvent.mouseMove(planCanvas, onTile1x1);
+
+    expect(flameFrames()).toEqual([2, 2]);
+
+    vi.advanceTimersByTime(50);
+
+    expect(flameFrames().slice(-2)).toEqual([3, 3]);
+  });
+
+  it("shows a still flame on a torch in hand when the device asks for reduced motion", () => {
+    stubReducedMotion();
+
+    const { flameFrames, planCanvas } = renderWithTorchInHand();
+
+    fireEvent.mouseMove(planCanvas, onTile1x1);
+    vi.advanceTimersByTime(5000);
+
+    expect(vi.getTimerCount()).toBe(0);
+    expect(new Set(flameFrames())).toEqual(new Set([0]));
+  });
+
+  it("draws no flame and sets no timer for a torch in hand on a red tile", () => {
+    const { flameFrames, planCanvas, redTiles } = renderWithTorchInHand([
+      placed("keg", { y: 1 }),
+    ]);
+
+    fireEvent.mouseMove(planCanvas, onTile1x1);
+    vi.advanceTimersByTime(5000);
+
+    expect(redTiles()).toContainEqual([1, 1]);
+    expect(flameFrames()).toEqual([]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("keeps the timer of a torch on the plan while the torch in hand is on a red tile", () => {
+    const { flameFrames, forgetDraws, planCanvas } = renderWithTorchInHand([
+      placed("keg", { y: 1 }),
+      torch({ x: 3 }),
+    ]);
+
+    forgetDraws();
+    fireEvent.mouseMove(planCanvas, onTile1x1);
+
+    expect(flameFrames()).toEqual([0]);
+    expect(vi.getTimerCount()).toBe(1);
+
+    vi.advanceTimersByTime(100);
+
+    expect(flameFrames()).toEqual([0, 1]);
   });
 });
 

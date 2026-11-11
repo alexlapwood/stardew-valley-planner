@@ -1,6 +1,15 @@
 import { equipmentForRegion } from "../helpers/equipmentPlacement";
 import { readFarmData, toSavedFarmData } from "./farmData";
 
+vi.mock("../data/game/items.json", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("../data/game/items.json")>();
+  const { withPlantAndFlames } =
+    await import("../__mocks__/testPlantAndFlames");
+
+  return { ...original, items: withPlantAndFlames(original.items) };
+});
+
 const validCrop = {
   cropId: "parsnip",
   dateDestroyed: 4,
@@ -920,6 +929,92 @@ describe("Farm data", () => {
         expect(cell).toEqual(steppingStone);
         expect(cell).not.toHaveProperty("variant");
       });
+
+      it("drops a variant of a thing with 1 look, and keeps the cell", () => {
+        const read = readFarmData(
+          farmWithEquipment({ ...validEquipment, variant: 3 }),
+        );
+
+        expect(read?.badItems).toEqual([]);
+        expect(read?.data.equipment).toEqual({ 3: { 7: [validEquipment] } });
+      });
+    });
+
+    // The test cactus has 16 bottoms, 24 middles and 24 tops.
+    describe("cactus parts", () => {
+      const cactus = {
+        ...validEquipment,
+        equipmentId: "cactus",
+        skin: "cactus",
+      };
+
+      it("keeps the parts as they are, also a part that the data does not have", () => {
+        [
+          { bottom: 0, middle: 0, top: 0 },
+          { bottom: 15, middle: 23, top: 23 },
+          { bottom: 16, middle: 24, top: 9000 },
+        ].forEach((parts) => {
+          const cell = { ...cactus, parts };
+          const read = readFarmData(farmWithEquipment(cell));
+
+          expect(read?.badItems).toEqual([]);
+          expect(read?.data.equipment).toEqual({ 3: { 7: [cell] } });
+        });
+      });
+
+      it("drops parts that are not 3 whole numbers from 0, and keeps the cell", () => {
+        [
+          { bottom: -1, middle: 0, top: 0 },
+          { bottom: 0, middle: 1.5, top: 0 },
+          { bottom: 0, middle: 0, top: "3" },
+          { bottom: 0, middle: 0 },
+          [0, 0, 0],
+          7,
+          null,
+        ].forEach((parts) => {
+          const read = readFarmData(farmWithEquipment({ ...cactus, parts }));
+
+          expect(read?.badItems).toEqual([]);
+          expect(read?.data.equipment).toEqual({ 3: { 7: [cactus] } });
+        });
+      });
+
+      it("drops the parts of a thing that is not a plant, and keeps the cell", () => {
+        const read = readFarmData(
+          farmWithEquipment({
+            ...validEquipment,
+            parts: { bottom: 0, middle: 0, top: 0 },
+          }),
+        );
+
+        expect(read?.badItems).toEqual([]);
+        expect(read?.data.equipment).toEqual({ 3: { 7: [validEquipment] } });
+      });
+
+      it("does not keep a variant on a cactus, and keeps its parts", () => {
+        const parts = { bottom: 2, middle: 5, top: 7 };
+        const read = readFarmData(
+          farmWithEquipment({ ...cactus, parts, variant: 3 }),
+        );
+
+        expect(read?.badItems).toEqual([]);
+        expect(read?.data.equipment).toEqual({
+          3: { 7: [{ ...cactus, parts }] },
+        });
+      });
+    });
+
+    it("reads a torch with a field that it does not know, and keeps the torch", () => {
+      const torch = {
+        ...validEquipment,
+        equipmentId: "plain_torch",
+        glow: true,
+        skin: "plain_torch",
+      };
+      const read = readFarmData(farmWithEquipment(torch));
+
+      expect(read?.badItems).toEqual([]);
+      expect(read?.data.equipment).toEqual({ 3: { 7: [torch] } });
     });
 
     // The Oak Bench has 4 looks, and the Oak Table does not turn.
@@ -1144,6 +1239,63 @@ describe("Farm data", () => {
       expect(readFarmData(saved)?.data.equipment).toEqual({
         3: { 7: [front], 8: [back] },
       });
+    });
+
+    it("saves the parts of a cactus as they are, with no variant, and reads them back", () => {
+      const picks = { bottom: 15, middle: 2, top: 9000 };
+      const [cactus] = equipmentForRegion(
+        { id: "cactus", type: "equipment" },
+        { x1: 6, x2: 6, y1: 3, y2: 3 },
+        4,
+        (_x, _y, slot) => (slot === "variant" ? 0 : picks[slot]),
+      );
+      const saved = JSON.parse(
+        toSavedFarmData({
+          buildings: [],
+          crops: {},
+          cutBushes: [],
+          date: 0,
+          equipment: { 3: { 6: [cactus] } },
+          farm: "beach",
+          houseUpgrades: [],
+          petBowlPaints,
+        }),
+      ) as { equipment: IFarmEquipment };
+
+      expect(saved.equipment[3][6][0]).toHaveProperty("parts", picks);
+      expect(saved.equipment[3][6][0]).not.toHaveProperty("variant");
+      expect(readFarmData(saved)?.badItems).toEqual([]);
+      expect(readFarmData(saved)?.data.equipment).toEqual({
+        3: { 6: [cactus] },
+      });
+    });
+
+    it("saves the variant of each Stepping Stone as it is, with no parts, and reads it back", () => {
+      const [first, last] = equipmentForRegion(
+        { id: "flooring", skin: "stepping_stone_path", type: "equipment" },
+        { x1: 6, x2: 7, y1: 3, y2: 3 },
+        4,
+        (x, _y, slot) => (slot === "variant" ? x + 8 : 0),
+      ).toSorted((a, b) => a.x - b.x);
+      const equipment = { 3: { 6: [first], 7: [last] } };
+      const saved = JSON.parse(
+        toSavedFarmData({
+          buildings: [],
+          crops: {},
+          cutBushes: [],
+          date: 0,
+          equipment,
+          farm: "beach",
+          houseUpgrades: [],
+          petBowlPaints,
+        }),
+      ) as { equipment: IFarmEquipment };
+
+      expect(saved.equipment[3][6][0]).toHaveProperty("variant", 14);
+      expect(saved.equipment[3][7][0]).toHaveProperty("variant", 15);
+      expect(saved.equipment[3][6][0]).not.toHaveProperty("parts");
+      expect(readFarmData(saved)?.badItems).toEqual([]);
+      expect(readFarmData(saved)?.data.equipment).toEqual(equipment);
     });
 
     it("does not save the plan ID or the plan name", () => {

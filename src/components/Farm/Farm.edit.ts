@@ -21,12 +21,12 @@ import {
   type IFixedUpgradeItem,
   isFixedUpgradeItem,
 } from "../../helpers/fixedBuildingOrders";
-import type { TPickFloorVariant } from "../../helpers/floorVariant";
 import {
   checkCropsToPlant,
   type ICurrentItems,
 } from "../../helpers/itemPlacement";
 import { cropsForRegion } from "../../helpers/itemPreview";
+import type { TPickRandom } from "../../helpers/randomPicker";
 import { checkTreesToPlant, treesForRegion } from "../../helpers/treePlacement";
 import {
   buildings,
@@ -52,7 +52,7 @@ import type { IRegion } from "./Farm.region";
 interface IFarmEditState {
   date: number;
   farmMap: IFarmMap;
-  pickFloorVariant: TPickFloorVariant;
+  pickRandom: TPickRandom;
 }
 
 function getCurrentItems(): ICurrentItems {
@@ -204,7 +204,7 @@ function orderFixedUpgrade(
 export function applyItem(
   selectedItem: ISelectedItem,
   highlightedRegion: IRegion,
-  { date, farmMap, pickFloorVariant }: IFarmEditState,
+  { date, farmMap, pickRandom }: IFarmEditState,
 ): IBuild | undefined {
   if (selectedItem.type === "crop") {
     plantCrops(
@@ -222,12 +222,7 @@ export function applyItem(
 
   if (selectedItem.type === "equipment") {
     installEquipment(
-      equipmentForRegion(
-        selectedItem,
-        highlightedRegion,
-        date,
-        pickFloorVariant,
-      ),
+      equipmentForRegion(selectedItem, highlightedRegion, date, pickRandom),
       farmMap,
     );
   }

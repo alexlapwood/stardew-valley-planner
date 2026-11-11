@@ -7,11 +7,13 @@ import {
   type IPlacedInDrag,
   placeAlongDrag,
 } from "./dragPlacement";
-import { isRandomFloor, type TPickFloorVariant } from "./floorVariant";
+import { floorVariantCount, isRandomFloor } from "./floorVariant";
 import { isStoredTurn } from "./furniture";
 import { fitEquipment, type ICurrentItems } from "./itemPlacement";
-import { getDefaultSkin } from "./items";
+import { getDefaultSkin, getItemSkin } from "./items";
 import { getThingTiles } from "./planThings";
+import { pickPlantParts } from "./plantParts";
+import type { TPickRandom } from "./randomPicker";
 import { getShownPlan } from "./shownDays";
 import { isInTheWayOf } from "./tileSharing";
 
@@ -21,12 +23,11 @@ export function equipmentForRegion(
   selectedItem: ISelectedItem,
   highlightedRegion: IDragRegion,
   date: number,
-  pickFloorVariant?: TPickFloorVariant,
+  pickRandom?: TPickRandom,
 ) {
   const skin = selectedItem.skin ?? getDefaultSkin(selectedItem.id);
-  const pickVariant = isRandomFloor(selectedItem.id, skin)
-    ? pickFloorVariant
-    : undefined;
+  const hasVariant = isRandomFloor(selectedItem.id, skin);
+  const plantParts = getItemSkin(selectedItem.id, skin)?.plantParts;
   const turn = isStoredTurn(selectedItem.id, skin, selectedItem.turn)
     ? selectedItem.turn
     : undefined;
@@ -41,8 +42,19 @@ export function equipmentForRegion(
       y,
     };
 
-    if (pickVariant !== undefined) {
-      equipmentToInstall.variant = pickVariant(x, y);
+    if (pickRandom !== undefined && hasVariant) {
+      equipmentToInstall.variant = pickRandom(
+        x,
+        y,
+        "variant",
+        floorVariantCount,
+      );
+    }
+
+    if (pickRandom !== undefined && plantParts !== undefined) {
+      equipmentToInstall.parts = pickPlantParts(plantParts, (slot, count) =>
+        pickRandom(x, y, slot, count),
+      );
     }
 
     if (turn !== undefined) {

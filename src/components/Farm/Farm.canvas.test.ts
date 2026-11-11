@@ -233,7 +233,7 @@ function drawWithTree(
     equipment,
     highlightedRegion,
     images: mockImages,
-    pickFloorVariant: () => 0,
+    pickRandom: () => 0,
     scene: makeScene(),
   });
 
@@ -299,7 +299,7 @@ describe("drawPlan", () => {
         4: { 2: [scarecrow(2, 4)] },
       },
       images: mockImages,
-      pickFloorVariant: () => 0,
+      pickRandom: () => 0,
       scene,
     });
 
@@ -369,7 +369,7 @@ describe("drawPlan", () => {
         5: { 4: [scarecrow(4, 5)] },
       },
       images: mockImages,
-      pickFloorVariant: () => 0,
+      pickRandom: () => 0,
       scene,
     });
 
@@ -397,7 +397,7 @@ describe("drawPlan", () => {
       date: 28,
       equipment: { 5: { 3: [{ ...scarecrow(3, 5), dateDestroyed: 7 }] } },
       images: mockImages,
-      pickFloorVariant: () => 0,
+      pickRandom: () => 0,
       scene,
     });
 
@@ -422,7 +422,7 @@ describe("drawPlan", () => {
         date,
         equipment: { 3: { 4: [scarecrow(4, 3), chest] } },
         images: mockImages,
-        pickFloorVariant: () => 0,
+        pickRandom: () => 0,
         scene: makeScene(),
       });
 
@@ -580,7 +580,7 @@ describe("drawPlan", () => {
       equipment: { 6: { 6: [floor] } },
       highlightedRegion: { x1: 5, x2: 5, y1: 5, y2: 5 },
       images: mockImages,
-      pickFloorVariant: () => 0,
+      pickRandom: () => 0,
       scene,
       selectedItem: { id: "parsnip", type: "crop" },
     });
@@ -623,7 +623,7 @@ describe("drawPlan", () => {
         6: { 6: [installed("flooring", "wood_floor", 6, 6)] },
       },
       images: mockImages,
-      pickFloorVariant: () => 0,
+      pickRandom: () => 0,
       scene: makeScene(),
     });
 
@@ -709,7 +709,7 @@ function drawWithBuildings(
     equipment,
     highlightedRegion,
     images: mockImages,
-    pickFloorVariant: () => 0,
+    pickRandom: () => 0,
     scene: makeScene(),
     selectedItem,
   });
@@ -896,7 +896,7 @@ function drawErase(
     equipment,
     highlightedRegion,
     images: mockImages,
-    pickFloorVariant: () => 0,
+    pickRandom: () => 0,
     scene: makeScene(),
     selectedItem: { id: "pick-axe", type: "tool" },
   });
@@ -1009,7 +1009,7 @@ function drawPreview(
     equipment,
     highlightedRegion,
     images: mockImages,
-    pickFloorVariant: () => 0,
+    pickRandom: () => 0,
     scene,
     selectedItem,
   });
@@ -1204,7 +1204,7 @@ function drawUpgrade(
     equipment: {},
     highlightedRegion,
     images: mockImages,
-    pickFloorVariant: () => 0,
+    pickRandom: () => 0,
     scene: makeScene(),
     selectedItem,
     time: 0,
@@ -1342,7 +1342,7 @@ function drawSite(
     date,
     equipment: {},
     images: mockImages,
-    pickFloorVariant: () => 0,
+    pickRandom: () => 0,
     scene: makeScene(),
     time: 0,
   });
@@ -1529,7 +1529,7 @@ function drawFixed(
     greenhouseRepair,
     houseUpgrades,
     images: mockImages,
-    pickFloorVariant: () => 0,
+    pickRandom: () => 0,
     scene: makeScene(),
     time: 0,
   });
@@ -1706,7 +1706,7 @@ function drawSkins(
     highlightedRegion,
     images: mockImages,
     petBowlPaints,
-    pickFloorVariant: () => 0,
+    pickRandom: () => 0,
     scene: makeScene(),
     selectedItem,
     time: 0,
@@ -1800,7 +1800,7 @@ describe("drawPlan with skins and paints", () => {
       equipment: { 5: { 14: [installed("flooring", "wood_floor", 14, 5)] } },
       images: mockImages,
       petBowlPaints: [{ datePainted: 3, skin: "hay_pet_bowl" }],
-      pickFloorVariant: () => 0,
+      pickRandom: () => 0,
       scene: makeScene(),
       time: 0,
     });
@@ -1892,7 +1892,7 @@ function drawColors(
     date,
     equipment: {},
     images: mockImages,
-    pickFloorVariant: () => 0,
+    pickRandom: () => 0,
     scene: makeScene(),
     time: 0,
     ...options,
@@ -2040,7 +2040,7 @@ function drawAreas(
     equipment,
     highlightedRegion,
     images: mockImages,
-    pickFloorVariant: () => 0,
+    pickRandom: () => 0,
     scene: makeOpenScene(),
     selectedItem,
   });
@@ -2218,7 +2218,7 @@ function drawAnimated(
     equipment,
     highlightedRegion,
     images: mockImages,
-    pickFloorVariant: () => 0,
+    pickRandom: () => 0,
     scene: makeOpenScene(),
     selectedItem,
     time,

@@ -1,18 +1,18 @@
 import type { IDragRegion } from "./dragPlacement";
 import { checkEquipmentDrag, equipmentForRegion } from "./equipmentPlacement";
 import { forEachTileInRegion } from "./farm";
-import type { TPickFloorVariant } from "./floorVariant";
 import { checkCropsToPlant, type ICurrentItems } from "./itemPlacement";
+import type { TPickRandom } from "./randomPicker";
 import { findEarlyEnd, type IEarlyEnd } from "./shownDays";
 import { previewTreesToPlant, treesForRegion } from "./treePlacement";
 
-// pickFloorVariant gives the look of a random floor, which only the sprite
-// of the preview needs.
+// pickRandom gives the random look of a thing, which only the sprite of the
+// preview needs.
 export interface IItemRequest {
   currentItems: ICurrentItems;
   date: number;
   farmMap: IFarmMap;
-  pickFloorVariant?: TPickFloorVariant;
+  pickRandom?: TPickRandom;
   region: IDragRegion;
   selectedItem: ISelectedItem;
 }
@@ -57,7 +57,7 @@ function checkItems({
   currentItems,
   date,
   farmMap,
-  pickFloorVariant,
+  pickRandom,
   region,
   selectedItem,
 }: IItemRequest): IItemCheck | undefined {
@@ -110,7 +110,7 @@ function checkItems({
   }
 
   const check = checkEquipmentDrag(
-    equipmentForRegion(selectedItem, region, date, pickFloorVariant),
+    equipmentForRegion(selectedItem, region, date, pickRandom),
     currentItems,
     farmMap,
   );
