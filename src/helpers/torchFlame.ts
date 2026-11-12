@@ -1,5 +1,6 @@
 import { isOnDay } from "./daySpan";
 import { forEachFarmItem } from "./farm";
+import { getHeldTorch } from "./heldTorch";
 import { getDefaultSkin, getItemSkin } from "./items";
 import type { TNextChange } from "./mapFrames";
 import { getShownDays, type IPlanThings } from "./shownDays";
@@ -38,12 +39,29 @@ export function getFlamesNextChange(
     );
 }
 
+const getGroundTorchFlame = ({ equipmentId, skin }: TFlameThing) =>
+  getItemSkin(equipmentId, skin)?.torch?.flame;
+
+// A table draws a torch that it holds with no flame (renderHeld), and a
+// sprinkler and a fence draw the torch in their torch slot with the flame of
+// a held torch (heldTorch). A torch object on the ground has its own flame
+// (renderEquipment).
+export function getThingFlame(
+  piece: Pick<IInstalledEquipment, "equipmentId" | "skin" | "slot">,
+) {
+  if (piece.slot === undefined) {
+    return getFlame(piece) ?? getGroundTorchFlame(piece);
+  }
+
+  return piece.slot === "torch" ? getHeldTorch(piece)?.flame : undefined;
+}
+
 // The flames of the torches that show on the date.
 export function getShownFlames(plan: IPlanThings, date: number) {
   const flames = new Set<IItemFlame>();
 
   forEachFarmItem(plan.currentEquipment, (piece) => {
-    const flame = getFlame(piece);
+    const flame = getThingFlame(piece);
 
     if (flame !== undefined && isOnDay(getShownDays(plan, piece), date)) {
       flames.add(flame);
@@ -53,11 +71,18 @@ export function getShownFlames(plan: IPlanThings, date: number) {
   return [...flames];
 }
 
+// The flame that the item in hand can show, on the ground or in a holder.
 export function getItemFlame(item: ISelectedItem | undefined) {
-  return item?.type === "equipment"
-    ? getFlame({
-        equipmentId: item.id,
-        skin: item.skin ?? getDefaultSkin(item.id),
-      })
-    : undefined;
+  if (item?.type !== "equipment") {
+    return undefined;
+  }
+
+  const thing = {
+    equipmentId: item.id,
+    skin: item.skin ?? getDefaultSkin(item.id),
+  };
+
+  return (
+    getFlame(thing) ?? getGroundTorchFlame(thing) ?? getHeldTorch(thing)?.flame
+  );
 }

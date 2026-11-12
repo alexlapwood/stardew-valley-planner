@@ -5,22 +5,18 @@ import {
 } from "../../helpers/buildingOrders";
 import { checkPaint, type IPaintRequest } from "../../helpers/buildingPaint";
 import type { IBuildingCheck } from "../../helpers/buildingPlacement";
-import { describeRefusal } from "../../helpers/buildingReasons";
 import type { TBuildingRefusal } from "../../helpers/buildingRules";
-import { describeEarlyEnds } from "../../helpers/earlyEndReasons";
 import {
   checkFixedOrder,
   type IFixedUpgradeItem,
   isFixedUpgradeItem,
 } from "../../helpers/fixedBuildingOrders";
 import type { ICurrentItems } from "../../helpers/itemPlacement";
-import { previewItems } from "../../helpers/itemPreview";
 import {
   findEarlyEnd,
   getShownPlanBuildings,
   type IEarlyEnd,
 } from "../../helpers/shownDays";
-import type { ITooltipLine } from "../../helpers/tooltip";
 import type { IRegion } from "./Farm.region";
 
 // buildings, houseColorPaints and petBowlPaints are the plan as the click
@@ -35,12 +31,6 @@ export interface IBuildingPreview {
   newBuilding?: IPlannedBuilding;
   petBowlPaints?: readonly IPlannedPaint[];
   refusal?: TBuildingRefusal;
-}
-
-// tile is the tile under the cursor.
-export interface IPlanNotice {
-  lines: ITooltipLine[];
-  tile: IFarmTile;
 }
 
 export interface IPreviewState {
@@ -184,56 +174,4 @@ export function getBuildingPreview(
         ...preview,
         buildings: getShownPlanBuildings(state.currentItems, preview.buildings),
       };
-}
-
-function describeRefusalOf(refusal: TBuildingRefusal): ITooltipLine[] {
-  const line = describeRefusal(refusal);
-
-  return line === undefined ? [] : [line];
-}
-
-function describeEarlyEndsOf(
-  state: IPreviewState,
-  region: IRegion,
-  preview: IBuildingPreview | undefined,
-): ITooltipLine[] {
-  const { currentItems, date, farmMap, selectedItem } = state;
-
-  if (preview?.newBuilding !== undefined) {
-    return preview.earlyEnd === undefined
-      ? []
-      : describeEarlyEnds([preview.newBuilding], [preview.earlyEnd], date);
-  }
-
-  const items =
-    selectedItem === undefined
-      ? undefined
-      : previewItems({ currentItems, date, farmMap, region, selectedItem });
-
-  return items === undefined
-    ? []
-    : describeEarlyEnds(items.placed, items.earlyEnds, date);
-}
-
-// preview is the building preview of the same state, when the caller has it.
-// A refused click puts nothing down, so only its reason shows.
-export function getPlanNotice(
-  state: IPreviewState,
-  preview = getBuildingPreview(state),
-): IPlanNotice | undefined {
-  const { highlightedRegion } = state;
-  const refusal = preview?.refusal;
-
-  if (highlightedRegion === undefined) {
-    return undefined;
-  }
-
-  const lines =
-    refusal === undefined
-      ? describeEarlyEndsOf(state, highlightedRegion, preview)
-      : describeRefusalOf(refusal);
-
-  return lines.length === 0
-    ? undefined
-    : { lines, tile: { x: highlightedRegion.x1, y: highlightedRegion.y1 } };
 }

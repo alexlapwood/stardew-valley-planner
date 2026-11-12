@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- 1 algorithm: each pass of cuts uses cutAt and the tile indexes of the passes before it */
 import { getBushTiles } from "./bushes";
 import {
   forEachTreeNear,
@@ -6,8 +7,14 @@ import {
   isTooClose,
 } from "./endRules";
 import { forEachFarmItem } from "./farm";
+import { findStoredHolder } from "./holderFinds";
 import { getDoorTile, getFootprintTiles } from "./plannedBuildings";
-import { getStartDay, getThingTiles, type TPlanThing } from "./planThings";
+import {
+  getStartDay,
+  getThingTiles,
+  isHeldThing,
+  type TPlanThing,
+} from "./planThings";
 import { addTo, thingsAt, type TTileIndex } from "./tileIndex";
 
 // The first day of each thing that a later thing on its tiles ends.
@@ -18,12 +25,14 @@ export interface IItemCuts {
   items: TTileIndex<TFarmItem>;
 }
 
-// cuts are the cuts that the buildings make or take, and itemCuts the cuts
-// between the crops, the trees and the items.
+// cuts are the cuts that the buildings make or take, itemCuts the cuts
+// between the crops, the trees and the items, and holderCuts the ends of the
+// held things, which end with their holders.
 export interface IBuildingCuts {
   buildings: TTileIndex<IPlannedBuilding>;
   cuts: TCuts<TPlanThing>;
   doors: TTileIndex<IPlannedBuilding>;
+  holderCuts: TCuts<TPlanThing>;
   itemCuts: IItemCuts;
 }
 
@@ -95,6 +104,7 @@ export function findBuildingCuts(
     buildings: new Map(),
     cuts: new Map(),
     doors: new Map(),
+    holderCuts: new Map(),
     itemCuts,
   };
   const { buildings, cuts, doors } = found;
@@ -126,11 +136,12 @@ export function findBuildingCuts(
       cutAtDoor(found, building, tile);
     });
   });
+  findHolderCuts(found);
 
   return found;
 }
 
-export function getCut({ cuts, itemCuts }: IBuildingCuts, thing: TPlanThing) {
+function getTileCut({ cuts, itemCuts }: IBuildingCuts, thing: TPlanThing) {
   const itemCut = itemCuts.cuts.get(thing);
   const buildingCut = cuts.get(thing);
 
@@ -139,6 +150,44 @@ export function getCut({ cuts, itemCuts }: IBuildingCuts, thing: TPlanThing) {
   }
 
   return Math.min(itemCut, buildingCut);
+}
+
+const earliest = (...days: (number | undefined)[]) =>
+  days.reduce<number | undefined>(
+    (first, day) =>
+      day === undefined || (first !== undefined && first <= day) ? first : day,
+    undefined,
+  );
+
+// The day that a holder goes: its stored end, or a cut. A holder is never
+// held, so it has no holder cut.
+export function getHolderEnd(
+  found: IBuildingCuts,
+  holder: IInstalledEquipment,
+) {
+  return earliest(holder.dateDestroyed, getTileCut(found, holder));
+}
+
+// A held thing ends when its holder goes, and a held thing with no holder on
+// its start day never shows. This is the only cut that comes from an end and
+// not from a start day. A held thing is never a holder, so the cut goes no
+// further.
+function findHolderCuts(found: IBuildingCuts) {
+  found.itemCuts.items.forEach(({ things }) => {
+    things.filter(isHeldThing).forEach((held) => {
+      const holder = findStoredHolder(things, held);
+      const end =
+        holder === undefined ? held.dateInstalled : getHolderEnd(found, holder);
+
+      if (end !== undefined) {
+        cutAt(found.holderCuts, held, end);
+      }
+    });
+  });
+}
+
+export function getCut(found: IBuildingCuts, thing: TPlanThing) {
+  return earliest(getTileCut(found, thing), found.holderCuts.get(thing));
 }
 
 // The game cannot take away a bush that is not destroyable

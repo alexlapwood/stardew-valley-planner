@@ -13,9 +13,18 @@ import {
 
 const tileKey = ({ x, y }: IFarmTile) => `${x},${y}`;
 
+type THolders = IItemPreview["holders"];
+
 // A thing sorts in the bottom row of its box (renderItems), and a floor and
-// a rug draw on the ground.
-function getThingDepth(thing: TFarmItem): TTileDepth {
+// a rug draw on the ground. A held thing sorts in the bottom row of its
+// holder, over the holder.
+function getThingDepth(thing: TFarmItem, holders: THolders): TTileDepth {
+  const holder = holders?.get(thing);
+
+  if (holder !== undefined) {
+    return { layer: "held", row: getBottomRow(holder) };
+  }
+
   if (isFloorThing(thing)) {
     return "floor";
   }
@@ -25,12 +34,14 @@ function getThingDepth(thing: TFarmItem): TTileDepth {
     : { layer: "item", row: getBottomRow(thing) };
 }
 
-function getDepthByTile(things: readonly TFarmItem[]) {
+function getDepthByTile(things: readonly TFarmItem[], holders: THolders) {
   const depths = new Map<string, TTileDepth>();
 
   things.forEach((thing) => {
-    getThingTiles(thing).forEach((tile) => {
-      depths.set(tileKey(tile), getThingDepth(thing));
+    const holder = holders?.get(thing);
+
+    getThingTiles(holder ?? thing).forEach((tile) => {
+      depths.set(tileKey(tile), getThingDepth(thing, holders));
     });
   });
 
@@ -76,7 +87,10 @@ export function getItemMarks(preview: IItemPreview | undefined): TTileMark[] {
     return [];
   }
 
-  const depths = getDepthByTile([...preview.placed, ...preview.refused]);
+  const depths = getDepthByTile(
+    [...preview.placed, ...preview.refused],
+    preview.holders,
+  );
   const depthAt = (tile: IFarmTile): TTileDepth =>
     depths.get(tileKey(tile)) ?? { layer: "item", row: tile.y };
   const amber = new Set(

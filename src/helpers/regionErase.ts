@@ -5,9 +5,9 @@ import { type IFixedErase, planFixedErase } from "./fixedBuildingErase";
 import {
   destroyCrops,
   destroyEquipment,
-  type ICurrentItems,
   type TFarmItemDays,
-} from "./itemPlacement";
+} from "./itemErase";
+import type { ICurrentItems } from "./itemPlacement";
 import { getShownDays } from "./shownDays";
 import { findRegionTops } from "./tileLayers";
 

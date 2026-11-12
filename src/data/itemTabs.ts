@@ -1,3 +1,4 @@
+import { isHeldOnlyItem } from "../helpers/holders";
 import { items } from "./game/items.json";
 
 export type TItemTabId = "decorations" | "furniture" | "items";
@@ -5,7 +6,9 @@ export type TItemTabId = "decorations" | "furniture" | "items";
 type TTableTabId = Exclude<TItemTabId, "furniture">;
 
 // The game data has no menu tabs, so this hand-made table puts each item from
-// items.json in one side panel tab. Furniture goes in its own tab by its kind.
+// items.json in one side panel tab. Furniture goes in its own tab by its
+// kind, and the held-only objects and the hats in the Items tab by their
+// flag.
 export const itemTabIds: Readonly<Record<string, TTableTabId>> = {
   ancient_stool: "decorations",
   ancient_table: "decorations",
@@ -35,8 +38,11 @@ export const itemTabIds: Readonly<Record<string, TTableTabId>> = {
   chest: "items",
   chicken_statue: "decorations",
   coffee_maker: "items",
+  crab_pot: "items",
   crate: "decorations",
   crystalarium: "items",
+  cursed_mannequin_f: "decorations",
+  cursed_mannequin_m: "decorations",
   dead_tree: "decorations",
   deconstructor: "items",
   decorative_pitcher: "decorations",
@@ -78,6 +84,8 @@ export const itemTabIds: Readonly<Record<string, TTableTabId>> = {
   locked_door: "decorations",
   log_section: "decorations",
   loom: "items",
+  mannequin_f: "decorations",
+  mannequin_m: "decorations",
   mayonnaise_machine: "items",
   mini_forge: "items",
   mini_jukebox: "decorations",
@@ -145,6 +153,10 @@ export const itemTabIds: Readonly<Record<string, TTableTabId>> = {
 export function getItemTabId(itemId: string): TItemTabId | undefined {
   if (Object.hasOwn(items, itemId) && items[itemId].kind === "furniture") {
     return "furniture";
+  }
+
+  if (isHeldOnlyItem(itemId)) {
+    return "items";
   }
 
   return Object.hasOwn(itemTabIds, itemId) ? itemTabIds[itemId] : undefined;

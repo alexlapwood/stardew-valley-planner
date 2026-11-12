@@ -1,6 +1,8 @@
 import { isStoredVariant } from "../helpers/floorVariant";
 import { isStoredTurn } from "../helpers/furniture";
+import { canBeHeld, isHeldSlot } from "../helpers/holders";
 import { isStoredPlantParts } from "../helpers/plantParts";
+import { getSignText } from "../helpers/signText";
 
 type Cell = Record<string, unknown>;
 
@@ -66,6 +68,58 @@ function withoutBadParts(cell: Cell) {
   return rest;
 }
 
+// A slot that no holder takes the thing in is dropped, not the cell, so the
+// thing stays on the ground. A held-only object or hat with no slot is a bad
+// cell (farmData). The slot goes after the turn, because a piece fits a table
+// only in a turn of 1 tile. The holder on the tile of a held thing must take
+// it too, or the thing never shows (holders).
+function withoutBadSlot(cell: Cell) {
+  const { slot } = cell;
+
+  if (
+    slot === undefined ||
+    (isHeldSlot(slot) &&
+      isItemOfCell(cell, (equipmentId, skin) =>
+        canBeHeld(
+          {
+            equipmentId,
+            skin,
+            turn: typeof cell.turn === "number" ? cell.turn : undefined,
+          },
+          slot,
+        ),
+      ))
+  ) {
+    return cell;
+  }
+
+  const { slot: _slot, ...rest } = cell;
+
+  return rest;
+}
+
+// Only a Text Sign on the ground has text, so the text goes after the slot.
+// Text that is too long is cut, and empty text is dropped, as the game keeps
+// it, and so are the characters that the font does not have (signText).
+function withCleanText(cell: Cell) {
+  if (cell.text === undefined) {
+    return cell;
+  }
+
+  const { text, ...rest } = cell;
+  const { equipmentId, skin } = cell;
+  const kept =
+    cell.slot === undefined &&
+    typeof equipmentId === "string" &&
+    typeof skin === "string"
+      ? getSignText(equipmentId, skin, text)
+      : undefined;
+
+  return kept === undefined ? rest : { ...rest, text: kept };
+}
+
 export function cleanEquipmentCell(cell: Cell) {
-  return withoutBadParts(withoutBadTurn(withoutBadVariant(cell)));
+  return withCleanText(
+    withoutBadSlot(withoutBadParts(withoutBadTurn(withoutBadVariant(cell)))),
+  );
 }

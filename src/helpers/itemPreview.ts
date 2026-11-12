@@ -2,6 +2,7 @@ import type { IDragRegion } from "./dragPlacement";
 import { checkEquipmentDrag, equipmentForRegion } from "./equipmentPlacement";
 import { forEachTileInRegion } from "./farm";
 import { checkCropsToPlant, type ICurrentItems } from "./itemPlacement";
+import { getThingTiles } from "./planThings";
 import type { TPickRandom } from "./randomPicker";
 import { findEarlyEnd, type IEarlyEnd } from "./shownDays";
 import { previewTreesToPlant, treesForRegion } from "./treePlacement";
@@ -23,11 +24,13 @@ export interface IItemRequest {
 // and refusedTiles are the tiles that take the new things and that do not,
 // so a piece of furniture that does not go down can still show the good
 // tiles of its box. gapTiles are the tiles of the drag that get no thing
-// only because of the gap (dragGap), with no box of a thing on them.
+// only because of the gap (dragGap), with no box of a thing on them. holders
+// has the holder of each held thing.
 interface IItemCheck {
   blocked: TFarmItem[];
   blockerTiles: IFarmTile[];
   gapTiles: IFarmTile[];
+  holders?: ReadonlyMap<TFarmItem, IInstalledEquipment>;
   placed: TFarmItem[];
   placedTiles: IFarmTile[];
   refused: TFarmItem[];
@@ -119,6 +122,7 @@ function checkItems({
     blocked: [],
     blockerTiles: [],
     gapTiles: check.gapTiles,
+    holders: check.holders,
     placed: check.installableEquipment,
     placedTiles: check.freeTiles,
     refused: check.notInstallableEquipment,
@@ -156,6 +160,20 @@ export function getHandItems(preview: IItemPreview | undefined): IHandItems {
   return hand;
 }
 
+// A held thing that ends early has amber on all the tiles of its holder, as
+// its green tiles are.
+function findPreviewEnd(
+  currentItems: ICurrentItems,
+  thing: TFarmItem,
+  holder: IInstalledEquipment | undefined,
+) {
+  const earlyEnd = findEarlyEnd(currentItems, thing);
+
+  return earlyEnd === undefined || holder === undefined
+    ? earlyEnd
+    : { ...earlyEnd, tiles: getThingTiles(holder) };
+}
+
 // The amber tiles of the canvas and the count of the notice must agree, so
 // both come from this preview.
 export function previewItems(request: IItemRequest): IItemPreview | undefined {
@@ -166,7 +184,11 @@ export function previewItems(request: IItemRequest): IItemPreview | undefined {
     : {
         ...check,
         earlyEnds: check.placed.flatMap((thing) => {
-          const earlyEnd = findEarlyEnd(request.currentItems, thing);
+          const earlyEnd = findPreviewEnd(
+            request.currentItems,
+            thing,
+            check.holders?.get(thing),
+          );
 
           return earlyEnd === undefined ? [] : [earlyEnd];
         }),

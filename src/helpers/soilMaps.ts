@@ -1,8 +1,10 @@
+/* oxlint-disable max-lines -- the soil, water and scarecrow maps share the range marks and the rule for things on the ground */
 import { forEachFarmItem, isCropHereToday, isEquipmentHereToday } from "./farm";
 import { getFarmItemTiles } from "./furniture";
 import { getItemSkin, getRangeOffsets } from "./items";
 import { canPlantAt, canWaterAt, type IPlacementDays } from "./placementRules";
 import { isRugThing } from "./planThings";
+import { getWaterRangeOn } from "./sprinklerRange";
 import { isTreeHereToday } from "./tree";
 
 type TTileTest = (x: number, y: number) => boolean;
@@ -23,49 +25,55 @@ function markRangeOnSoil(
   isInRange: TTileTest,
 ) {
   getRangeOffsets(range).forEach(([dx, dy]) => {
-    if (!isInRange(x + dx, y + dy)) {
-      return;
+    if (isInRange(x + dx, y + dy)) {
+      tileMap[x + dx] = tileMap[x + dx] ?? [];
+      tileMap[x + dx][y + dy] = 0;
     }
-
-    if (tileMap[x + dx] === undefined) {
-      tileMap[x + dx] = [];
-    }
-
-    tileMap[x + dx][y + dy] = 0;
   });
 }
 
 type TSoilMap = (number | undefined)[][];
 
+// A sprinkler or a scarecrow in a holder is an item that the holder shows,
+// so it does nothing.
+const isOnGroundToday = (farmItem: TFarmItem, date: number) =>
+  farmItem.type === "equipment" &&
+  farmItem.slot === undefined &&
+  isEquipmentHereToday(farmItem, date);
+
+// A part in a sprinkler can change its range on the days that it is there.
+// farmItems are the things as they show.
 function markWateredRange(
   soilMap: TSoilMap,
+  farmItems: IFarmItems<TFarmItem[]>,
   farmItem: TFarmItem,
-  date: number,
-  canWaterTile: TTileTest,
+  { canWaterTile, date }: IWaterScene,
 ) {
-  if (farmItem.type !== "equipment" || !isEquipmentHereToday(farmItem, date)) {
+  if (farmItem.type !== "equipment" || !isOnGroundToday(farmItem, date)) {
     return;
   }
 
-  const waterRange = getItemSkin(
-    farmItem.equipmentId,
-    farmItem.skin,
-  )?.waterRange;
+  const waterRange = getWaterRangeOn(farmItems, farmItem, date);
 
   if (waterRange !== undefined) {
     markRangeOnSoil(soilMap, waterRange, farmItem.x, farmItem.y, canWaterTile);
   }
 }
 
-function canWaterOn(
+interface IWaterScene {
+  canWaterTile: TTileTest;
+  date: number;
+}
+
+function getWaterScene(
   farmMap: IFarmMap,
   buildings: readonly IPlannedBuilding[],
   date: number,
   cutBushes: readonly ICutBush[],
-): TTileTest {
+): IWaterScene {
   const days = onlyOn(buildings, date, cutBushes);
 
-  return (x, y) => canWaterAt(farmMap, x, y, days);
+  return { canWaterTile: (x, y) => canWaterAt(farmMap, x, y, days), date };
 }
 
 const isCropOn = (farmItem: TFarmItem, date: number) =>
@@ -126,20 +134,17 @@ export function getSoilMap(
   cutBushes: readonly ICutBush[] = [],
 ) {
   const soilMap: TSoilMap = [];
-  const canWaterTile = canWaterOn(farmMap, buildings, date, cutBushes);
+  const scene = getWaterScene(farmMap, buildings, date, cutBushes);
 
   forEachFarmItem<TFarmItem>(farmItems, (farmItem) => {
     const { x, y } = farmItem;
 
     if (isCropOn(farmItem, date)) {
-      if (soilMap[x] === undefined) {
-        soilMap[x] = [];
-      }
-
+      soilMap[x] = soilMap[x] ?? [];
       soilMap[x][y] = 0;
     }
 
-    markWateredRange(soilMap, farmItem, date, canWaterTile);
+    markWateredRange(soilMap, farmItems, farmItem, scene);
   });
 
   clearSoilUnderItems(soilMap, farmItems, date);
@@ -155,10 +160,10 @@ export function getWateredSoilMap(
   cutBushes: readonly ICutBush[] = [],
 ) {
   const soilMap: TSoilMap = [];
-  const canWaterTile = canWaterOn(farmMap, buildings, date, cutBushes);
+  const scene = getWaterScene(farmMap, buildings, date, cutBushes);
 
   forEachFarmItem<TFarmItem>(farmItems, (farmItem) => {
-    markWateredRange(soilMap, farmItem, date, canWaterTile);
+    markWateredRange(soilMap, farmItems, farmItem, scene);
   });
 
   clearSoilUnderItems(soilMap, farmItems, date);
@@ -189,19 +194,12 @@ export function getScarecrowMap(
       installedEquipment.skin,
     )?.crowRange;
 
-    if (
-      crowRange === undefined ||
-      !isEquipmentHereToday(installedEquipment, date)
-    ) {
+    if (crowRange === undefined || !isOnGroundToday(installedEquipment, date)) {
       return;
     }
 
     markRangeOnSoil(scarecrowMap, crowRange, x, y, canPlantTile);
-
-    if (scarecrowMap[x] === undefined) {
-      scarecrowMap[x] = [];
-    }
-
+    scarecrowMap[x] = scarecrowMap[x] ?? [];
     scarecrowMap[x][y] = 0;
   });
 

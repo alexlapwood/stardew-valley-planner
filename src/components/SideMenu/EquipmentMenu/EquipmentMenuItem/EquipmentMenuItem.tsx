@@ -1,16 +1,15 @@
 import cn from "clsx";
-import { createSignal } from "solid-js";
+import { createSignal, Show } from "solid-js";
 
 import { items } from "../../../../data/game/items.json";
-import { atlasSprite } from "../../../../helpers/atlas";
 import { createClickAway } from "../../../../helpers/clickAway";
-import { getSeasonName } from "../../../../helpers/date";
-import { getFurnitureLook, getLookCount } from "../../../../helpers/furniture";
+import { getLookCount } from "../../../../helpers/furniture";
 import { createEscapeKey } from "../../../../helpers/keyboard";
+import { isTextSign } from "../../../../helpers/signText";
 import BigText from "../../../BigText/BigText";
-import FitSprite from "../../../FitSprite/FitSprite";
-import Sprite from "../../../Sprite/Sprite";
+import SignTextField from "../../../SignTextField/SignTextField";
 import { getMatchingSkins, getShownSkin } from "../../sideMenuItems";
+import EquipmentIcon from "./EquipmentIcon/EquipmentIcon";
 
 interface IProps {
   date: number;
@@ -18,13 +17,11 @@ interface IProps {
   isHidden?: boolean;
   isOpen: boolean;
   search?: string;
-  selectEquipment: (equipmentId: string, skin: string) => void;
+  selectEquipment: (equipmentId: string, skin: string, text?: string) => void;
   selectedItem?: ISelectedItem;
   setIsOpen: (isOpen: boolean) => void;
   turnEquipment: () => void;
 }
-
-const iconSize = 16;
 
 export default function EquipmentMenuItem(props: IProps) {
   let rootRef: HTMLDivElement | undefined;
@@ -32,6 +29,7 @@ export default function EquipmentMenuItem(props: IProps) {
   const item = () => items[props.equipmentId];
   const hasSkins = () => item().skinOrder.length > 1;
   const [pickedSkin, setPickedSkin] = createSignal<string>();
+  const [signText, setSignText] = createSignal("");
   const currentSkin = () => pickedSkin() ?? item().skinOrder[0];
   const search = () => props.search ?? "";
   const shownSkin = () =>
@@ -44,16 +42,39 @@ export default function EquipmentMenuItem(props: IProps) {
   const isInHand = (skinKey: string) =>
     isSelected() && props.selectedItem?.skin === skinKey;
 
+  const isTextSkin = (skinKey: string) =>
+    isTextSign({ equipmentId: props.equipmentId, skin: skinKey });
+
+  const textSkinInHand = () => {
+    const skinKey = props.selectedItem?.skin;
+
+    return skinKey !== undefined && isInHand(skinKey) && isTextSkin(skinKey)
+      ? skinKey
+      : undefined;
+  };
+
   const close = () => {
     if (props.isOpen) {
       props.setIsOpen(false);
     }
   };
 
+  // As the paint keeps its colours, the row keeps the text of the sign for
+  // the next time that the user picks it.
   const select = (skinKey: string) => {
     close();
     setPickedSkin(skinKey);
-    props.selectEquipment(props.equipmentId, skinKey);
+
+    if (isTextSkin(skinKey)) {
+      props.selectEquipment(props.equipmentId, skinKey, signText());
+    } else {
+      props.selectEquipment(props.equipmentId, skinKey);
+    }
+  };
+
+  const changeSignText = (skinKey: string, text: string) => {
+    setSignText(text);
+    props.selectEquipment(props.equipmentId, skinKey, text);
   };
 
   // As the arrows of a building row do, the button also picks its row, so the
@@ -68,18 +89,6 @@ export default function EquipmentMenuItem(props: IProps) {
     props.turnEquipment();
   };
 
-  const getHandLook = (skinKey: string) => {
-    const turnInHand = props.selectedItem?.turn;
-
-    return isInHand(skinKey) && turnInHand !== undefined
-      ? getFurnitureLook({
-          equipmentId: props.equipmentId,
-          skin: skinKey,
-          turn: turnInHand,
-        })
-      : undefined;
-  };
-
   createClickAway(
     () => rootRef,
     () => props.isOpen,
@@ -91,41 +100,6 @@ export default function EquipmentMenuItem(props: IProps) {
     getMatchingSkins(props.equipmentId, search()).map((skin) => (
       <div class="margin-left">{renderPickItem(skin)}</div>
     ));
-
-  // A piece of furniture can be many tiles wide, so it shrinks to fit the icon
-  // box, as a building does. The row of the piece in hand shows the look that
-  // goes on the farm.
-  const renderIcon = (skinKey: string, skin: IItemSkin) => {
-    const rect = skin.spritesBySeason?.[getSeasonName(props.date)] ?? skin.icon;
-
-    if (item().kind === "furniture") {
-      const handLook = getHandLook(skinKey);
-
-      return (
-        <FitSprite
-          {...atlasSprite("items", handLook?.sprite ?? rect)}
-          flipped={handLook?.flipped}
-          size={iconSize}
-        />
-      );
-    }
-
-    const scale = Math.min(1, iconSize / Math.max(rect[2], rect[3]));
-
-    return (
-      <div
-        style={{
-          height: `${iconSize}px`,
-          transform: `scale(${scale})`,
-          "transform-origin": "top center",
-          "white-space": "nowrap",
-          width: `${iconSize}px`,
-        }}
-      >
-        <Sprite {...atlasSprite("items", rect)} />
-      </div>
-    );
-  };
 
   const renderPickItem = (skinKey: string, isTrigger?: boolean) => {
     const skin = item().skins[skinKey];
@@ -144,7 +118,15 @@ export default function EquipmentMenuItem(props: IProps) {
           select(skinKey);
         }}
       >
-        <div class="sdv-list-item-icon">{renderIcon(skinKey, skin)}</div>
+        <div class="sdv-list-item-icon">
+          <EquipmentIcon
+            date={props.date}
+            equipmentId={props.equipmentId}
+            skin={skin}
+            skinKey={skinKey}
+            turn={isInHand(skinKey) ? props.selectedItem?.turn : undefined}
+          />
+        </div>
         <div class="EquipmentMenuItem--name flex">
           <BigText>{skin.name}</BigText>
         </div>
@@ -186,9 +168,26 @@ export default function EquipmentMenuItem(props: IProps) {
     );
   };
 
+  // The plan does not change the text of a sign that is down, so the text
+  // goes in the sign in hand, before it goes down.
+  const renderTextOptions = (skinKey: string) => (
+    <div class="SignTextMenu" data-testid="sign-text-menu">
+      <SignTextField
+        changeValue={(text) => {
+          changeSignText(skinKey, text);
+        }}
+        testId={`sign-text--${props.equipmentId}`}
+        value={signText()}
+      />
+    </div>
+  );
+
   return (
     <div classList={{ hidden: props.isHidden === true }} ref={rootRef}>
       {renderPickItem(shownSkin(), true)}
+      <Show when={textSkinInHand()}>
+        {(skinKey) => renderTextOptions(skinKey())}
+      </Show>
       {props.isOpen && renderPicklist()}
     </div>
   );

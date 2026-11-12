@@ -12,12 +12,12 @@ import FitSprite from "../FitSprite/FitSprite";
 import NameField from "../NameField/NameField";
 import Tooltip from "../Tooltip/Tooltip";
 import BuildingMenu from "./BuildingMenu/BuildingMenu";
+import { searchBuildingRows } from "./buildingRows";
 import EquipmentMenu from "./EquipmentMenu/EquipmentMenu";
 import SeedMenu from "./SeedMenu/SeedMenu";
 import {
   getCropIdsInSeason,
   getTabItemIds,
-  searchBuildingRows,
   searchCropIds,
   searchItemIds,
   searchTreeIds,
@@ -28,7 +28,7 @@ interface IProps {
   date: number;
   selectBuilding: (buildingId: string, skin?: string) => void;
   selectCrop: (cropId: string) => void;
-  selectEquipment: (equipmentId: string, skin: string) => void;
+  selectEquipment: (equipmentId: string, skin: string, text?: string) => void;
   selectItem: (item: ISelectedItem) => void;
   selectTree: (treeId: string) => void;
   selectedItem?: ISelectedItem;
@@ -102,9 +102,10 @@ const tabItemIds: Record<TItemTabId, string[]> = {
   items: getTabItemIds("items"),
 };
 
-// The Furniture tab has hundreds of rows, so that the side panel opens fast it
-// draws them only when the user opens the tab for the first time.
-const lateTabIds: ReadonlySet<TTabId> = new Set<TTabId>(["furniture"]);
+// The Items and the Furniture tabs have hundreds of rows, so that the side
+// panel opens fast they draw them only when the user opens the tab for the
+// first time.
+const lateTabIds: ReadonlySet<TTabId> = new Set<TTabId>(["furniture", "items"]);
 
 export default function SideMenu(props: IProps) {
   const [currentTabId, setCurrentTabId] = createSignal(tabs[0].id);

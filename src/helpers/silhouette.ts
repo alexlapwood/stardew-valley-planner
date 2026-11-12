@@ -70,6 +70,14 @@ function getFilled(
   return filled;
 }
 
+export function canSilhouette(
+  image: CanvasImageSource,
+): image is TSilhouetteSource {
+  return (
+    image instanceof HTMLImageElement || image instanceof HTMLCanvasElement
+  );
+}
+
 export function getSilhouette(image: TSilhouetteSource) {
   return getFilled(silhouettes, image, black);
 }

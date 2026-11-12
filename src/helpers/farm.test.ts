@@ -220,6 +220,26 @@ describe("Farm helper", () => {
     });
   });
 
+  it("leaves a floor and a fence in a holder out of the floor and the fence maps, as they are not on the ground", () => {
+    const held: IInstalledEquipment = {
+      dateInstalled: 0,
+      equipmentId: "flooring",
+      skin: "wood_floor",
+      slot: "held",
+      type: "equipment",
+      x: 3,
+      y: 2,
+    };
+    const currentEquipment: IFarmEquipment = {
+      2: {
+        3: [held, { ...held, equipmentId: "fence", skin: "wood_fence" }],
+      },
+    };
+
+    expect(getFlooringMap(currentEquipment, 0)).toEqual([]);
+    expect(getFenceMap(currentEquipment, 0)).toEqual([]);
+  });
+
   describe("isCropHereToday", () => {
     it("detects crops that are here today", () => {
       const actual = isCropHereToday(

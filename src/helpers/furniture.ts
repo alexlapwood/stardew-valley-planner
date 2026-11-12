@@ -82,9 +82,13 @@ export function getBoxSize(boxedItem: TBoxedItem): IBoxSize {
   return getFurnitureLook(boxedItem).size;
 }
 
+// A held thing is off the ground, on the top-left tile of its holder, where
+// it takes only that tile, also when it is a big piece on a sign (holders).
 function getItemBox(farmItem: TFarmItem): IFarmSpot {
   const { height, width } =
-    farmItem.type === "equipment" ? getBoxSize(farmItem) : unitBox;
+    farmItem.type === "equipment" && farmItem.slot === undefined
+      ? getBoxSize(farmItem)
+      : unitBox;
 
   return { height, width, x: farmItem.x, y: farmItem.y };
 }

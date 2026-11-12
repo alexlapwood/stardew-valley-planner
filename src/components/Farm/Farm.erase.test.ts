@@ -18,7 +18,7 @@ import {
 } from "../../state/farm";
 import { pickAxe } from "./Farm.drag";
 import { eraseRegion } from "./Farm.erase";
-import { getPlanNotice } from "./Farm.preview";
+import { getPlanNotice } from "./Farm.notice";
 
 // The medium bush covers 10, 20 and 11, 20.
 const medium: IFarmBush = { destroyable: true, size: "medium", x: 10, y: 20 };

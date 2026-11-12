@@ -9,12 +9,14 @@ import {
 } from "./dragPlacement";
 import { floorVariantCount, isRandomFloor } from "./floorVariant";
 import { isStoredTurn } from "./furniture";
+import { gapOnGround, putInHolders } from "./holderDrops";
 import { fitEquipment, type ICurrentItems } from "./itemPlacement";
 import { getDefaultSkin, getItemSkin } from "./items";
 import { getThingTiles } from "./planThings";
 import { pickPlantParts } from "./plantParts";
 import type { TPickRandom } from "./randomPicker";
 import { getShownPlan } from "./shownDays";
+import { getSignText } from "./signText";
 import { isInTheWayOf } from "./tileSharing";
 
 // The things are in the order of the drag, because the gap starts at the
@@ -31,6 +33,7 @@ export function equipmentForRegion(
   const turn = isStoredTurn(selectedItem.id, skin, selectedItem.turn)
     ? selectedItem.turn
     : undefined;
+  const text = getSignText(selectedItem.id, skin, selectedItem.text);
 
   return getDragTiles(highlightedRegion).map(({ x, y }) => {
     const equipmentToInstall: IInstalledEquipment = {
@@ -61,6 +64,10 @@ export function equipmentForRegion(
       equipmentToInstall.turn = turn;
     }
 
+    if (text !== undefined) {
+      equipmentToInstall.text = text;
+    }
+
     return equipmentToInstall;
   });
 }
@@ -77,11 +84,13 @@ function isTakenInDrag(
   return placed !== undefined && isInTheWayOf(placed, equipmentToInstall, tile);
 }
 
-// The things of a drag keep the gap of the thing in hand (dragGap), and a
-// thing goes down only when each tile of its box takes it, also with the
-// things that the drag put down before it. freeTiles and blockedTiles are
-// the tiles of the boxes that take the new things and that do not, and
-// gapTiles the other tiles where the gap puts no thing.
+// The things of a drag on the ground keep the gap of the thing in hand
+// (dragGap), and the held things do not (holderDrops). A thing goes down only
+// when each tile of its box takes it, also with the things that the drag put
+// down before it. freeTiles and blockedTiles are the tiles of the boxes that
+// take the new things and that do not, and gapTiles the other tiles where
+// the gap puts no thing. The tiles of a held thing are all the tiles of its
+// holder.
 export function checkEquipmentDrag(
   equipmentToInstallList: readonly IInstalledEquipment[],
   plan: ICurrentItems,
@@ -90,8 +99,12 @@ export function checkEquipmentDrag(
   const currentItems = getShownPlan(plan, farmMap);
   const freeTiles = new Map<string, IFarmTile>();
   const blockedTiles = new Map<string, IFarmTile>();
-  const [first] = equipmentToInstallList;
-  const { placed, refused, skipped } = placeAlongDrag(equipmentToInstallList, {
+  const { candidates, holders } = putInHolders(
+    equipmentToInstallList,
+    currentItems.currentEquipment,
+  );
+  const [first] = candidates;
+  const { placed, refused, skipped } = placeAlongDrag(candidates, {
     canPlace: (equipmentToInstall, placedInDrag) => {
       const tiles = fitEquipment(
         equipmentToInstall,
@@ -102,17 +115,25 @@ export function checkEquipmentDrag(
         fits: fits && !isTakenInDrag(placedInDrag, equipmentToInstall, tile),
         tile,
       }));
+      const fits = tiles.every((tile) => tile.fits);
+      const holder = holders.get(equipmentToInstall);
+      const markedTiles =
+        holder === undefined
+          ? tiles
+          : getThingTiles(holder).map((tile) => ({ fits, tile }));
 
-      tiles.forEach(({ fits, tile }) => {
-        (fits ? freeTiles : blockedTiles).set(tileKey(tile), tile);
+      markedTiles.forEach(({ fits: isFree, tile }) => {
+        (isFree ? freeTiles : blockedTiles).set(tileKey(tile), tile);
       });
 
-      return tiles.every(({ fits }) => fits);
+      return fits;
     },
-    gap:
+    gap: gapOnGround(
       first === undefined
         ? undefined
         : getDragGap(first, currentItems.currentEquipment),
+      holders,
+    ),
     tilesOf: getThingTiles,
   });
   const isMarked = (tile: IFarmTile) =>
@@ -124,6 +145,7 @@ export function checkEquipmentDrag(
     gapTiles: skipped
       .map(({ x, y }) => ({ x, y }))
       .filter((tile) => !isMarked(tile)),
+    holders,
     installableEquipment: placed,
     notInstallableEquipment: refused,
   };

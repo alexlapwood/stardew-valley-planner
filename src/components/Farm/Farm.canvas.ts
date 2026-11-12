@@ -24,6 +24,10 @@ import {
 } from "../../helpers/renderBuildingSites";
 import { getBushDraws } from "../../helpers/renderBushes";
 import {
+  getPotWater,
+  renderCrabPotSplashes,
+} from "../../helpers/renderCrabPot";
+import {
   getFrontRows,
   getPassCanvas,
   getPassesNextChange,
@@ -179,10 +183,7 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
     buildScene,
   );
   const looks = getFixedLooks(state, buildingPreview, buildScene);
-  const motion = {
-    time,
-    water: { image: images.water, tint: map.water.tints[scene.season] },
-  };
+  const motion = { time, water: getPotWater(scene, images.water) };
   const growthPlan = { ...currentItems, farmMap: map };
   const getScheduleOf = (plantedTree: IPlantedTree) =>
     getTreeSchedule(growthPlan, plantedTree);
@@ -202,6 +203,7 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
     plannedItems,
     selectedItem: state.selectedItem,
     time,
+    water: motion.water,
   });
 
   drawGround(context, images, {
@@ -216,6 +218,11 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
     shownBuildings,
     sites: buildScene.sites,
     tiles,
+  });
+  renderCrabPotSplashes(context, images.items, equipment, {
+    date,
+    time,
+    water: motion.water,
   });
 
   const planItems = mergeDeep(shown.currentCrops, shown.currentEquipment);
@@ -240,7 +247,7 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
           date,
           getScheduleOf,
           fenceMap,
-          time,
+          motion,
         ),
         ...getDefaultBuildingDraws(
           context,
@@ -265,6 +272,7 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
           date,
           fenceMap,
           getTreeSchedule: getScheduleOf,
+          holders: planItems,
           motion,
         }),
         ...tiles.sorted,

@@ -13,9 +13,13 @@ type TItemProps = ComponentProps<typeof EquipmentMenuItem>;
 function renderItem(props: Partial<TItemProps> = {}, inHand?: ISelectedItem) {
   const [isOpen, setIsOpen] = createSignal(false);
   const [selectedItem, setSelectedItem] = createSignal(inHand);
-  const selectEquipment = vitest.fn((equipmentId: string, skin: string) => {
-    setSelectedItem((current) => pickEquipment(current, equipmentId, skin));
-  });
+  const selectEquipment = vitest.fn(
+    (equipmentId: string, skin: string, text?: string) => {
+      setSelectedItem((current) =>
+        pickEquipment(current, equipmentId, skin, text),
+      );
+    },
+  );
   const turnEquipment = vitest.fn(() => {
     setSelectedItem(turnItemInHand);
   });
@@ -91,6 +95,24 @@ const chairInHand = (turn?: number): ISelectedItem => ({
   ...(turn === undefined ? {} : { turn }),
 });
 
+const mannequinInHand = (turn?: number): ISelectedItem => ({
+  id: "mannequin_m",
+  skin: "mannequin_m",
+  type: "equipment",
+  ...(turn === undefined ? {} : { turn }),
+});
+
+// A mannequin is not furniture, so its row shows its sprite with no fit box.
+const iconPosition = () =>
+  screen
+    .getByTestId("equipment-mannequin_m--mannequin_m")
+    .querySelector<HTMLElement>(".sprite")?.style.backgroundPosition;
+
+const spriteOf = (equipmentId: string) =>
+  screen
+    .getByTestId(`equipment-${equipmentId}--${equipmentId}`)
+    .querySelector<HTMLElement>(".sprite");
+
 function shownRow(container: HTMLElement) {
   const row = container.querySelector<HTMLElement>(":scope > div > div");
 
@@ -103,6 +125,30 @@ function shownRow(container: HTMLElement) {
 
 function options(container: HTMLElement) {
   return container.querySelectorAll(".margin-left > .sdv-list-item");
+}
+
+const signInHand = (skin: string): ISelectedItem => ({
+  id: "sign",
+  skin,
+  type: "equipment",
+});
+
+const textField = () =>
+  screen.queryByTestId<HTMLInputElement>("sign-text--sign");
+
+function typeText(text: string) {
+  const field = textField();
+
+  if (field === null) {
+    throw new Error("The row has no text field.");
+  }
+
+  fireEvent.input(field, { target: { value: text } });
+}
+
+function pickSignSkin(skin: string) {
+  fireEvent.click(trigger());
+  fireEvent.click(screen.getByTestId(`equipment-sign--${skin}`));
 }
 
 describe("<EquipmentMenuItem />", () => {
@@ -428,6 +474,74 @@ describe("<EquipmentMenuItem />", () => {
     );
   });
 
+  describe("mannequin row", () => {
+    const mannequin = items.mannequin_m.skins.mannequin_m;
+
+    it("turns the mannequin through its 4 looks with the Turn button, and back to the front", () => {
+      const { selectedItem } = renderItem({ equipmentId: "mannequin_m" });
+
+      const looks = [1, 2, 3, 4].map(() => {
+        clickTurn("mannequin_m");
+
+        return selectedItem();
+      });
+
+      expect(looks).toEqual([
+        mannequinInHand(1),
+        mannequinInHand(2),
+        mannequinInHand(3),
+        mannequinInHand(),
+      ]);
+    });
+
+    it.each([1, 2, 3])(
+      "shows look %s of the mannequin in hand on its row",
+      (turn) => {
+        renderItem({ equipmentId: "mannequin_m" }, mannequinInHand(turn));
+
+        expect(iconPosition()).toBe(
+          spritePosition(mannequin?.turns?.[turn]?.sprite),
+        );
+      },
+    );
+
+    it.each([
+      ["at the front in hand", mannequinInHand()],
+      ["not in hand", undefined],
+    ])("shows the icon of the game for a mannequin %s", (_, inHand) => {
+      renderItem({ equipmentId: "mannequin_m" }, inHand);
+
+      expect(iconPosition()).toBe(spritePosition(mannequin?.icon));
+    });
+  });
+
+  describe("hat row", () => {
+    it("tints the icon of a Prismatic hat in the colours of the game menu, cut to its own pixels (SV › Hat.drawInMenu)", () => {
+      renderItem({ equipmentId: "magic_turban" });
+
+      const sprite = spriteOf("magic_turban");
+      const position = spritePosition(
+        items.magic_turban.skins.magic_turban?.icon,
+      );
+
+      expect(sprite?.classList.contains("prismatic")).toBe(true);
+      expect(sprite?.style.backgroundPosition).toBe(position);
+      expect(sprite?.style.getPropertyValue("mask-image")).toBe(
+        sprite?.style.backgroundImage,
+      );
+      expect(sprite?.style.getPropertyValue("mask-position")).toBe(position);
+    });
+
+    it("keeps the icon of a hat that is not Prismatic in its own colours, with no mask", () => {
+      renderItem({ equipmentId: "cowboy_hat" });
+
+      const sprite = spriteOf("cowboy_hat");
+
+      expect(sprite?.className).toBe("sprite");
+      expect(sprite?.style.getPropertyValue("mask-image")).toBe("");
+    });
+  });
+
   it("updates the selected equipment when equipment is clicked", () => {
     const { selectEquipment } = renderItem();
 
@@ -516,6 +630,63 @@ describe("<EquipmentMenuItem />", () => {
       fireEvent.click(shownRow(container));
 
       expect(setIsOpen).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the text of a Text Sign", () => {
+    it("shows a text field of 60 letters under the row only while the Text Sign is in hand", () => {
+      renderItem({ equipmentId: "sign" }, signInHand("wood_sign"));
+
+      expect(textField()).toBeNull();
+
+      pickSignSkin("text_sign");
+
+      expect(textField()?.maxLength).toBe(60);
+      expect(textField()?.getAttribute("aria-label")).toBe("Sign text");
+
+      pickSignSkin("stone_sign");
+
+      expect(textField()).toBeNull();
+    });
+
+    it("puts the typed text in the Text Sign in hand", () => {
+      const { selectedItem, selectEquipment } = renderItem(
+        { equipmentId: "sign" },
+        signInHand("text_sign"),
+      );
+
+      typeText("Melons");
+
+      expect(selectEquipment).toHaveBeenLastCalledWith(
+        "sign",
+        "text_sign",
+        "Melons",
+      );
+      expect(selectedItem()).toEqual({
+        ...signInHand("text_sign"),
+        text: "Melons",
+      });
+    });
+
+    it("keeps the text for the next pick of the Text Sign, and puts no text in another sign", () => {
+      const { selectedItem } = renderItem(
+        { equipmentId: "sign" },
+        signInHand("stone_sign"),
+      );
+
+      pickSignSkin("text_sign");
+      typeText("Melons");
+      pickSignSkin("wood_sign");
+
+      expect(selectedItem()).toEqual(signInHand("wood_sign"));
+
+      pickSignSkin("text_sign");
+
+      expect(selectedItem()).toEqual({
+        ...signInHand("text_sign"),
+        text: "Melons",
+      });
+      expect(textField()?.value).toBe("Melons");
     });
   });
 

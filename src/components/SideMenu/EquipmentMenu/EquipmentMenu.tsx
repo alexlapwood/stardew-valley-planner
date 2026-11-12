@@ -7,7 +7,7 @@ interface IProps {
   equipmentIds: string[];
   openDropdownId?: string;
   search?: string;
-  selectEquipment: (equipmentId: string, skin: string) => void;
+  selectEquipment: (equipmentId: string, skin: string, text?: string) => void;
   selectedItem?: ISelectedItem;
   setOpenDropdownId: (equipmentId: string | undefined) => void;
   // A search hides the other rows instead of removing them, so each row keeps

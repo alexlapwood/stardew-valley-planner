@@ -1,3 +1,4 @@
+import { isHeldOnlyItem } from "../helpers/holders";
 import { items } from "./game/items.json";
 import { getItemTabId, itemTabIds, type TItemTabId } from "./itemTabs";
 
@@ -32,6 +33,32 @@ describe("getItemTabId", () => {
           (items[itemId].kind === "furniture"),
       ),
     ).toEqual([]);
+  });
+
+  it("puts each held-only object and each hat in the Items tab by its flag, with no line in the table", () => {
+    const heldOnlyIds = itemIds.filter(isHeldOnlyItem);
+
+    expect(heldOnlyIds.length).toBeGreaterThan(600);
+    expect(heldOnlyIds).toEqual(
+      expect.arrayContaining(["cowboy_hat", "party_hat", "hat_92"]),
+    );
+    expect(
+      heldOnlyIds.filter((itemId) => getItemTabId(itemId) !== "items"),
+    ).toEqual([]);
+    expect(
+      heldOnlyIds.filter((itemId) => Object.hasOwn(itemTabIds, itemId)),
+    ).toEqual([]);
+  });
+
+  it("puts the 4 mannequins in Decorations", () => {
+    expect(
+      [
+        "cursed_mannequin_f",
+        "cursed_mannequin_m",
+        "mannequin_f",
+        "mannequin_m",
+      ].map(getItemTabId),
+    ).toEqual(Array.from({ length: 4 }, () => "decorations"));
   });
 
   it("has no tab for an id that is not an item", () => {

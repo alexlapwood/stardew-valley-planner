@@ -1,6 +1,6 @@
 import type { ITallSprite } from "./tallSprites";
 
-export type TSortedLayer = "afterRow" | "building" | "front" | "item";
+export type TSortedLayer = "afterRow" | "building" | "front" | "held" | "item";
 
 export type TSortedPlace = "over" | "under";
 
@@ -23,11 +23,14 @@ export interface ISortedDraw {
 // row cover it. A building sorts on the bottom line of a row, its bottom row
 // less its SortTileOffset, over the items in that row (SV › Building.draw). A
 // sprite that sorts below the bottom line of its row, such as a bush, goes
-// after all of its row, also the Front tiles.
+// after all of its row, also the Front tiles. A thing on a table sorts just
+// below the bottom of the table's box, so it goes over all the items of the
+// row of that bottom (SV › Furniture.draw).
 const layerOrder: Record<TSortedLayer, number> = {
-  afterRow: 3,
-  building: 1,
-  front: 2,
+  afterRow: 4,
+  building: 2,
+  front: 3,
+  held: 1,
   item: 0,
 };
 

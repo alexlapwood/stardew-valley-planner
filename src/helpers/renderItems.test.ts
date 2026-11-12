@@ -34,7 +34,7 @@ function drawsOf(farmItems: IFarmEquipment, time?: number) {
     0,
     noSchedule,
     undefined,
-    time,
+    { time },
   );
 
   draws.forEach(({ draw }) => {

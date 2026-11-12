@@ -1,0 +1,44 @@
+@layer components {
+  /* SV › Objects.Hat.drawInMenu multiplies a Prismatic hat by
+     Utility.GetPrismaticColor: each colour for 1.5 s, mixed into the next.
+     Hex colours mix in sRGB, as the game mixes the bytes. With reduced
+     motion, the hat keeps the first colour, as on the map. */
+  .sprite.prismatic {
+    animation: prismatic 9s linear infinite;
+    background-blend-mode: multiply;
+    background-color: #ff0000;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sprite.prismatic {
+      animation: none;
+    }
+  }
+
+  @keyframes prismatic {
+    0%,
+    100% {
+      background-color: #ff0000;
+    }
+
+    16.667% {
+      background-color: #ff7800;
+    }
+
+    33.333% {
+      background-color: #ffd900;
+    }
+
+    50% {
+      background-color: #00ff00;
+    }
+
+    66.667% {
+      background-color: #00ffff;
+    }
+
+    83.333% {
+      background-color: #ee82ee;
+    }
+  }
+}

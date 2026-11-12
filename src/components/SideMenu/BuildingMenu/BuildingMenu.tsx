@@ -15,12 +15,8 @@ import { getBuildingSprite } from "../../../helpers/defaultBuildings";
 import BigText from "../../BigText/BigText";
 import FitSprite from "../../FitSprite/FitSprite";
 import Tooltip from "../../Tooltip/Tooltip";
-import {
-  buildingRows,
-  getShownBuildingSkin,
-  type IBuildingRow,
-  paintRow,
-} from "../sideMenuItems";
+import { buildingRows, type IBuildingRow, paintRow } from "../buildingRows";
+import { getShownBuildingSkin } from "../sideMenuItems";
 import PaintMenu from "./PaintMenu/PaintMenu";
 
 interface IProps {

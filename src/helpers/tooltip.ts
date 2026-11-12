@@ -1,4 +1,5 @@
 import type { atlasSprite } from "./atlas";
+import { isFontCharacter } from "./bitmapFont";
 
 // sprite is a 16 × 16 game icon, which shows in place of the icon.
 export interface ITooltipLine {
@@ -21,15 +22,23 @@ export interface ITextRun {
 
 const anchorGap = 2;
 
-// BigText has letters only for printable ASCII, so other characters, like ×
-// and the emoji, must be drawn as text.
-const fontRuns = /([\u0020-\u007E]+)|[^\u0020-\u007E]+/gu;
-
+// BigText has letters only for the characters of its font, so other
+// characters, like × and the emoji, must be drawn as text.
 export function splitFontRuns(text: string): ITextRun[] {
-  return Array.from(text.matchAll(fontRuns), (match) => ({
-    isInFont: match[1] !== undefined,
-    text: match[0],
-  }));
+  const runs: ITextRun[] = [];
+
+  for (const character of text) {
+    const isInFont = isFontCharacter(character);
+    const lastRun = runs.at(-1);
+
+    if (lastRun?.isInFont === isInFont) {
+      lastRun.text += character;
+    } else {
+      runs.push({ isInFont, text: character });
+    }
+  }
+
+  return runs;
 }
 
 // A line with a sprite shows the sprite, not its icon, so the label has no

@@ -47,6 +47,28 @@ describe("sortDraws", () => {
     ).toEqual(["item row 4", "building row 4", "front row 4"]);
   });
 
+  it("puts a thing on a table over all the items of its row, and under a building and the Front row there", () => {
+    expect(
+      namesOf(
+        sortDraws([
+          draw("front row 4", "front", 4),
+          draw("held row 4", "held", 4),
+          draw("building row 4", "building", 4),
+          draw("table row 4", "item", 4),
+          draw("item row 4", "item", 4),
+          draw("item row 5", "item", 5),
+        ]),
+      ),
+    ).toEqual([
+      "table row 4",
+      "item row 4",
+      "held row 4",
+      "building row 4",
+      "front row 4",
+      "item row 5",
+    ]);
+  });
+
   it("keeps the order of items in one row", () => {
     expect(
       namesOf(

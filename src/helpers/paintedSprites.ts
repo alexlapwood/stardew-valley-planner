@@ -178,7 +178,7 @@ export function paintPixels(
 
 // An image that has not loaded has no pixels yet, and a sprite painted from
 // it must not stay in the cache.
-function hasPixels(image: CanvasImageSource) {
+export function hasPixels(image: CanvasImageSource) {
   return !(image instanceof HTMLImageElement) || image.naturalWidth > 0;
 }
 

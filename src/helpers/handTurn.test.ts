@@ -64,6 +64,21 @@ describe("turnItemInHand", () => {
     expect(turnTimes(table, 2)).toEqual(table);
   });
 
+  it("turns a mannequin through its 4 facings in the game order, front, left, back, right, and back to the front", () => {
+    const mannequin: ISelectedItem = {
+      id: "mannequin_m",
+      skin: "mannequin_m",
+      type: "equipment",
+    };
+
+    expect([1, 2, 3, 4].map((times) => turnTimes(mannequin, times))).toEqual([
+      { ...mannequin, turn: 1 },
+      { ...mannequin, turn: 2 },
+      { ...mannequin, turn: 3 },
+      mannequin,
+    ]);
+  });
+
   it("turns the default skin when the hand has no skin", () => {
     expect(turnItemInHand({ id: "oak_bench", type: "equipment" })).toEqual({
       id: "oak_bench",
@@ -142,5 +157,22 @@ describe("pickEquipment", () => {
     expect(
       pickEquipment({ id: "pick-axe", type: "tool" }, "oak_chair", "oak_chair"),
     ).toEqual(chair);
+  });
+
+  it("puts the text of a Text Sign in hand, and no text for empty text", () => {
+    const textSign: ISelectedItem = {
+      id: "sign",
+      skin: "text_sign",
+      type: "equipment",
+    };
+
+    expect(pickEquipment(undefined, "sign", "text_sign", "Melons")).toEqual({
+      ...textSign,
+      text: "Melons",
+    });
+    expect(pickEquipment(undefined, "sign", "text_sign", "")).toEqual(textSign);
+    expect(
+      turnItemInHand(pickEquipment(undefined, "sign", "text_sign", "Melons")),
+    ).toEqual({ ...textSign, text: "Melons" });
   });
 });

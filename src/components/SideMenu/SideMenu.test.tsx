@@ -7,6 +7,9 @@ import { items } from "../../data/game/items.json";
 import { getLookCount, isRugItem } from "../../helpers/furniture";
 import { pickEquipment, turnItemInHand } from "../../helpers/handTurn";
 import SideMenu from "./SideMenu";
+import { getTabGroup, type TTabGroup } from "./sideMenuItems";
+
+const tabGroups: readonly TTabGroup[] = ["ground", "heldOnly", "hat"];
 
 const spring = 0;
 const summer = 28;
@@ -372,19 +375,27 @@ describe("<SideMenu />", () => {
     },
   );
 
+  it("draws the rows of the Items and the Furniture tabs only when the user opens each tab for the first time, and keeps them after that", () => {
+    renderSideMenu();
+
+    expect(list("items").children).toHaveLength(0);
+    expect(list("furniture").children).toHaveLength(0);
+    expect(shownRows("decorations")).not.toEqual([]);
+
+    openTab("furniture");
+
+    expect(list("items").children).toHaveLength(0);
+
+    openTab("items");
+    openTab("crops");
+
+    expect(shownItemIds("furniture")).toContain("oak_table");
+    expect(shownItemIds("items")).toEqual(
+      expect.arrayContaining(["keg", "wine"]),
+    );
+  });
+
   describe("furniture tab", () => {
-    it("draws its rows only when the user opens it for the first time, and keeps them after that", () => {
-      renderSideMenu();
-
-      expect(list("furniture").children).toHaveLength(0);
-      expect(shownRows("items")).not.toEqual([]);
-
-      openTab("furniture");
-      openTab("items");
-
-      expect(shownItemIds("furniture")).toContain("oak_table");
-    });
-
     it("has the rugs, A-Z with the other pieces", () => {
       renderSideMenu();
       openTab("furniture");
@@ -456,10 +467,18 @@ describe("<SideMenu />", () => {
       );
       expect(turningRows).not.toContain("equipment-aluminum_can--aluminum_can");
       expect(turningRows).not.toContain("equipment-oak_table--oak_table");
-      expect([
-        ...turnButtonRows("items"),
-        ...turnButtonRows("decorations"),
-      ]).toEqual([]);
+      expect(turnButtonRows("items")).toEqual([]);
+    });
+
+    it("has the Turn button in the Decorations tab only on the rows of the 4 mannequins", () => {
+      renderSideMenu();
+
+      expect(turnButtonRows("decorations")).toEqual([
+        "equipment-cursed_mannequin_f--cursed_mannequin_f",
+        "equipment-cursed_mannequin_m--cursed_mannequin_m",
+        "equipment-mannequin_f--mannequin_f",
+        "equipment-mannequin_m--mannequin_m",
+      ]);
     });
 
     it("has no title on a row or a Turn button, so that the browser shows no tooltip", () => {
@@ -584,27 +603,40 @@ describe("<SideMenu />", () => {
   });
 
   it.each(["items", "decorations", "furniture"])(
-    "shows the %s A-Z by the name on the row",
+    "shows the %s A-Z by the name on the row, with the held-only objects and then the hats after the others",
     (tabId) => {
       renderSideMenu();
       openTab(tabId);
 
+      const groups = shownItemIds(tabId).map(getTabGroup);
       const names = shownItemNames(tabId);
-      const secretNames = names.filter(
-        (name) => name?.startsWith("?") === true,
+      const parts = tabGroups.map((group) =>
+        names.filter((_, index) => groups[index] === group),
       );
-      const otherNames = names.filter((name) => name?.startsWith("?") !== true);
 
-      expect(names).not.toContain(undefined);
-      expect(otherNames).toEqual(
-        otherNames.toSorted((a = "", b = "") => a.localeCompare(b)),
+      expect(groups).toEqual(
+        tabGroups.flatMap((group) => groups.filter((shown) => shown === group)),
       );
-      expect(names).toEqual([...otherNames, ...secretNames]);
+      parts.forEach((part) => {
+        const secretNames = part.filter(
+          (name) => name?.startsWith("?") === true,
+        );
+        const otherNames = part.filter(
+          (name) => name?.startsWith("?") !== true,
+        );
+
+        expect(part).not.toContain(undefined);
+        expect(otherNames).toEqual(
+          otherNames.toSorted((a = "", b = "") => a.localeCompare(b)),
+        );
+        expect(part).toEqual([...otherNames, ...secretNames]);
+      });
     },
   );
 
   it("shows each item in 1 tab", () => {
     renderSideMenu();
+    openTab("items");
     openTab("furniture");
 
     expect(
@@ -1004,6 +1036,7 @@ describe("<SideMenu />", () => {
 
   it("keeps the picked skin of an item when the tab changes", () => {
     renderSideMenu();
+    openTab("items");
 
     pickSkin("scarecrow", "rarecrow_110");
     fireEvent.click(screen.getByTestId("decorations-tab"));
@@ -1017,6 +1050,7 @@ describe("<SideMenu />", () => {
   describe("skin dropdown", () => {
     it("opens only 1 dropdown at a time, also across tabs", () => {
       renderSideMenu();
+      openTab("items");
 
       openDropdown("fence");
       openDropdown("scarecrow");
@@ -1035,6 +1069,7 @@ describe("<SideMenu />", () => {
 
     it("closes the dropdown when the user picks a skin", () => {
       renderSideMenu();
+      openTab("items");
 
       pickSkin("fence", "gate");
 
@@ -1044,6 +1079,7 @@ describe("<SideMenu />", () => {
 
     it("closes the dropdown when the user clicks away from it", () => {
       renderSideMenu();
+      openTab("items");
 
       openDropdown("fence");
       clickAt(searchBox());
@@ -1058,6 +1094,7 @@ describe("<SideMenu />", () => {
 
     it("opens the next dropdown when the user clicks its button while another is open", () => {
       renderSideMenu();
+      openTab("items");
 
       openDropdown("fence");
       clickAt(
@@ -1126,6 +1163,7 @@ describe("<SideMenu />", () => {
 
     it("finds an item by the name of a skin in its dropdown", () => {
       renderSideMenu();
+      openTab("items");
 
       search("gate");
 
@@ -1134,6 +1172,7 @@ describe("<SideMenu />", () => {
 
     it("shows the first skin that matches when the picked skin does not match", () => {
       renderSideMenu();
+      openTab("items");
 
       search("IRON");
 
@@ -1142,6 +1181,7 @@ describe("<SideMenu />", () => {
 
     it("shows the picked skin when its name matches", () => {
       renderSideMenu();
+      openTab("items");
 
       pickSkin("fence", "hardwood_fence");
       search("fence");
@@ -1151,6 +1191,7 @@ describe("<SideMenu />", () => {
 
     it("shows the picked skin again when the text is cleared", () => {
       renderSideMenu();
+      openTab("items");
 
       pickSkin("fence", "hardwood_fence");
       search("gate");
@@ -1164,6 +1205,7 @@ describe("<SideMenu />", () => {
 
     it("shows only the skins whose name matches in the dropdown", () => {
       renderSideMenu();
+      openTab("items");
 
       search("stone");
       openDropdown("fence");
@@ -1199,6 +1241,8 @@ describe("<SideMenu />", () => {
         />
       ));
 
+      openTab("items");
+
       search("fence");
       pickSkin("fence", "iron_fence");
 
@@ -1228,6 +1272,8 @@ describe("<SideMenu />", () => {
         />
       ));
 
+      openTab("items");
+
       search("gate");
       fireEvent.click(screen.getByTestId("equipment-fence--gate"));
       search("");
@@ -1243,12 +1289,7 @@ describe("<SideMenu />", () => {
 
       search("parsnip");
 
-      expect(fadedTabIds()).toEqual([
-        "items",
-        "decorations",
-        "furniture",
-        "buildings",
-      ]);
+      expect(fadedTabIds()).toEqual(["decorations", "furniture", "buildings"]);
 
       search("keg");
 
@@ -1329,6 +1370,7 @@ describe("<SideMenu />", () => {
 
     it("shows empty lists, with no other rows, when nothing matches", () => {
       renderSideMenu();
+      openTab("items");
 
       search("zzz");
 
@@ -1344,6 +1386,7 @@ describe("<SideMenu />", () => {
 
     it("keeps the picked skin of an item that a search hides", () => {
       renderSideMenu();
+      openTab("items");
 
       pickSkin("scarecrow", "rarecrow_110");
       search("keg");
@@ -1356,6 +1399,7 @@ describe("<SideMenu />", () => {
 
     it("keeps the text when Esc is pressed in the search box", () => {
       renderSideMenu();
+      openTab("items");
 
       search("keg");
       fireEvent.keyDown(searchBox(), { key: "Escape" });

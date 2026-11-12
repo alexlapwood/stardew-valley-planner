@@ -4,6 +4,7 @@ import {
   type ITileFlagsOverDays,
 } from "./buildingTileRules";
 import { findBushAt, findBushOver } from "./bushes";
+import { isCrabPot } from "./crabPots";
 import type { IDaySpan } from "./daySpan";
 import {
   getDefaultBuildings,
@@ -11,7 +12,9 @@ import {
   isSolidBuildingTile,
 } from "./defaultBuildings";
 import { flagsAt, isOnMap } from "./farmMap";
-import { isFurnitureItem, isRugItem } from "./furniture";
+import { isFurnitureItem } from "./furniture";
+import { canPlaceFurnitureOn } from "./furnitureTileRules";
+import { isHeldOnlyItem } from "./holders";
 import { getItemSkin, isFloorItem } from "./items";
 import {
   getPlacedBuildingsOver,
@@ -140,35 +143,8 @@ export function canWaterAt(
   );
 }
 
-// The export asks the game's furniture check for each tile of the bare map
-// (noFurniture), and the building tile rules do not change that flag. The game
-// also refuses a piece on water and on a blocked tile. A building refuses a
-// piece only on the tiles that its rules mark blocked, its solid tiles and its
-// NoFurniture tiles, so a piece can go on an open tile of a building, such as
-// the deck of the farmhouse, as an item can (Furniture.canBePlacedHere,
-// GetAdditionalFurniturePlacementStatus, Building.isTilePassable).
-function canPlaceFurnitureAt(map: IFarmMap, flags: number) {
-  const { blocked, noFurniture, water } = map.ruleFlags;
-
-  return (flags & (blocked | noFurniture | water)) === 0;
-}
-
-// A planned building can go on a rug, so the plan takes a rug on any tile of
-// a planned building too (tileSharing). The fixed buildings stand from the
-// first day, so a rug can only come after them, and their blocked tiles
-// refuse it.
-function getFurnitureFlags(
-  map: IFarmMap,
-  { equipmentId }: TPlacedEquipment,
-  { x, y }: IFarmTile,
-  { onSomeDay }: ITileFlagsOverDays,
-) {
-  return isRugItem(equipmentId)
-    ? getPlacementFlags(map)[y * map.width + x]
-    : onSomeDay;
-}
-
-// x and y are 1 tile of the box of the equipment.
+// x and y are 1 tile of the box of the equipment. A held-only object goes
+// only in a holder (holders), and a crab pot only on water (crabPots).
 export function canInstallAt(
   map: IFarmMap,
   equipment: TPlacedEquipment,
@@ -178,17 +154,22 @@ export function canInstallAt(
 ) {
   const flags = getTileFlags(map, x, y, days);
 
-  if (flags === undefined || isBushInTheWay(map, x, y, days)) {
+  if (
+    flags === undefined ||
+    isHeldOnlyItem(equipment.equipmentId) ||
+    isBushInTheWay(map, x, y, days)
+  ) {
     return false;
   }
 
-  const { blocked, floorable, noSprinklers } = map.ruleFlags;
+  const { blocked, crabPot, floorable, noSprinklers } = map.ruleFlags;
+
+  if (isCrabPot(equipment)) {
+    return hasFlags(flags.onEveryDay, crabPot);
+  }
 
   if (isFurnitureItem(equipment.equipmentId)) {
-    return canPlaceFurnitureAt(
-      map,
-      getFurnitureFlags(map, equipment, { x, y }, flags),
-    );
+    return canPlaceFurnitureOn(map, equipment, { x, y }, flags);
   }
 
   if (isFloorItem(equipment.equipmentId)) {

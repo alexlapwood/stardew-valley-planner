@@ -22,7 +22,8 @@ import {
 // writes. A thing shows from its start until the earliest of its stored end,
 // its natural end, and the start of a later thing that cannot share a tile
 // with it (tileSharing). The end depends only on start days, so no end
-// changes another.
+// changes another, but for a held thing, which also ends when its holder
+// goes (tileCuts).
 export interface IPlanThings {
   currentBuildings?: readonly IPlannedBuilding[];
   currentCrops: IFarmCrops;

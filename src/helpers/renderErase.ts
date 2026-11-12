@@ -1,15 +1,23 @@
 import type { IDragRegion } from "./dragPlacement";
 import { forEachTileInRegion, getFenceMap } from "./farm";
+import { findHolderOf } from "./holderFinds";
 import type { ICurrentItems } from "./itemPlacement";
 import { getFootprintTiles } from "./plannedBuildings";
-import { getThingTiles, isFloorThing, isRugThing } from "./planThings";
+import {
+  getThingTiles,
+  isFloorThing,
+  isHeldThing,
+  isRugThing,
+} from "./planThings";
 import { planRegionErase } from "./regionErase";
+import type { IItemMotion } from "./renderEquipment";
 import {
   getItemDraws,
   type IItemImages,
   type TGetTreeSchedule,
 } from "./renderItems";
 import type { ISortedDraw } from "./renderSorted";
+import { getShownPlan } from "./shownDays";
 import { getRedTint } from "./silhouette";
 import type { THighlight, TTileMark } from "./tileMarks";
 
@@ -17,7 +25,8 @@ import type { THighlight, TTileMark } from "./tileMarks";
 // whole, also out of the region, and backTiles are the tiles of the bushes
 // that come back. goneTiles and emptyTiles are only the other tiles, with and
 // without a thing that goes, so that no tile gets 2 highlights. goneTiles have
-// the whole box of a piece of furniture that goes, also out of the region.
+// the whole box of a piece of furniture that goes, also out of the region,
+// and of the holder of a held thing that goes, which stays.
 // goneItems are the crops, the trees and the items that go, but not the
 // floors and the rugs, which draw on the ground and only get the red tiles.
 export interface IErasePreview {
@@ -29,13 +38,13 @@ export interface IErasePreview {
 }
 
 // plannedItems are all the items of the plan as they show, because a fence
-// that goes joins to the fences beside it. time is the time of the map
-// clock, so the red flame of a torch that goes is the frame of its flame.
-export interface IGoneItemsScene {
+// that goes joins to the fences beside it. The motion is the motion of the
+// map, so the red flame of a torch that goes is the frame of its flame, and a
+// red crab pot that goes bobs with the crab pot.
+export interface IGoneItemsScene extends IItemMotion {
   date: number;
   getTreeSchedule: TGetTreeSchedule;
   plannedItems: IFarmItems<TFarmItem[]>;
-  time?: number;
 }
 
 type TItemAtlases = Record<keyof IItemImages, HTMLImageElement>;
@@ -76,9 +85,17 @@ export function previewErase(
   const coveredTiles = new Set(
     [...wholeTiles, ...bushes.backTiles].map(tileKey),
   );
+  const shownEquipment = getShownPlan(currentItems, farmMap).currentEquipment;
+  const getEraseTiles = (farmItem: TFarmItem) => {
+    const holder = isHeldThing(farmItem)
+      ? findHolderOf(shownEquipment, farmItem, date)
+      : undefined;
+
+    return getThingTiles(holder ?? farmItem);
+  };
   const goneTiles = new Map(
     erasedItems
-      .flatMap(getThingTiles)
+      .flatMap(getEraseTiles)
       .filter((tile) => !coveredTiles.has(tileKey(tile)))
       .map((tile) => [tileKey(tile), tile]),
   );
@@ -122,7 +139,7 @@ export function getGoneItemDraws(
   context: CanvasRenderingContext2D,
   { goneItems }: IErasePreview,
   images: TItemAtlases,
-  { date, getTreeSchedule, plannedItems, time }: IGoneItemsScene,
+  { date, getTreeSchedule, plannedItems, ...motion }: IGoneItemsScene,
 ): ISortedDraw[] {
   const redImages = goneItems.length === 0 ? undefined : getRedImages(images);
 
@@ -149,7 +166,8 @@ export function getGoneItemDraws(
     date,
     getTreeSchedule,
     getFenceMap(plannedItems, date),
-    time,
+    motion,
+    plannedItems,
   ).map((draw): ISortedDraw => ({ ...draw, place: "over" }));
 }
 

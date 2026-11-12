@@ -42,7 +42,7 @@ function farmFile(fields: Record<string, unknown> = {}) {
     farm: "beach",
     houseUpgrades: [],
     petBowlPaints,
-    version: 5,
+    version: 6,
     ...fields,
   };
 }
@@ -54,6 +54,53 @@ function farmWithCrop(crop: unknown) {
 function farmWithEquipment(equipment: unknown) {
   return farmFile({ equipment: { 3: { 7: [equipment] } } });
 }
+
+const tableAt37: IInstalledEquipment = {
+  dateInstalled: 0,
+  equipmentId: "oak_table",
+  skin: "oak_table",
+  type: "equipment",
+  x: 7,
+  y: 3,
+};
+
+function heldAt37(equipmentId: string, more = {}) {
+  return {
+    dateInstalled: 2,
+    equipmentId,
+    skin: equipmentId,
+    slot: "held",
+    type: "equipment",
+    x: 7,
+    y: 3,
+    ...more,
+  };
+}
+
+function farmWithHeld(held: unknown) {
+  return farmFile({ equipment: { 3: { 7: [tableAt37, held] } } });
+}
+
+function farmWith(...cells: unknown[]) {
+  return farmFile({ equipment: { 3: { 7: cells } } });
+}
+
+function textSignAt37(
+  more: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    dateInstalled: 2,
+    equipmentId: "sign",
+    skin: "text_sign",
+    type: "equipment",
+    x: 7,
+    y: 3,
+    ...more,
+  };
+}
+
+const firstCellOf = (equipment: unknown) =>
+  readFarmData(farmWithEquipment(equipment))?.data.equipment[3][7][0];
 
 function withoutField(cell: Record<string, unknown>, field: string) {
   return Object.fromEntries(
@@ -121,7 +168,7 @@ describe("Farm data", () => {
     });
 
     it("does not read a farm with an unknown version", () => {
-      const theories = [3, 6, undefined, "5"];
+      const theories = [3, 7, undefined, "6"];
 
       theories.forEach((theory) => {
         expect(readFarmData(farmFile({ version: theory }))).toBeUndefined();
@@ -1076,8 +1123,243 @@ describe("Farm data", () => {
     });
   });
 
+  describe("the slot of a held thing", () => {
+    it("keeps the slot of a thing in a table, saves it, and reads it back", () => {
+      const wine = heldAt37("wine") as IInstalledEquipment;
+      const read = readFarmData(farmWithHeld(wine));
+      const saved: unknown = JSON.parse(
+        toSavedFarmData({
+          buildings: [],
+          crops: {},
+          cutBushes: [],
+          date: 0,
+          equipment: { 3: { 7: [tableAt37, wine] } },
+          farm: "beach",
+          houseUpgrades: [],
+          petBowlPaints,
+        }),
+      );
+
+      expect(read?.badItems).toEqual([]);
+      expect(read?.data.equipment).toEqual({ 3: { 7: [tableAt37, wine] } });
+      expect(saved).toEqual(farmWithHeld(wine));
+    });
+
+    it("drops a slot that the plan does not know, and keeps the thing on the ground", () => {
+      const held = heldAt37("oak_chair", { slot: "top" });
+      const { slot: _slot, ...onGround } = held;
+      const read = readFarmData(farmWithHeld(held));
+
+      expect(read?.badItems).toEqual([]);
+      expect(read?.data.equipment[3][7][1]).toStrictEqual(onGround);
+    });
+
+    it.each([
+      ["a big craftable", heldAt37("keg")],
+      [
+        "a piece that is 1 by 2 in its turn",
+        heldAt37("coffee_table", { turn: 1 }),
+      ],
+    ])("keeps the slot of %s, which a sign takes", (_, held) => {
+      const read = readFarmData(farmWithHeld(held));
+
+      expect(read?.badItems).toEqual([]);
+      expect(read?.data.equipment[3][7][1]).toStrictEqual(held);
+    });
+
+    it("does not read a held-only object with no slot, which cannot go on the ground", () => {
+      const { slot: _slot, ...wine } = heldAt37("wine");
+
+      expect(readFarmData(farmWithHeld(wine))?.badItems).toEqual([
+        { path: "equipment[3][7][1]", value: wine },
+      ]);
+    });
+  });
+
+  describe("a hat in a holder", () => {
+    const rarecrowAt37: IInstalledEquipment = {
+      ...tableAt37,
+      equipmentId: "scarecrow",
+      skin: "rarecrow_126",
+    };
+    const hatAt37 = (more = {}) =>
+      heldAt37("cowboy_hat", { slot: "hat", ...more });
+    const farmWithHat = (hat: unknown) =>
+      farmFile({ equipment: { 3: { 7: [rarecrowAt37, hat] } } });
+
+    it("keeps the hat slot of a hat on Rarecrow #126, saves it, and reads it back", () => {
+      const hat = hatAt37() as IInstalledEquipment;
+      const read = readFarmData(farmWithHat(hat));
+      const saved: unknown = JSON.parse(
+        toSavedFarmData({
+          buildings: [],
+          crops: {},
+          cutBushes: [],
+          date: 0,
+          equipment: { 3: { 7: [rarecrowAt37, hat] } },
+          farm: "beach",
+          houseUpgrades: [],
+          petBowlPaints,
+        }),
+      );
+
+      expect(read?.badItems).toEqual([]);
+      expect(read?.data.equipment).toEqual({ 3: { 7: [rarecrowAt37, hat] } });
+      expect(saved).toEqual(farmWithHat(hat));
+    });
+
+    it("keeps the held slot of a hat, which a sign takes", () => {
+      const hat = heldAt37("cowboy_hat");
+      const read = readFarmData(farmWithHeld(hat));
+
+      expect(read?.badItems).toEqual([]);
+      expect(read?.data.equipment[3][7][1]).toStrictEqual(hat);
+    });
+
+    it("drops a turn of a hat, which has no turns, and keeps the hat", () => {
+      expect(
+        readFarmData(farmWithHat(hatAt37({ turn: 1 })))?.data
+          .equipment[3][7][1],
+      ).toStrictEqual(hatAt37());
+    });
+
+    it("drops the hat slot of a thing that is not a hat, and keeps a sprinkler on the ground", () => {
+      const sprinkler = heldAt37("sprinkler", { slot: "hat" });
+      const { slot: _slot, ...onGround } = sprinkler;
+      const read = readFarmData(farmWithHat(sprinkler));
+
+      expect(read?.badItems).toEqual([]);
+      expect(read?.data.equipment[3][7][1]).toStrictEqual(onGround);
+    });
+
+    const { slot: _slot, ...hatWithNoSlot } = hatAt37();
+
+    it.each([
+      ["a hat with no slot", hatWithNoSlot],
+      ["a held-only object in the hat slot", heldAt37("wine", { slot: "hat" })],
+    ])("does not read %s, which cannot go on the ground", (_, cell) => {
+      expect(readFarmData(farmWithHat(cell))?.badItems).toEqual([
+        { path: "equipment[3][7][1]", value: cell },
+      ]);
+    });
+  });
+
+  describe("things on a sprinkler and a fence", () => {
+    const sprinklerAt37 = {
+      ...tableAt37,
+      equipmentId: "sprinkler",
+      skin: "sprinkler",
+    };
+    const fenceAt37 = {
+      ...tableAt37,
+      equipmentId: "fence",
+      skin: "iron_fence",
+    };
+    const torchAt37 = heldAt37("torch", { slot: "torch" });
+
+    it.each([
+      [
+        "a part and a torch on a sprinkler",
+        [sprinklerAt37, heldAt37("enricher"), torchAt37],
+      ],
+      ["a torch on a fence", [fenceAt37, torchAt37]],
+    ])("keeps the slots of %s, saves them, and reads them back", (_, cells) => {
+      const equipment = { 3: { 7: cells as IInstalledEquipment[] } };
+      const read = readFarmData(farmWith(...cells));
+      const saved: unknown = JSON.parse(
+        toSavedFarmData({
+          buildings: [],
+          crops: {},
+          cutBushes: [],
+          date: 0,
+          equipment,
+          farm: "beach",
+          houseUpgrades: [],
+          petBowlPaints,
+        }),
+      );
+
+      expect(read?.badItems).toEqual([]);
+      expect(read?.data.equipment).toEqual(equipment);
+      expect(saved).toEqual(farmWith(...cells));
+    });
+
+    it("drops the torch slot of a thing that is not the torch, and keeps a keg on the ground", () => {
+      const keg = heldAt37("keg", { slot: "torch" });
+      const { slot: _slot, ...onGround } = keg;
+
+      expect(
+        readFarmData(farmWith(fenceAt37, keg))?.data.equipment[3][7][1],
+      ).toStrictEqual(onGround);
+    });
+
+    it("does not read a part in the torch slot, which cannot go on the ground", () => {
+      const nozzle = heldAt37("pressure_nozzle", { slot: "torch" });
+
+      expect(readFarmData(farmWith(sprinklerAt37, nozzle))?.badItems).toEqual([
+        { path: "equipment[3][7][1]", value: nozzle },
+      ]);
+    });
+  });
+
+  describe("the text of a Text Sign", () => {
+    it("keeps the text of a Text Sign, saves it, and reads it back", () => {
+      const sign: IInstalledEquipment = {
+        dateInstalled: 2,
+        equipmentId: "sign",
+        skin: "text_sign",
+        text: "Parsnips -> 2",
+        type: "equipment",
+        x: 7,
+        y: 3,
+      };
+      const saved: unknown = JSON.parse(
+        toSavedFarmData({
+          buildings: [],
+          crops: {},
+          cutBushes: [],
+          date: 0,
+          equipment: { 3: { 7: [sign] } },
+          farm: "beach",
+          houseUpgrades: [],
+          petBowlPaints,
+        }),
+      );
+
+      expect(readFarmData(farmWithEquipment(sign))?.badItems).toEqual([]);
+      expect(firstCellOf(sign)).toStrictEqual(sign);
+      expect(saved).toEqual(farmWithEquipment(sign));
+    });
+
+    it.each([
+      ["spaces at its ends", "  Parsnips  ", "Parsnips"],
+      ["more than the 60 letters of the game", "a".repeat(70), "a".repeat(60)],
+    ])("cleans text with %s, as the game keeps it", (_, text, kept) => {
+      expect(firstCellOf(textSignAt37({ text }))).toStrictEqual(
+        textSignAt37({ text: kept }),
+      );
+    });
+
+    it.each([
+      ["empty text", textSignAt37({ text: "   " })],
+      ["text that is not a string", textSignAt37({ text: 5 })],
+      [
+        "the text of a Wood Sign",
+        textSignAt37({ skin: "wood_sign", text: "Hi" }),
+      ],
+      [
+        "the text of a held Text Sign",
+        textSignAt37({ slot: "held", text: "Hi" }),
+      ],
+    ])("drops %s, and keeps the sign", (_, sign) => {
+      const { text: _text, ...withoutText } = sign;
+
+      expect(firstCellOf(sign)).toStrictEqual(withoutText);
+    });
+  });
+
   describe("toSavedFarmData", () => {
-    it("saves the farm type, the pet bowl paints and the items with version 5, and reads them back", () => {
+    it("saves the farm type, the pet bowl paints and the items with version 6, and reads them back", () => {
       const farm = farmWithEquipment(validEquipment);
       const saved: unknown = JSON.parse(
         toSavedFarmData({
@@ -1096,7 +1378,7 @@ describe("Farm data", () => {
       expect(isGoodFarm(saved)).toBe(true);
     });
 
-    it("saves a tree with the crops with version 5, and reads it back", () => {
+    it("saves a tree with the crops with version 6, and reads it back", () => {
       const apple: IPlantedTree = {
         datePlanted: 2,
         treeId: "apple",
@@ -1121,7 +1403,7 @@ describe("Farm data", () => {
       expect(readFarmData(saved)?.data.crops).toEqual({ 3: { 5: [apple] } });
     });
 
-    it("saves the house upgrades and the greenhouse repair with version 5, and reads them back", () => {
+    it("saves the house upgrades and the greenhouse repair with version 6, and reads them back", () => {
       const houseUpgrades = [{ datePlaced: 3, level: 1 }];
       const greenhouseRepair = { datePlaced: 20 };
       const saved: unknown = JSON.parse(
@@ -1145,7 +1427,7 @@ describe("Farm data", () => {
       });
     });
 
-    it("saves the buildings with their skins and paints with version 5, and reads them back", () => {
+    it("saves the buildings with their skins and paints with version 6, and reads them back", () => {
       const buildings: IPlannedBuilding[] = [
         { buildingId: "barn", dateDestroyed: 30, datePlaced: 3, x: 10, y: 12 },
         { buildingId: "silo", datePlaced: 5, x: 18, y: 12 },
@@ -1175,7 +1457,7 @@ describe("Farm data", () => {
       expect(readFarmData(saved)?.data.buildings).toEqual(buildings);
     });
 
-    it("saves a piece of furniture as an item, with its item ID, its top-left tile and its start day, with version 5, and reads it back", () => {
+    it("saves a piece of furniture as an item, with its item ID, its top-left tile and its start day, with version 6, and reads it back", () => {
       const table: IInstalledEquipment = {
         dateInstalled: 4,
         equipmentId: "modern_dining_table",

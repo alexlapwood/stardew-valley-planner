@@ -1,6 +1,10 @@
 import { bushes } from "../data/game/bushes.json";
-import { seasonNames } from "./date";
-import { decodeRulePlanes, decodeRuleRows } from "./ruleRows";
+import { isFarmWater } from "./farmWater";
+import {
+  decodeRulePlanes,
+  decodeRuleRows,
+  requiredRuleFlags,
+} from "./ruleRows";
 
 const layerGroups: ReadonlySet<string> = new Set<TFarmLayerGroup>([
   "AlwaysFront",
@@ -10,16 +14,6 @@ const layerGroups: ReadonlySet<string> = new Set<TFarmLayerGroup>([
 ]);
 
 const spotNames = ["farmhouse", "greenhouse", "petBowl", "shippingBin"];
-
-const requiredRuleFlags = [
-  "blocked",
-  "buildable",
-  "floorable",
-  "noFurniture",
-  "noSprinklers",
-  "tillable",
-  "water",
-];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -135,31 +129,6 @@ function isBush(value: unknown) {
   );
 }
 
-function isByte(value: unknown) {
-  return (
-    typeof value === "number" &&
-    Number.isInteger(value) &&
-    value >= 0 &&
-    value <= 255
-  );
-}
-
-function isTint(value: unknown) {
-  return Array.isArray(value) && value.length === 4 && value.every(isByte);
-}
-
-function isWater(value: unknown) {
-  return (
-    isRecord(value) &&
-    isRecord(value.tints) &&
-    seasonNames.every(
-      (season) => isRecord(value.tints) && isTint(value.tints[season]),
-    ) &&
-    (value.hidden === undefined ||
-      (Array.isArray(value.hidden) && value.hidden.every(isTile)))
-  );
-}
-
 function isFarmMapData(farm: unknown): farm is IFarmMapData {
   return (
     isRecord(farm) &&
@@ -177,7 +146,7 @@ function isFarmMapData(farm: unknown): farm is IFarmMapData {
     Array.isArray(farm.saplingRows) &&
     Array.isArray(farm.greenhousePath) &&
     farm.greenhousePath.every(isPathTile) &&
-    isWater(farm.water) &&
+    isFarmWater(farm.water) &&
     isStart(farm.start) &&
     Array.isArray(farm.bushes) &&
     farm.bushes.every(isBush)

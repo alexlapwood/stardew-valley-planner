@@ -125,15 +125,26 @@ interface IPlantPartIndexes {
   top: number;
 }
 
-// turn is the place of the look of a piece of furniture in the turns of its
-// skin. The plan keeps no turn for the front, turns[0]. variant is the random
-// look of a random floor (floorVariant).
+// The place of a thing in its holder. A table, a sign and an Item Pedestal
+// each have 1 place for any thing that they take, and Rarecrow #126 and a
+// mannequin have 1 place for a hat. A sprinkler has 1 place for a part and 1
+// for a torch, and a fence 1 for a torch.
+type THeldSlot = "hat" | "held" | "torch";
+
+// turn is the place of the look of a thing, such as a piece of furniture or a
+// mannequin, in the turns of its skin. The plan keeps no turn for the front,
+// turns[0]. variant is the random look of a random floor (floorVariant). A
+// thing with a slot is in a holder, and the plan keeps it on the top-left tile
+// of the holder (holders). text is the text of a Text Sign on the ground
+// (signText).
 interface IInstalledEquipment {
   dateInstalled: number;
   dateDestroyed?: number;
   equipmentId: string;
   parts?: IPlantPartIndexes;
   skin: string;
+  slot?: THeldSlot;
+  text?: string;
   turn?: number;
   type: "equipment";
   variant?: number;
@@ -142,12 +153,14 @@ interface IInstalledEquipment {
 }
 
 // The id of a house upgrade is its level. colors are the colours of the
-// paint item. turn is the look of the piece of furniture in hand, as the plan
-// keeps it (IInstalledEquipment).
+// paint item. turn is the look of the thing in hand, as the plan keeps it
+// (IInstalledEquipment). text is the text of a Text Sign in hand, as
+// the user types it.
 interface ISelectedItem {
   colors?: TBrushColors;
   id: string;
   skin?: string;
+  text?: string;
   turn?: number;
   type:
     | "building"

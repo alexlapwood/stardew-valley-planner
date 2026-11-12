@@ -1,17 +1,25 @@
+/* oxlint-disable max-lines -- 1 algorithm: the layers of a tile from the top down, and the region walk that uses them */
 import { findBuildingsToErase } from "./buildingErase";
 import type { IDaySpan } from "./daySpan";
 import { isInSpot } from "./defaultBuildings";
 import type { IDragRegion } from "./dragPlacement";
-import { forEachTileInRegion, getCropsAtLocation } from "./farm";
+import {
+  forEachTileInRegion,
+  getCropsAtLocation,
+  getEquipmentAtLocation,
+} from "./farm";
 import { getErasableSpots, type TFixedSpot } from "./fixedBuildingErase";
 import { getEquipmentOn } from "./furniture";
-import {
-  findCropToDestroy,
-  findEquipmentToDestroy,
-  type ICurrentItems,
-} from "./itemPlacement";
+import { isHolder } from "./holderFinds";
+import { findCropToDestroy, findEquipmentToDestroy } from "./itemErase";
+import type { ICurrentItems } from "./itemPlacement";
 import { getFootprintTiles } from "./plannedBuildings";
-import { isFloorThing, isRugThing, type TPlanThing } from "./planThings";
+import {
+  isFloorThing,
+  isHeldThing,
+  isRugThing,
+  type TPlanThing,
+} from "./planThings";
 import { getShownDays } from "./shownDays";
 
 // The thing on a tile that an erase takes.
@@ -40,9 +48,13 @@ function toTop(farmItem: TFarmItem | undefined): TTopThing | undefined {
   return farmItem === undefined ? undefined : { farmItem, type: "farmItem" };
 }
 
-type TEquipmentLayer = "floor" | "item" | "rug";
+type TEquipmentLayer = "floor" | "held" | "item" | "rug";
 
 function getEquipmentLayer(installed: IInstalledEquipment): TEquipmentLayer {
+  if (isHeldThing(installed)) {
+    return "held";
+  }
+
   if (isFloorThing(installed)) {
     return "floor";
   }
@@ -64,6 +76,26 @@ function findEquipment(
     daysOf,
   );
 }
+
+// A held thing is on each tile of its holder, and the plan keeps it on the
+// top-left tile of the holder.
+const findHeld: TFindLayer = (scene, tile) => {
+  const holder = findEquipment(scene, tile, "item");
+
+  return holder === undefined || !isHolder(holder)
+    ? undefined
+    : toTop(
+        findEquipmentToDestroy(
+          getEquipmentAtLocation(
+            scene.currentItems.currentEquipment,
+            holder.x,
+            holder.y,
+          ).filter((installed) => getEquipmentLayer(installed) === "held"),
+          scene.date,
+          scene.daysOf,
+        ),
+      );
+};
 
 const findItem: TFindLayer = (scene, tile) =>
   toTop(
@@ -92,12 +124,14 @@ const findRug: TFindLayer = (scene, tile) =>
 const findFloor: TFindLayer = (scene, tile) =>
   toTop(findEquipment(scene, tile, "floor"));
 
-// The layers of a tile from the top down. An item can stand on an open tile
-// of a building, such as the corner of the Cabin. A rug lies under all the
-// other things but a floor, and a floor stays under a building. A crop and a
-// tree share their tile only with a rug, a bush of the farm map shares it
-// with nothing, and the bush erase is in bushCuts.
+// The layers of a tile from the top down. A held thing is on its holder. An
+// item can stand on an open tile of a building, such as the corner of the
+// Cabin. A rug lies under all the other things but a floor, and a floor
+// stays under a building. A crop and a tree share their tile only with a rug,
+// a bush of the farm map shares it with nothing, and the bush erase is in
+// bushCuts.
 const tileLayers: readonly TFindLayer[] = [
+  findHeld,
   findItem,
   findBuilding,
   findRug,

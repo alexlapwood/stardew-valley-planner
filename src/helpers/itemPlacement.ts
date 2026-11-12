@@ -2,6 +2,7 @@ import { type IDaySpan, isOnDay } from "./daySpan";
 import { isInSpot } from "./defaultBuildings";
 import { getFarmItemDays } from "./farm";
 import { getFarmItemsOn } from "./furniture";
+import { findHolderOf } from "./holderFinds";
 import {
   canInstallAt,
   canPlantAt,
@@ -12,12 +13,11 @@ import {
   findDoorBlockedBy,
   getStartDay,
   getThingTiles,
+  isHeldThing,
   type TPlanThing,
 } from "./planThings";
 import { getNewThingDays, getShownPlan } from "./shownDays";
 import { isInTheWayOf } from "./tileSharing";
-
-export type TFarmItemDays = (farmItem: TFarmItem) => IDaySpan;
 
 export interface ICurrentItems {
   currentBuildings?: readonly IPlannedBuilding[];
@@ -122,7 +122,8 @@ function checkNewItems<T extends TFarmItem>(
   return { placed, refused };
 }
 
-// currentItems are the things as they show.
+// A held thing needs only its holder on its start day, because it ends when
+// its holder goes. currentItems are the things as they show.
 export function fitEquipment(
   equipmentToInstall: IInstalledEquipment,
   plan: ICurrentItems,
@@ -133,7 +134,14 @@ export function fitEquipment(
     equipmentToInstall,
     plan,
     currentItems,
-    (newItem, { x, y }, days) => canInstallAt(farmMap, newItem, x, y, days),
+    (newItem, { x, y }, days) =>
+      isHeldThing(newItem)
+        ? findHolderOf(
+            currentItems.currentEquipment,
+            newItem,
+            newItem.dateInstalled,
+          ) !== undefined
+        : canInstallAt(farmMap, newItem, x, y, days),
   );
 }
 
@@ -150,62 +158,4 @@ export function checkCropsToPlant(
   );
 
   return { plantableCrops: placed, unplantableCrops: refused };
-}
-
-// daysOf gives the days that each thing shows.
-export function findCropToDestroy(
-  plantedCrops: readonly TPlantedItem[],
-  dateToDestroyOn: number,
-  daysOf: TFarmItemDays = getFarmItemDays,
-) {
-  return plantedCrops.find((plantedCrop) =>
-    isOnDay(daysOf(plantedCrop), dateToDestroyOn),
-  );
-}
-
-export function findEquipmentToDestroy(
-  installedEquipmentList: readonly IInstalledEquipment[],
-  dateToDestroyOn: number,
-  daysOf: TFarmItemDays = getFarmItemDays,
-) {
-  return installedEquipmentList.find((installedEquipment) =>
-    isOnDay(daysOf(installedEquipment), dateToDestroyOn),
-  );
-}
-
-// An erase on the first day of a thing takes it out of the plan, because a
-// thing on the plan ends the things before it on its tile, also when it never
-// shows.
-function destroyOn<T extends TFarmItem>(
-  farmItems: readonly T[],
-  dateToDestroyOn: number,
-  daysOf: TFarmItemDays,
-): T[] {
-  return farmItems.flatMap((farmItem) => {
-    const days = daysOf(farmItem);
-
-    if (!isOnDay(days, dateToDestroyOn)) {
-      return [farmItem];
-    }
-
-    return dateToDestroyOn === days.firstDay
-      ? []
-      : [{ ...farmItem, dateDestroyed: dateToDestroyOn }];
-  });
-}
-
-export function destroyCrops(
-  plantedCrops: readonly TPlantedItem[],
-  dateToDestroyOn: number,
-  daysOf: TFarmItemDays = getFarmItemDays,
-) {
-  return destroyOn(plantedCrops, dateToDestroyOn, daysOf);
-}
-
-export function destroyEquipment(
-  installedEquipmentList: readonly IInstalledEquipment[],
-  dateToDestroyOn: number,
-  daysOf: TFarmItemDays = getFarmItemDays,
-) {
-  return destroyOn(installedEquipmentList, dateToDestroyOn, daysOf);
 }

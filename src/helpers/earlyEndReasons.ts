@@ -1,30 +1,10 @@
-import { buildings } from "../data/game/buildings.json";
-import { crops } from "../data/game/crops.json";
-import { trees } from "../data/game/trees.json";
 import { capitalise, withArticle } from "./buildingReasons";
-import { getTierOn } from "./buildingTiers";
 import { formatShortDate } from "./date";
 import type { IEndCause } from "./endCauses";
-import { isFurnitureItem } from "./furniture";
-import { getItem, getItemSkin, isFenceItem, isFloorItem } from "./items";
-import { isBuilding, type TPlanThing } from "./planThings";
+import { getStartDay, type TPlanThing } from "./planThings";
 import type { IEarlyEnd } from "./shownDays";
+import { describeHolderGoes, getKind, getName, kindWords } from "./thingWords";
 import type { ITooltipLine } from "./tooltip";
-
-type TThingKind =
-  | "building"
-  | "bush"
-  | "crop"
-  | "fence"
-  | "floor"
-  | "furniture"
-  | "item"
-  | "tree";
-
-interface IKindWords {
-  icon: string;
-  plural: string;
-}
 
 interface IEndGroup {
   count: number;
@@ -33,71 +13,17 @@ interface IEndGroup {
   name: string;
 }
 
-const kindWords: Record<TThingKind, IKindWords> = {
-  building: { icon: "🏡", plural: "buildings" },
-  bush: { icon: "🌿", plural: "tea bushes" },
-  crop: { icon: "🌱", plural: "crops" },
-  fence: { icon: "🪵", plural: "fences" },
-  floor: { icon: "🧱", plural: "floors" },
-  furniture: { icon: "🪑", plural: "pieces of furniture" },
-  item: { icon: "📦", plural: "items" },
-  tree: { icon: "🌳", plural: "trees" },
-};
-
 const endedBuildingIcon = "🏚️";
 const doorIcon = "🚪";
 const groupLineLimit = 3;
 
-function getKind(thing: TPlanThing): TThingKind {
-  if (isBuilding(thing)) {
-    return "building";
-  }
-
-  if (thing.type === "crop") {
-    return "crop";
-  }
-
-  if (thing.type === "tree") {
-    return trees[thing.treeId].type === "teaBush" ? "bush" : "tree";
-  }
-
-  if (isFurnitureItem(thing.equipmentId)) {
-    return "furniture";
-  }
-
-  if (isFloorItem(thing.equipmentId)) {
-    return "floor";
-  }
-
-  return isFenceItem(thing.equipmentId) ? "fence" : "item";
-}
-
-// date picks the tier of a building.
-function getName(thing: TPlanThing, date: number) {
-  if (isBuilding(thing)) {
-    return buildings[getTierOn(thing, date).buildingId].name;
-  }
-
-  if (thing.type === "crop") {
-    return crops[thing.cropId].name;
-  }
-
-  if (thing.type === "tree") {
-    const { name, type } = trees[thing.treeId];
-
-    return type === "fruitTree" ? `${name} Tree` : name;
-  }
-
-  return (
-    getItemSkin(thing.equipmentId, thing.skin)?.name ??
-    getItem(thing.equipmentId)?.name ??
-    thing.equipmentId
-  );
-}
-
 function describeCause({ day, reason, thing }: IEndCause): ITooltipLine {
   const named = capitalise(withArticle(getName(thing, day)));
   const { icon } = kindWords[getKind(thing)];
+
+  if (reason === "holder") {
+    return describeHolderGoes(thing);
+  }
 
   if (reason === "door") {
     return { icon: doorIcon, text: `${named} needs the tile below its door` };
@@ -129,6 +55,12 @@ function describeEnd(
 function getGroupLabel({ day, reason, thing }: IEndCause) {
   const name = getName(thing, day);
 
+  if (reason === "holder") {
+    const { icon, text } = describeHolderGoes(thing);
+
+    return { icon, name: text };
+  }
+
   return reason === "door"
     ? { icon: doorIcon, name: `${name} door` }
     : { icon: kindWords[getKind(thing)].icon, name };
@@ -152,16 +84,18 @@ function groupEnds(earlyEnds: readonly IEarlyEnd[]) {
   return [...groups.values()].toSorted((a, b) => a.day - b.day);
 }
 
-const formatTiles = (count: number) =>
-  `${count} ${count === 1 ? "tile" : "tiles"}`;
-
+// A group counts the new things that end, not their tiles: a held thing ends
+// on all the tiles of its holder. The things of a drag are all of the thing
+// in hand, so they have the name of the first one.
 function describeGroups(
   newThings: readonly TPlanThing[],
   earlyEnds: readonly IEarlyEnd[],
   viewDate: number,
 ): ITooltipLine[] {
   const groups = groupEnds(earlyEnds);
-  const { plural } = kindWords[getKind(newThings[0])];
+  const [firstThing] = newThings;
+  const { plural } = kindWords[getKind(firstThing)];
+  const thingName = getName(firstThing, getStartDay(firstThing));
   const ending = earlyEnds.length;
   const more = groups.length - groupLineLimit;
 
@@ -172,7 +106,7 @@ function describeGroups(
     },
     ...groups.slice(0, groupLineLimit).map(({ count, day, icon, name }) => ({
       icon,
-      text: `${name} · ${formatShortDate(day, viewDate)} · ${formatTiles(count)}`,
+      text: `${name} · ${formatShortDate(day, viewDate)} · ${count} ${thingName}`,
     })),
     ...(more > 0 ? [{ text: `+ ${more} more` }] : []),
   ];

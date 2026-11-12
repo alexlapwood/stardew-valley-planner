@@ -16,6 +16,10 @@ export function isFenceItem(itemId: string) {
   return getItem(itemId)?.kind === "fence";
 }
 
+export function isHatItem(itemId: string) {
+  return getItem(itemId)?.kind === "hat";
+}
+
 export function getDefaultSkin(itemId: string) {
   return getItem(itemId)?.skinOrder[0] ?? "";
 }

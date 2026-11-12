@@ -643,6 +643,47 @@ describe("drawPlan", () => {
       "building",
     ]);
   });
+
+  // In column 3, the splash starts at 600 ms.
+  it("draws the splash of a crab pot over the ground and under all the sprites, also its own pot (SV › CrabPot.draw)", () => {
+    const canvas = document.createElement("canvas");
+    const splashFrame = items.crab_pot.skins.crab_pot?.splash?.frames[0];
+
+    drawPlan(canvas, {
+      buildings: [],
+      crops: {},
+      date: 0,
+      equipment: {
+        6: {
+          3: [installed("crab_pot", "crab_pot", 3, 6)],
+          6: [installed("flooring", "wood_floor", 6, 6)],
+        },
+      },
+      images: mockImages,
+      pickRandom: () => 0,
+      scene: makeScene(),
+      time: 600,
+    });
+
+    const kinds = contextOf(canvas)
+      .drawImage.mock.calls.map(([image, sx, sy]) =>
+        sx === splashFrame?.[0] && sy === splashFrame[1]
+          ? "splash"
+          : drawKindOf(image, sx, sy),
+      )
+      .filter((kind) => kind !== undefined);
+    const runs = kinds.filter((kind, index) => kind !== kinds[index - 1]);
+
+    expect(runs).toEqual([
+      "base",
+      "floor",
+      "shadow",
+      "splash",
+      "building",
+      "item",
+      "building",
+    ]);
+  });
 });
 
 const coopTop = 576;

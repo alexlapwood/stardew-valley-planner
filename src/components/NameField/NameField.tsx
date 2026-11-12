@@ -3,11 +3,13 @@ import "./NameField.css";
 import cn from "clsx";
 import { createSignal, onMount } from "solid-js";
 
+import { keepFontCharacters } from "../../helpers/bitmapFont";
 import BigText from "../BigText/BigText";
 
 interface IProps {
   changeValue: (value: string) => void;
   class?: string;
+  fontCharactersOnly?: boolean;
   isSelectedAtStart?: boolean;
   label: string;
   maxLength?: number;
@@ -29,6 +31,35 @@ export default function NameField(props: IProps) {
   // with them when the input scrolls to keep the caret in view.
   const followScroll = () => {
     setScrollLeft(inputRef?.scrollLeft ?? 0);
+  };
+
+  // The bitmap font has no sprite for some characters, so a field of font
+  // characters takes them out of what the user types or pastes before the
+  // input shows them, with the caret after the same kept characters.
+  const keepFontInput = (input: HTMLInputElement) => {
+    const { selectionStart, value } = input;
+    const kept = keepFontCharacters(value);
+
+    if (kept !== value) {
+      const caret = keepFontCharacters(
+        value.slice(0, selectionStart ?? value.length),
+      ).length;
+
+      input.value = kept;
+      input.setSelectionRange(caret, caret);
+    }
+
+    props.changeValue(kept);
+  };
+
+  // An IME writes a character in steps, so a field of font characters waits
+  // for the end of the composition.
+  const changeInput = (input: HTMLInputElement, isComposing: boolean) => {
+    if (props.fontCharactersOnly !== true) {
+      props.changeValue(input.value);
+    } else if (!isComposing) {
+      keepFontInput(input);
+    }
   };
 
   onMount(() => {
@@ -56,6 +87,11 @@ export default function NameField(props: IProps) {
         class="NameField--input"
         data-testid={props.testId}
         maxLength={props.maxLength}
+        on:compositionend={(event) => {
+          if (props.fontCharactersOnly === true) {
+            keepFontInput(event.currentTarget);
+          }
+        }}
         on:keydown={(event) => {
           if (event.key === "Enter") {
             props.submit?.();
@@ -63,7 +99,7 @@ export default function NameField(props: IProps) {
         }}
         on:scroll={followScroll}
         onInput={(event) => {
-          props.changeValue(event.currentTarget.value);
+          changeInput(event.currentTarget, event.isComposing);
           followScroll();
         }}
         ref={inputRef}

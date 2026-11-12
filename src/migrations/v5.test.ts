@@ -7,6 +7,7 @@ import {
   readFarmData,
   toSavedFarmData,
 } from "../state/farmData";
+import { migrateToV5 } from "./v5";
 
 function equipment(
   equipmentId: string,
@@ -122,7 +123,7 @@ const wellOnFloors = {
 
 describe("migratePlanFile", () => {
   it("leaves a file of another version as it is", () => {
-    const current = fileOf({ equipment: [chest(3, 3, 0, 10)] }, 5);
+    const current = fileOf({ equipment: [chest(3, 3, 0, 10)] }, 6);
     const old = fileOf({}, 3);
 
     expect(migratePlanFile(current)).toBe(current);
@@ -133,7 +134,7 @@ describe("migratePlanFile", () => {
   it("makes a version 4 file a version 5 file, and keeps its other fields", () => {
     const file = { ...fileOf({}), date: 12, id: "abc", name: "Home" };
 
-    expect(migratePlanFile(file)).toEqual({ ...file, version: 5 });
+    expect(migrateToV5(file)).toEqual({ ...file, version: 5 });
   });
 });
 
@@ -254,9 +255,9 @@ describe("the version 5 step", () => {
     expect(data.equipment).toEqual({ 3: { 3: [chest(3, 3, 0, 10)] } });
   });
 
-  it("saves the plan that it reads with version 5", () => {
+  it("saves the plan that it reads with the version of the planner", () => {
     const { data } = readV4(fileOf({ equipment: [chest(3, 3, 0, 10)] }));
 
-    expect(JSON.parse(toSavedFarmData(data))).toMatchObject({ version: 5 });
+    expect(JSON.parse(toSavedFarmData(data))).toMatchObject({ version: 6 });
   });
 });

@@ -40,6 +40,7 @@ interface IFarmSpots {
 interface IFarmRuleFlags {
   blocked: number;
   buildable: number;
+  crabPot: number;
   floorable: number;
   noFurniture: number;
   noSprinklers: number;
@@ -66,7 +67,15 @@ interface IFarmPathTile extends IFarmTile {
 
 type TRgba = [red: number, green: number, blue: number, alpha: number];
 
+// offset is in pixels, and can have a fraction.
+interface IFarmTileOffset extends IFarmTile {
+  offset: TPixelOffset;
+}
+
+// crabPotOffsets move a crab pot on its tile away from the land next to it
+// (SV › Objects.CrabPot.updateOffset).
 interface IFarmWater {
+  crabPotOffsets?: IFarmTileOffset[];
   hidden?: IFarmTile[];
   tints: Partial<Record<string, TRgba>>;
 }

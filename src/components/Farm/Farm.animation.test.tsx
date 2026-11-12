@@ -10,6 +10,12 @@ import { testFlame, torchIds } from "../../__mocks__/testPlantAndFlames";
 import { atlasUrls } from "../../helpers/atlas";
 import { loadFarmScene, type TFarmId } from "../../helpers/farmMapLoader";
 import {
+  getCurseAct,
+  getNextCurseStart,
+  getUpdateTime,
+  updatesPerTenMinutes,
+} from "../../helpers/mannequinCurse";
+import {
   buildings,
   houseUpgrades,
   setBuildings,
@@ -561,6 +567,63 @@ describe("animating the flames of the torches", () => {
     vi.advanceTimersByTime(100);
 
     expect(flameFrames()).toEqual([0, 1]);
+  });
+});
+
+const nextCurseStart = (time: number) =>
+  getUpdateTime(getNextCurseStart({ x: 1, y: 2 }, time));
+
+describe("animating the curse of a cursed mannequin", () => {
+  const firstAct = getCurseAct({ x: 1, y: 2 }, nextCurseStart(0));
+  const start = getUpdateTime(firstAct?.start ?? 0);
+  const end = getUpdateTime(firstAct?.end ?? 0);
+
+  // On the tile at 1, 2, the game shakes the mannequin at 773 ten minutes,
+  // before its first eyes at 2205.
+  it("draws the plan again only when the eyes of a cursed mannequin show, change and go, and not for a shake of the game", () => {
+    const { countDraws } = renderWithTorches([placed("cursed_mannequin_m")]);
+
+    expect(firstAct?.start).toBe(2205 * updatesPerTenMinutes);
+    expect(vi.getTimerCount()).toBe(1);
+
+    vi.advanceTimersByTime(start - 1);
+
+    expect(countDraws().plan).toBe(1);
+
+    vi.advanceTimersByTime(1);
+
+    expect(countDraws().plan).toBe(2);
+
+    vi.advanceTimersByTime(end - start);
+    const afterAct = countDraws().plan;
+
+    expect(afterAct).toBeGreaterThan(3);
+
+    vi.advanceTimersByTime(nextCurseStart(end) - end - 1);
+
+    expect(countDraws().plan).toBe(afterAct);
+    expect(vi.getTimerCount()).toBe(1);
+
+    vi.advanceTimersByTime(1);
+
+    expect(countDraws().plan).toBe(afterAct + 1);
+  });
+
+  it("sets no timer for a mannequin that is not cursed", () => {
+    renderWithTorches([placed("mannequin_m")]);
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("keeps a cursed mannequin still when the device asks for reduced motion", () => {
+    stubReducedMotion();
+
+    const { countDraws } = renderWithTorches([placed("cursed_mannequin_m")]);
+
+    vi.advanceTimersByTime(end);
+
+    expect(vi.getTimerCount()).toBe(0);
+    expect(countDraws().plan).toBe(1);
   });
 });
 

@@ -1,10 +1,12 @@
 import { testFlame } from "../__mocks__/testPlantAndFlames";
+import { items } from "../data/game/items.json";
 import {
   getFlame,
   getFlamePiece,
   getFlamesNextChange,
   getItemFlame,
   getShownFlames,
+  getThingFlame,
 } from "./torchFlame";
 
 vi.mock("../data/game/items.json", async (importOriginal) => {
@@ -15,6 +17,10 @@ vi.mock("../data/game/items.json", async (importOriginal) => {
 
   return { ...original, items: withPlantAndFlames(original.items) };
 });
+
+const heldFlame = items.torch.skins.torch?.heldTorch?.flame;
+const groundFlame = items.torch.skins.torch?.torch?.flame;
+const spiritFlame = items.spirit_torch.skins.spirit_torch?.torch?.flame;
 
 function placed(
   equipmentId: string,
@@ -115,6 +121,54 @@ describe("getShownFlames", () => {
       [],
     );
   });
+
+  it("gives no flame for a torch in a holder, which draws it with no flame", () => {
+    expect(
+      getShownFlames(
+        plan(
+          placed("sign", 1, 1, { skin: "wood_sign" }),
+          placed("plain_torch", 1, 1, { slot: "held" }),
+        ),
+        5,
+      ),
+    ).toEqual([]);
+  });
+
+  it("gives the flame of a held torch for the torch on a fence and on a sprinkler, on the days of its holder", () => {
+    const torchOn = (x: number) =>
+      placed("torch", x, 1, { dateInstalled: 2, slot: "torch" });
+    const fence = placed("fence", 1, 1, { skin: "wood_fence" });
+    const sprinkler = placed("sprinkler", 2, 1, { dateDestroyed: 4 });
+
+    expect(
+      getShownFlames(plan(fence, torchOn(1), sprinkler, torchOn(2)), 3),
+    ).toEqual([heldFlame]);
+    expect(getShownFlames(plan(sprinkler, torchOn(2)), 4)).toEqual([]);
+  });
+});
+
+describe("getThingFlame", () => {
+  it("gives the flame of a torch on the ground, of the torch in a torch slot, and no flame for a torch on a table", () => {
+    const flames = [
+      placed("plain_torch", 1, 1),
+      placed("torch", 1, 1, { slot: "torch" }),
+      placed("plain_torch", 1, 1, { slot: "held" }),
+      placed("torch", 1, 1),
+      placed("spirit_torch", 1, 1),
+      placed("torch", 1, 1, { slot: "held" }),
+    ].map(getThingFlame);
+
+    expect(flames).toEqual([
+      testFlame,
+      heldFlame,
+      undefined,
+      groundFlame,
+      spiritFlame,
+      undefined,
+    ]);
+    expect(flames[3]).toBeDefined();
+    expect(flames[3]).toBe(groundFlame);
+  });
 });
 
 describe("getItemFlame", () => {
@@ -129,6 +183,14 @@ describe("getItemFlame", () => {
     expect(getItemFlame({ id: "stump_torch", type: "equipment" })).toBe(
       testFlame,
     );
+  });
+
+  it("gives the flame of the torch on the ground for the torch and the Spirit Torch, which also have it in a holder", () => {
+    expect(getItemFlame({ id: "torch", type: "equipment" })).toBe(groundFlame);
+    expect(getItemFlame({ id: "spirit_torch", type: "equipment" })).toBe(
+      spiritFlame,
+    );
+    expect(groundFlame).toEqual(heldFlame);
   });
 
   it("gives no flame for a thing with no flame, a thing that is not an item, or an empty hand", () => {

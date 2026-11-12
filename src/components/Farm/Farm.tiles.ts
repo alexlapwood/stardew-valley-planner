@@ -4,6 +4,7 @@ import type { IBuildingCheck } from "../../helpers/buildingPlacement";
 import { type IPlacedBuilding, isInSpot } from "../../helpers/defaultBuildings";
 import type { ICurrentItems } from "../../helpers/itemPlacement";
 import { toPlacedBuilding } from "../../helpers/plannedBuildings";
+import type { IItemMotion } from "../../helpers/renderEquipment";
 import {
   getEraseMarks,
   getGoneItemDraws,
@@ -30,8 +31,8 @@ import type { IRegion } from "./Farm.region";
 
 // placedBuildings are all the buildings that the map draws, also the one in
 // hand. plannedItems are the things of the plan as they show on the date.
-// time is the time of the map clock, for the flames of the torches.
-export interface ITilesScene {
+// The motion is the motion of the map, for the torches and the crab pots.
+export interface ITilesScene extends IItemMotion {
   buildingPreview?: IBuildingPreview;
   currentItems: ICurrentItems;
   date: number;
@@ -42,7 +43,6 @@ export interface ITilesScene {
   placedBuildings: readonly IPlacedBuilding[];
   plannedItems: IFarmItems<TFarmItem[]>;
   selectedItem?: ISelectedItem;
-  time?: number;
 }
 
 // The tiles of the preview are in the sort with the sprites (sorted), and
@@ -159,6 +159,7 @@ export function getPreviewTiles(
             getTreeSchedule: scene.getTreeSchedule,
             plannedItems: scene.plannedItems,
             time: scene.time,
+            water: scene.water,
           })),
     ],
   };

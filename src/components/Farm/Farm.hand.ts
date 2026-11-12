@@ -1,7 +1,6 @@
 import { getSeasonName } from "../../helpers/date";
 import {
   getBuildingDraws,
-  type IBuildingMotion,
   type IPlacedBuilding,
 } from "../../helpers/defaultBuildings";
 import type { ICurrentItems } from "../../helpers/itemPlacement";
@@ -12,6 +11,7 @@ import {
   previewItems,
 } from "../../helpers/itemPreview";
 import type { TPickRandom } from "../../helpers/randomPicker";
+import type { IItemMotion } from "../../helpers/renderEquipment";
 import {
   getItemDraws,
   type IItemImages,
@@ -41,12 +41,14 @@ interface IHandState {
 }
 
 // fenceMap is of the plan with the fences in hand, which join to the fences
-// of the plan.
+// of the plan. holders are the things of the plan as they show, with the
+// holders that the things in hand go in.
 interface IHandScene {
   date: number;
   fenceMap: string[][];
   getTreeSchedule: TGetTreeSchedule;
-  motion: IBuildingMotion;
+  holders: IFarmItems<TFarmItem[]>;
+  motion: IItemMotion;
 }
 
 type THandImages = IItemImages & { buildings: CanvasImageSource };
@@ -86,7 +88,7 @@ export function getHandDraws(
   context: CanvasRenderingContext2D,
   images: THandImages,
   hand: IHand,
-  { date, fenceMap, getTreeSchedule, motion }: IHandScene,
+  { date, fenceMap, getTreeSchedule, holders, motion }: IHandScene,
 ): ISortedDraw[] {
   return [
     ...[hand.crops, hand.equipment].flatMap((farmItems) =>
@@ -97,7 +99,8 @@ export function getHandDraws(
         date,
         getTreeSchedule,
         fenceMap,
-        motion.time,
+        motion,
+        holders,
       ),
     ),
     ...getBuildingDraws(

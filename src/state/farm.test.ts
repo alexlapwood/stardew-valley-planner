@@ -182,7 +182,7 @@ describe("Farm state", () => {
       greenhouseRepair,
       houseUpgrades,
       petBowlPaints,
-      version: 5,
+      version: 6,
     });
   });
 

@@ -165,14 +165,14 @@ describe("describeEarlyEnds for a drag", () => {
         endAt(newCrops[0], barn, 10),
         endAt(newCrops[1], barn, 10),
       ]),
-    ).toEqual(["⏳ 2 of 4 crops end early", "🏡 Barn · Sp 11 · 2 tiles"]);
+    ).toEqual(["⏳ 2 of 4 crops end early", "🏡 Barn · Sp 11 · 2 Parsnip"]);
   });
 
   it("gives the count of 1 thing that ends early", () => {
     const newCrops = crops(2);
 
     expect(linesOf(newCrops, [endAt(newCrops[1], crop(1, 0, 19), 19)])).toEqual(
-      ["⏳ 1 of 2 crops ends early", "🌱 Parsnip · Sp 20 · 1 tile"],
+      ["⏳ 1 of 2 crops ends early", "🌱 Parsnip · Sp 20 · 1 Parsnip"],
     );
   });
 
@@ -189,9 +189,9 @@ describe("describeEarlyEnds for a drag", () => {
       ]),
     ).toEqual([
       "⏳ 4 of 5 crops end early",
-      "🌱 Parsnip · Sp 5 · 1 tile",
-      "🏡 Barn · Sp 6 · 2 tiles",
-      "🌱 Parsnip · Sp 20 · 1 tile",
+      "🌱 Parsnip · Sp 5 · 1 Parsnip",
+      "🏡 Barn · Sp 6 · 2 Parsnip",
+      "🌱 Parsnip · Sp 20 · 1 Parsnip",
     ]);
   });
 
@@ -208,9 +208,9 @@ describe("describeEarlyEnds for a drag", () => {
       ]),
     ).toEqual([
       "⏳ 5 of 6 crops end early",
-      "🌱 Parsnip · Sp 5 · 1 tile",
-      "🌳 Apple Tree · Sp 7 · 1 tile",
-      "🚪 Barn door · Sp 9 · 1 tile",
+      "🌱 Parsnip · Sp 5 · 1 Parsnip",
+      "🌳 Apple Tree · Sp 7 · 1 Parsnip",
+      "🚪 Barn door · Sp 9 · 1 Parsnip",
       "+ 2 more",
     ]);
   });

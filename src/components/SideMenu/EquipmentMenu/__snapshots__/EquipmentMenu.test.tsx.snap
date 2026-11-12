@@ -78,6 +78,7 @@ exports[`<EquipmentMenu /> > renders correctly 1`] = `
         />
       </div>
       
+      
     </div>
     <div>
       <div
@@ -151,6 +152,7 @@ exports[`<EquipmentMenu /> > renders correctly 1`] = `
           data-testid="equipment-dropdown--trigger"
         />
       </div>
+      
       
     </div>
     <div>
@@ -229,6 +231,7 @@ exports[`<EquipmentMenu /> > renders correctly 1`] = `
           data-testid="equipment-dropdown--trigger"
         />
       </div>
+      
       
     </div>
   </div>

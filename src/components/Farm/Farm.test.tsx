@@ -2553,8 +2553,8 @@ describe("the preview of the things that end early (⏳)", () => {
     expect(getHighlightedTiles("red")).toEqual([[0, 1]]);
     expect(getNoticeLines()).toEqual([
       "⏳ 3 of 5 crops end early",
-      "🌱 Parsnip · Sp 4 · 1 tile",
-      "🌱 Parsnip · Sp 5 · 2 tiles",
+      "🌱 Parsnip · Sp 4 · 1 Parsnip",
+      "🌱 Parsnip · Sp 5 · 2 Parsnip",
     ]);
   });
 

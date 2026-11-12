@@ -214,8 +214,14 @@ export const StardewValleySeasonalPlanner: Component<Props> = ({
                     selectCrop={(cropId: string) => {
                       setSelectedItem({ id: cropId, type: "crop" });
                     }}
-                    selectEquipment={(id: string, skin: string) => {
-                      setSelectedItem(pickEquipment(selectedItem(), id, skin));
+                    selectEquipment={(
+                      id: string,
+                      skin: string,
+                      text?: string,
+                    ) => {
+                      setSelectedItem(
+                        pickEquipment(selectedItem(), id, skin, text),
+                      );
                     }}
                     selectItem={(item: ISelectedItem) => {
                       setSelectedItem(item);

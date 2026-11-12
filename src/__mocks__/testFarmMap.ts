@@ -7,6 +7,7 @@ const saplingAllowed = "1";
 export const testRuleFlags: IFarmRuleFlags = {
   blocked: 16,
   buildable: 2,
+  crabPot: 128,
   floorable: 32,
   noFurniture: 64,
   noSprinklers: 8,

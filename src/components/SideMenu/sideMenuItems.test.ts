@@ -2,18 +2,22 @@ import { crops } from "../../data/game/crops.json";
 import { items } from "../../data/game/items.json";
 import { getItemTabId, type TItemTabId } from "../../data/itemTabs";
 import { isRugItem } from "../../helpers/furniture";
+import { isHeldOnlyItem } from "../../helpers/holders";
 import {
   getCropIdsInSeason,
   getItemName,
   getMatchingSkins,
   getShownBuildingSkin,
   getShownSkin,
+  getTabGroup,
   getTabItemIds,
   matchesSearch,
-  searchBuildingRows,
   searchCropIds,
   searchItemIds,
+  type TTabGroup,
 } from "./sideMenuItems";
+
+const tabGroups: readonly TTabGroup[] = ["ground", "heldOnly", "hat"];
 
 const spring = 0;
 const summer = 28;
@@ -162,13 +166,6 @@ describe("getShownBuildingSkin", () => {
   });
 });
 
-describe("searchBuildingRows", () => {
-  it("finds a building row by the name of any of its skins", () => {
-    expect(searchBuildingRows("rustic")).toEqual(["building--cabin"]);
-    expect(searchBuildingRows("stone pet")).toEqual(["building--pet_bowl"]);
-  });
-});
-
 describe("getItemName", () => {
   it("is the name of the first skin, which the row shows", () => {
     expect(getItemName("fence")).toBe("Wood Fence");
@@ -178,13 +175,40 @@ describe("getItemName", () => {
 
 describe("getTabItemIds", () => {
   it.each(["items", "decorations", "furniture"] as const)(
-    "sorts the %s A-Z by the name the user sees",
+    "sorts the %s A-Z by the name the user sees, the held-only objects and the hats each on their own",
     (tabId) => {
-      const names = itemNames(tabId).filter((name) => !name.startsWith("?"));
+      tabGroups.forEach((group) => {
+        const names = getTabItemIds(tabId)
+          .filter((itemId) => getTabGroup(itemId) === group)
+          .map(getItemName)
+          .filter((name) => !name.startsWith("?"));
 
-      expect(names).toEqual(names.toSorted((a, b) => a.localeCompare(b)));
+        expect(names).toEqual(names.toSorted((a, b) => a.localeCompare(b)));
+      });
     },
   );
+
+  it("puts the held-only objects in the Items tab, after all the other items", () => {
+    const itemIds = getTabItemIds("items");
+    const firstHeld = itemIds.findIndex(isHeldOnlyItem);
+
+    expect(firstHeld).toBeGreaterThan(itemIds.indexOf("keg"));
+    expect(itemIds.slice(firstHeld).every(isHeldOnlyItem)).toBe(true);
+    expect(itemIds).toEqual(expect.arrayContaining(["wine", "parsnip_seeds"]));
+    expect(itemNames("items")).toContain("Wine");
+  });
+
+  it("puts the hats in the Items tab as 1 group, after the held-only objects", () => {
+    const groups = getTabItemIds("items").map(getTabGroup);
+    const firstHat = groups.indexOf("hat");
+
+    expect(firstHat).toBeGreaterThan(groups.lastIndexOf("heldOnly"));
+    expect(groups.slice(firstHat).every((group) => group === "hat")).toBe(true);
+    expect(groups.filter((group) => group === "hat")).toHaveLength(120);
+    expect(itemNames("items")).toEqual(
+      expect.arrayContaining(["Cowboy Hat", "Red Party Hat"]),
+    );
+  });
 
   it('puts the names that start with "?" after all other names, A-Z without the "?"', () => {
     const names = itemNames("decorations");

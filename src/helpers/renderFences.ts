@@ -35,6 +35,20 @@ function getNeighbourSum(
   );
 }
 
+// The game picks the look of a fence, and the place of its torch, by this sum
+// (SV › Fence.getDrawSum).
+export function getFenceSum(
+  installedFence: IInstalledEquipment,
+  fenceMap: string[][],
+) {
+  const { fenceDrawing: drawing } = items.fence;
+  const fence = getFenceSkin(installedFence.skin);
+
+  return drawing === undefined || fence === undefined
+    ? undefined
+    : String(getNeighbourSum(drawing, fenceMap, installedFence, fence));
+}
+
 function getCellRect(
   drawing: IFenceDrawing,
   block: TSpriteRect,
@@ -56,12 +70,12 @@ export function renderFenceToContext(
 ) {
   const { fenceDrawing: drawing } = items.fence;
   const fence = getFenceSkin(installedFence.skin);
+  const sum = getFenceSum(installedFence, fenceMap);
 
-  if (drawing === undefined || fence === undefined) {
+  if (drawing === undefined || fence === undefined || sum === undefined) {
     return;
   }
 
-  const sum = String(getNeighbourSum(drawing, fenceMap, installedFence, fence));
   const tileX = installedFence.x * 16;
   const tileY = installedFence.y * 16;
   const gateParts = fence.gate ? drawing.gate.partsBySum[sum] : undefined;

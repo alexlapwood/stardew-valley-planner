@@ -9,20 +9,10 @@ import {
   onMount,
 } from "solid-js";
 
+import { getFontIndex } from "../../helpers/bitmapFont";
 import Sprite from "../Sprite/Sprite";
 
 const characterWidth = 8;
-const spaceCode = 32;
-const tildeCode = 126;
-const questionMarkCode = 63;
-
-function fontIndex(character: string) {
-  const code = character.codePointAt(0) ?? questionMarkCode;
-  const fontCode =
-    code >= spaceCode && code <= tildeCode ? code : questionMarkCode;
-
-  return fontCode - spaceCode;
-}
 
 export default function BigText(props: { children?: JSXElement }) {
   let bigTextRef: HTMLDivElement | undefined;
@@ -89,7 +79,7 @@ export default function BigText(props: { children?: JSXElement }) {
               height={16}
               src="images/sdv-font.png"
               width={characterWidth}
-              x={fontIndex(character) * characterWidth}
+              x={getFontIndex(character) * characterWidth}
               y={0}
             />
           ))

@@ -121,6 +121,7 @@ export function getEquipmentAtLocation(
   return [] as IInstalledEquipment[];
 }
 
+// A floor or a fence in a holder is an item on the holder, not on the ground.
 function getEquipmentMap(
   farmItems: IFarmItems<TFarmItem[]>,
   date: number,
@@ -131,6 +132,7 @@ function getEquipmentMap(
   forEachFarmItem<TFarmItem>(farmItems, (farmItem) => {
     if (
       farmItem.type !== "equipment" ||
+      farmItem.slot !== undefined ||
       !isWanted(farmItem.equipmentId) ||
       !isEquipmentHereToday(farmItem, date)
     ) {

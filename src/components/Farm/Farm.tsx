@@ -34,12 +34,9 @@ import { createBuildAnimations } from "./Farm.build";
 import { getPlanNextChange } from "./Farm.buildings";
 import { drawMap, drawPlan, getMapNextChange } from "./Farm.canvas";
 import { applyItem } from "./Farm.edit";
+import { getPlanNotice } from "./Farm.notice";
 import { createFarmPointer } from "./Farm.pointer";
-import {
-  getBuildingPreview,
-  getPlanNotice,
-  type IPreviewState,
-} from "./Farm.preview";
+import { getBuildingPreview, type IPreviewState } from "./Farm.preview";
 
 interface IProps {
   currentFarm: TFarmId;

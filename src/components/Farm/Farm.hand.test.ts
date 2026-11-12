@@ -6,6 +6,7 @@ import { items } from "../../data/game/items.json";
 import { atlasUrls } from "../../helpers/atlas";
 import { getCropSprites } from "../../helpers/crop";
 import { decodeFarmMap } from "../../helpers/farmMap";
+import { isFlippedOnPedestal } from "../../helpers/pedestalFlip";
 import { drawPlan } from "./Farm.canvas";
 import { pickAxe } from "./Farm.drag";
 
@@ -25,8 +26,8 @@ const mockContext = {
   putImageData: vi.fn(),
   restore: vi.fn(),
   save: vi.fn(),
-  scale: vi.fn(),
-  translate: vi.fn(),
+  scale: vi.fn<CanvasRenderingContext2D["scale"]>(),
+  translate: vi.fn<CanvasRenderingContext2D["translate"]>(),
 };
 
 // The farmhouse at 30, 10 has its deck at x 31-33 and y 13, and its sprite
@@ -167,6 +168,41 @@ const treeDrawsOf = (options: IDrawOptions) =>
   draw(options)
     .filter(isDrawOf(atlasUrls.trees))
     .map(({ args }) => args);
+
+const ordered = (mock: { invocationCallOrder: number[] }, steps: unknown[][]) =>
+  steps.map((step, index) => ({
+    order: mock.invocationCallOrder[index],
+    step,
+  }));
+
+// The transforms and the draws from the items image, in the order of the
+// calls, so a flip shows as the transforms around its draw.
+function itemStepsOf(options: IDrawOptions) {
+  mockContext.scale.mockClear();
+  mockContext.translate.mockClear();
+
+  const calls = draw(options);
+
+  return [
+    ...ordered(
+      drawImage.mock,
+      calls.map((call) =>
+        isDrawOf(atlasUrls.items)(call) ? ["item", ...call.args] : [],
+      ),
+    ),
+    ...ordered(
+      mockContext.translate.mock,
+      mockContext.translate.mock.calls.map((args) => ["translate", ...args]),
+    ),
+    ...ordered(
+      mockContext.scale.mock,
+      mockContext.scale.mock.calls.map((args) => ["scale", ...args]),
+    ),
+  ]
+    .filter(({ step }) => step.length > 0)
+    .toSorted((first, second) => first.order - second.order)
+    .map(({ step }) => step);
+}
 
 const isGreen = (name: string) => name.startsWith("green");
 
@@ -496,6 +532,88 @@ describe("drawPlan with a thing in hand", () => {
     const names = drawHand({ region: cursorOn(34, 11), selectedItem: wrapper });
 
     expect(names.filter(onTiles("34,11"))).toEqual(["red 34,11"]);
+  });
+
+  it("draws a held-only object in hand on the table under the cursor: over the table and its green tile, on the shadow of the table", () => {
+    const shadow = items.oak_end_table.skins.oak_end_table?.table?.heldShadow;
+    const wineSprite = items.wine.skins.wine?.sprite;
+    const calls = draw({
+      equipment: at(installed("oak_end_table", 5, 5)),
+      region: cursorOn(5, 5),
+      selectedItem: { id: "wine", type: "equipment" },
+    });
+
+    // The 1 by 1 table at 5, 5 has the centre of its box at 88, 88, and the
+    // game draws the object at 21.25 pixels up from 8 to the left of it.
+    expect(
+      calls
+        .filter(
+          (call) =>
+            isDrawOf(atlasUrls.items)(call) || isDrawOf("highlight")(call),
+        )
+        .map((call) =>
+          isDrawOf(atlasUrls.items)(call) ? call.args : namesOf([call]).join(),
+        ),
+    ).toEqual([
+      [
+        ...(items.oak_end_table.skins.oak_end_table?.sprite ?? []),
+        80,
+        64,
+        16,
+        32,
+      ],
+      "green 5,5",
+      [...(shadow ?? []), 82, 77, 12, 7],
+      [...(wineSprite ?? []), 80, 67, 16, 16],
+    ]);
+  });
+
+  it.each([
+    ["flipped", true],
+    ["not flipped", false],
+  ])(
+    "draws an object in hand over an Item Pedestal %s, as the click puts it down",
+    (_, flipped) => {
+      const pedestal = installed("item_pedestal", 5, 5);
+      const heldOn = (day: number): IInstalledEquipment => ({
+        ...installed("parsnip_seeds", 5, 5, day),
+        slot: "held",
+      });
+      const day = Array.from({ length: 50 }, (__, candidate) => candidate).find(
+        (candidate) => isFlippedOnPedestal(heldOn(candidate)) === flipped,
+      );
+
+      expect(day).toBeDefined();
+
+      const date = day ?? 0;
+      const inHand = itemStepsOf({
+        date,
+        equipment: at(pedestal),
+        region: cursorOn(5, 5),
+        selectedItem: { id: "parsnip_seeds", type: "equipment" },
+      });
+      const placed = itemStepsOf({
+        date,
+        equipment: at(pedestal, heldOn(date)),
+      });
+
+      expect(inHand).toEqual(placed);
+      expect(
+        inHand
+          .filter(([step]) => step === "item")
+          .map((step) => step.slice(1, 5)),
+      ).toContainEqual(items.parsnip_seeds.skins.parsnip_seeds?.icon);
+      expect(inHand.some(([step]) => step === "scale")).toBe(flipped);
+    },
+  );
+
+  it("draws only a red tile for a held-only object in hand over the ground", () => {
+    const names = drawHand({
+      region: cursorOn(20, 20),
+      selectedItem: { id: "wine", type: "equipment" },
+    });
+
+    expect(names.filter(onTiles("20,20"))).toEqual(["red 20,20"]);
   });
 
   it("draws a floor in hand over the base of the pet bowl, and under the bowl, which does not fade for a tile of its footprint", () => {

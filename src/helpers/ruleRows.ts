@@ -1,6 +1,17 @@
 export const ruleAlphabet =
   "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_";
 
+export const requiredRuleFlags: readonly (keyof IFarmRuleFlags)[] = [
+  "blocked",
+  "buildable",
+  "crabPot",
+  "floorable",
+  "noFurniture",
+  "noSprinklers",
+  "tillable",
+  "water",
+];
+
 const ruleValues = new Map<string, number>(
   Array.from(ruleAlphabet, (character, value) => [character, value]),
 );

@@ -14,18 +14,30 @@ export function isBuilding(thing: TPlanThing): thing is IPlannedBuilding {
   return "buildingId" in thing;
 }
 
+export function isHeldThing(
+  thing: TPlanThing,
+): thing is IInstalledEquipment & { slot: THeldSlot } {
+  return (
+    !isBuilding(thing) && thing.type === "equipment" && thing.slot !== undefined
+  );
+}
+
+// A floor on a sign is held, so it is not on the ground.
 export function isFloorThing(thing: TPlanThing) {
   return (
     !isBuilding(thing) &&
     thing.type === "equipment" &&
+    !isHeldThing(thing) &&
     isFloorItem(thing.equipmentId)
   );
 }
 
+// A rug on a table is held, so it is not on the ground.
 export function isRugThing(thing: TPlanThing) {
   return (
     !isBuilding(thing) &&
     thing.type === "equipment" &&
+    !isHeldThing(thing) &&
     isRugItem(thing.equipmentId)
   );
 }
@@ -62,15 +74,17 @@ export function letsPlayerPass(farmItem: TFarmItem) {
 
 // The game checks the tile below the door only on the order day
 // (GameLocation.buildStructure: isBuildable with onlyNeedsToBePassable, or
-// isPath).
+// isPath). A held thing is on its holder, which is what blocks the tile.
 export function blocksDoorOn(
   thing: TPlanThing,
   { x, y }: IFarmTile,
   date: number,
 ) {
-  return isBuilding(thing)
-    ? isSolidBuildingTile(toPlacedBuildingOn(thing, date), x, y)
-    : !letsPlayerPass(thing);
+  if (isBuilding(thing)) {
+    return isSolidBuildingTile(toPlacedBuildingOn(thing, date), x, y);
+  }
+
+  return !isHeldThing(thing) && !letsPlayerPass(thing);
 }
 
 // A building that goes down on the start day of a new thing needs the tile

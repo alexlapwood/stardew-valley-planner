@@ -2,6 +2,7 @@ import { crops as cropDetails } from "../data/game/crops.json";
 import { trees as treeDetails } from "../data/game/trees.json";
 import { findBadUpgrade } from "../helpers/buildingTiers";
 import { isFarmId, type TFarmId } from "../helpers/farmMapLoader";
+import { isHeldOnlyItem } from "../helpers/holders";
 import { hasSkin, isItem } from "../helpers/items";
 import {
   isGroundBuilding,
@@ -47,7 +48,7 @@ interface IFarmShape {
 
 type Cell = Record<string, unknown>;
 
-export const farmDataVersion = 5;
+export const farmDataVersion = 6;
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -96,6 +97,8 @@ function isPlantedCell(cell: Cell): cell is Cell & TPlantedItem {
   return isCropCell(cell) || isTreeCell(cell);
 }
 
+// A held-only object cannot go on the ground, so with no holder it is not a
+// thing of the plan.
 function isEquipmentCell(cell: Cell): cell is Cell & IInstalledEquipment {
   return (
     typeof cell.equipmentId === "string" &&
@@ -104,7 +107,8 @@ function isEquipmentCell(cell: Cell): cell is Cell & IInstalledEquipment {
     hasSkin(cell.equipmentId, cell.skin) &&
     isOptionalNumber(cell.dateDestroyed) &&
     typeof cell.dateInstalled === "number" &&
-    cell.type === "equipment"
+    cell.type === "equipment" &&
+    (cell.slot !== undefined || !isHeldOnlyItem(cell.equipmentId))
   );
 }
 

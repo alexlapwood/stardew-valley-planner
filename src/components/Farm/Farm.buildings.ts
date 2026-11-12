@@ -1,11 +1,31 @@
 import { getBuildingsNextChange } from "../../helpers/buildingNextChange";
+import {
+  getCrabPotsNextChange,
+  getShownBobbingPots,
+  isBobbingPot,
+  toBobbingPot,
+} from "../../helpers/crabPotClock";
+import { isCrabPotInHand } from "../../helpers/crabPots";
 import { getSeasonName } from "../../helpers/date";
 import { getDefaultBuildings } from "../../helpers/defaultBuildings";
 import { getFarmLooksOn } from "../../helpers/farmLooks";
 import { getHouseLook } from "../../helpers/houseUpgrades";
 import { previewItems } from "../../helpers/itemPreview";
+import {
+  getCursesNextChange,
+  getShownCursedMannequins,
+  isCursedMannequin,
+  isCursedMannequinInHand,
+  toClockMannequin,
+} from "../../helpers/mannequinCurseClock";
 import { earliestChange } from "../../helpers/mapFrames";
 import { toPreviewBuilding } from "../../helpers/plannedBuildings";
+import {
+  getPrismaticNextChange,
+  hasShownPrismatic,
+  isPrismatic,
+  isPrismaticInHand,
+} from "../../helpers/prismaticHats";
 import {
   getDrawnBuildingsOn,
   type IBuildScene,
@@ -16,6 +36,7 @@ import {
   getFlamesNextChange,
   getItemFlame,
   getShownFlames,
+  getThingFlame,
 } from "../../helpers/torchFlame";
 import type { IBuildingPreview, IPreviewState } from "./Farm.preview";
 
@@ -113,20 +134,25 @@ function toPlanBuildings(
   };
 }
 
-// A torch in hand shows only on the tiles that take it, not on a red tile
-// (getHandItems). The check of the tiles is slow, so the clock does it only
-// for a torch in hand.
-function getFlamesInHand({
+const movesInHand = (item: ISelectedItem | undefined) =>
+  getItemFlame(item) !== undefined ||
+  isCrabPotInHand(item) ||
+  isPrismaticInHand(item) ||
+  isCursedMannequinInHand(item);
+
+// A torch, a crab pot, a Prismatic hat or a cursed mannequin in hand shows
+// only on the tiles that take it, not on a red tile (getHandItems), and with
+// the flame, the bob or the curse of the place where it goes. The check of the
+// tiles is slow, so the clock does it only for a thing in hand that moves.
+function getMovingInHand({
   currentItems,
   date,
   farmMap,
   highlightedRegion,
   selectedItem,
 }: IPreviewState) {
-  const flame = getItemFlame(selectedItem);
-
   if (
-    flame === undefined ||
+    !movesInHand(selectedItem) ||
     highlightedRegion === undefined ||
     selectedItem === undefined
   ) {
@@ -141,19 +167,40 @@ function getFlamesInHand({
     selectedItem,
   });
 
-  return preview === undefined || preview.placed.length === 0 ? [] : [flame];
+  return (preview?.placed ?? []).flatMap((thing) =>
+    thing.type === "equipment" ? [thing] : [],
+  );
 }
 
-function getFlamesShown(state: IPreviewState) {
-  return [
-    ...getShownFlames(state.currentItems, state.date),
-    ...getFlamesInHand(state),
-  ];
+function getMotionNextChange(state: IPreviewState) {
+  const { currentItems, date, farmMap } = state;
+  const inHand = getMovingInHand(state);
+  const flames = inHand.flatMap((thing) => getThingFlame(thing) ?? []);
+  const pots = inHand
+    .filter(isBobbingPot)
+    .map((pot) => toBobbingPot(pot, farmMap.water));
+
+  return earliestChange([
+    getFlamesNextChange([...getShownFlames(currentItems, date), ...flames]),
+    getCrabPotsNextChange([
+      ...getShownBobbingPots(currentItems, date, farmMap.water),
+      ...pots,
+    ]),
+    getPrismaticNextChange(
+      inHand.some(isPrismatic) || hasShownPrismatic(currentItems, date),
+    ),
+    getCursesNextChange([
+      ...getShownCursedMannequins(currentItems, date),
+      ...inHand.filter(isCursedMannequin).map(toClockMannequin),
+    ]),
+  ]);
 }
 
 // The build animations keep their own clock, so this clock takes the
-// buildings as they are when no build plays. A flame changes the plan only
-// while a torch shows, so the flames set no timer when no torch shows.
+// buildings as they are when no build plays. A flame, a bob, a prismatic
+// colour or a curse changes the plan only while a torch, a crab pot, a
+// Prismatic hat or a cursed mannequin shows, so they set no timer when none
+// shows.
 export function getPlanNextChange(
   state: IPreviewState,
   buildingPreview: IBuildingPreview | undefined,
@@ -171,6 +218,6 @@ export function getPlanNextChange(
       ],
       getSeasonName(plan.date),
     ),
-    getFlamesNextChange(getFlamesShown(state)),
+    getMotionNextChange(state),
   ]);
 }

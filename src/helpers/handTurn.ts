@@ -2,7 +2,7 @@ import { getLookCount, isStoredTurn } from "./furniture";
 import { getDefaultSkin } from "./items";
 
 // As in the game, the turn after the last look is the front
-// (SV › Furniture.rotate).
+// (SV › Furniture.rotate, Objects.Mannequin.checkForAction).
 export function turnItemInHand(
   item: ISelectedItem | undefined,
 ): ISelectedItem | undefined {
@@ -24,13 +24,17 @@ export function turnItemInHand(
 
 // The skins of a row turn the same way, so a pick of another skin of the row
 // keeps the turn when that skin has the look. A pick of another row starts
-// at the front.
+// at the front. text is the text of a Text Sign in hand.
 export function pickEquipment(
   current: ISelectedItem | undefined,
   id: string,
   skin: string,
+  text?: string,
 ): ISelectedItem {
-  const picked: ISelectedItem = { id, skin, type: "equipment" };
+  const picked: ISelectedItem =
+    text === undefined || text === ""
+      ? { id, skin, type: "equipment" }
+      : { id, skin, text, type: "equipment" };
   const turn =
     current?.type === "equipment" && current.id === id
       ? current.turn
