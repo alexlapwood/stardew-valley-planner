@@ -607,6 +607,310 @@
       "stages": [0, 7, 14, 21],
       "type": "fruitTree"
     },
+    "green_rain_tree_bushy": {
+      "canBeTapped": false,
+      "gameId": "10",
+      "look": {
+        "group": "green_rain_tree",
+        "name": "Bushy",
+        "order": 0
+      },
+      "name": "Green Rain Tree",
+      "placement": {
+        "gardenPot": false,
+        "matureBlockers": ["wildTree"],
+        "matureClearance": 1,
+        "onTilledSoil": true,
+        "tileBlockers": [
+          "building",
+          "bush",
+          "crop",
+          "floor",
+          "fruitTree",
+          "furniture",
+          "grass",
+          "object",
+          "resourceClump",
+          "teaBush",
+          "wildTree"
+        ],
+        "tileRule": "wildTreeSeed"
+      },
+      "seedItemId": "(O)MossySeed",
+      "seedName": "Mossy Seed",
+      "sprites": {
+        "matureOffset": {
+          "x": -16,
+          "y": -80
+        },
+        "seasons": {
+          "fall": {
+            "mature": [121, 672, 48, 96],
+            "shadow": [185, 672, 42, 31],
+            "small": [169, 672, 16, 32]
+          },
+          "spring": {
+            "mature": [16, 672, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [64, 672, 16, 32]
+          },
+          "summer": {
+            "mature": [16, 672, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [64, 672, 16, 32]
+          },
+          "winter": {
+            "mature": [227, 672, 48, 96],
+            "shadow": [185, 672, 42, 31],
+            "small": [275, 672, 16, 32]
+          }
+        },
+        "seed": [0, 672, 16, 16],
+        "shadowOffset": {
+          "x": -13,
+          "y": -4
+        },
+        "smallOffset": {
+          "x": 0,
+          "y": -16
+        },
+        "stumpOffset": {
+          "x": 0,
+          "y": -16
+        }
+      },
+      "type": "wildTree"
+    },
+    "green_rain_tree_fern": {
+      "canBeTapped": true,
+      "gameId": "12",
+      "look": {
+        "group": "green_rain_tree",
+        "name": "Fern",
+        "order": 2
+      },
+      "name": "Green Rain Tree",
+      "placement": {
+        "gardenPot": false,
+        "matureBlockers": ["wildTree"],
+        "matureClearance": 1,
+        "onTilledSoil": true,
+        "tileBlockers": [
+          "building",
+          "bush",
+          "crop",
+          "floor",
+          "fruitTree",
+          "furniture",
+          "grass",
+          "object",
+          "resourceClump",
+          "teaBush",
+          "wildTree"
+        ],
+        "tileRule": "wildTreeSeed"
+      },
+      "seedItemId": "(O)MossySeed",
+      "seedName": "Mossy Seed",
+      "sprites": {
+        "matureOffset": {
+          "x": -16,
+          "y": -80
+        },
+        "seasons": {
+          "fall": {
+            "mature": [64, 768, 48, 96],
+            "shadow": [185, 672, 42, 31],
+            "small": [112, 768, 16, 32]
+          },
+          "spring": {
+            "mature": [0, 768, 48, 96],
+            "shadow": [185, 672, 42, 31],
+            "small": [48, 768, 16, 32]
+          },
+          "summer": {
+            "mature": [0, 768, 48, 96],
+            "shadow": [185, 672, 42, 31],
+            "small": [48, 768, 16, 32]
+          },
+          "winter": {
+            "small": [144, 768, 16, 32],
+            "stump": [128, 768, 16, 32]
+          }
+        },
+        "seed": [0, 672, 16, 16],
+        "shadowOffset": {
+          "x": -13,
+          "y": -4
+        },
+        "smallOffset": {
+          "x": 0,
+          "y": -16
+        },
+        "stumpOffset": {
+          "x": 0,
+          "y": -16
+        }
+      },
+      "tapProducts": [
+        {
+          "condition": "!LOCATION_SEASON Target Winter",
+          "days": 2,
+          "itemId": "(O)259"
+        }
+      ],
+      "type": "wildTree"
+    },
+    "green_rain_tree_leafy": {
+      "canBeTapped": false,
+      "gameId": "11",
+      "look": {
+        "group": "green_rain_tree",
+        "name": "Leafy",
+        "order": 1
+      },
+      "name": "Green Rain Tree",
+      "placement": {
+        "gardenPot": false,
+        "matureBlockers": ["wildTree"],
+        "matureClearance": 1,
+        "onTilledSoil": true,
+        "tileBlockers": [
+          "building",
+          "bush",
+          "crop",
+          "floor",
+          "fruitTree",
+          "furniture",
+          "grass",
+          "object",
+          "resourceClump",
+          "teaBush",
+          "wildTree"
+        ],
+        "tileRule": "wildTreeSeed"
+      },
+      "seedItemId": "(O)MossySeed",
+      "seedName": "Mossy Seed",
+      "sprites": {
+        "matureOffset": {
+          "x": -16,
+          "y": -80
+        },
+        "seasons": {
+          "fall": {
+            "mature": [64, 864, 48, 96],
+            "shadow": [185, 672, 42, 31],
+            "small": [112, 864, 16, 32]
+          },
+          "spring": {
+            "mature": [0, 864, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [48, 864, 16, 32]
+          },
+          "summer": {
+            "mature": [0, 864, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [48, 864, 16, 32]
+          },
+          "winter": {
+            "mature": [128, 864, 48, 96],
+            "shadow": [185, 672, 42, 31],
+            "small": [176, 864, 16, 32]
+          }
+        },
+        "seed": [0, 672, 16, 16],
+        "shadowOffset": {
+          "x": -13,
+          "y": -4
+        },
+        "smallOffset": {
+          "x": 0,
+          "y": -16
+        },
+        "stumpOffset": {
+          "x": 0,
+          "y": -16
+        }
+      },
+      "type": "wildTree"
+    },
+    "mahogany_tree": {
+      "canBeTapped": true,
+      "gameId": "8",
+      "name": "Mahogany Tree",
+      "placement": {
+        "gardenPot": false,
+        "matureBlockers": ["wildTree"],
+        "matureClearance": 1,
+        "onTilledSoil": true,
+        "tileBlockers": [
+          "building",
+          "bush",
+          "crop",
+          "floor",
+          "fruitTree",
+          "furniture",
+          "grass",
+          "object",
+          "resourceClump",
+          "teaBush",
+          "wildTree"
+        ],
+        "tileRule": "wildTreeSeed"
+      },
+      "seedItemId": "(O)292",
+      "seedName": "Mahogany Seed",
+      "sprites": {
+        "matureOffset": {
+          "x": -16,
+          "y": -80
+        },
+        "seasons": {
+          "fall": {
+            "mature": [144, 960, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [192, 960, 16, 32]
+          },
+          "spring": {
+            "mature": [16, 960, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [64, 960, 16, 32]
+          },
+          "summer": {
+            "mature": [80, 960, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [128, 960, 16, 32]
+          },
+          "winter": {
+            "mature": [208, 960, 48, 96],
+            "shadow": [185, 672, 42, 31],
+            "small": [256, 960, 16, 32]
+          }
+        },
+        "seed": [0, 960, 16, 16],
+        "shadowOffset": {
+          "x": -13,
+          "y": -4
+        },
+        "smallOffset": {
+          "x": 0,
+          "y": -16
+        },
+        "stumpOffset": {
+          "x": 0,
+          "y": -16
+        }
+      },
+      "tapProducts": [
+        {
+          "days": 1,
+          "itemId": "(O)92",
+          "stack": [5, 10]
+        }
+      ],
+      "type": "wildTree"
+    },
     "mango": {
       "daysToMature": 28,
       "fruitItemId": "(O)834",
@@ -759,6 +1063,340 @@
       },
       "stages": [0, 7, 14, 21],
       "type": "fruitTree"
+    },
+    "maple_tree": {
+      "canBeTapped": true,
+      "gameId": "2",
+      "name": "Maple Tree",
+      "placement": {
+        "gardenPot": false,
+        "matureBlockers": ["wildTree"],
+        "matureClearance": 1,
+        "onTilledSoil": true,
+        "tileBlockers": [
+          "building",
+          "bush",
+          "crop",
+          "floor",
+          "fruitTree",
+          "furniture",
+          "grass",
+          "object",
+          "resourceClump",
+          "teaBush",
+          "wildTree"
+        ],
+        "tileRule": "wildTreeSeed"
+      },
+      "seedItemId": "(O)310",
+      "seedName": "Maple Seed",
+      "sprites": {
+        "matureOffset": {
+          "x": -16,
+          "y": -80
+        },
+        "seasons": {
+          "fall": {
+            "mature": [144, 1056, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [192, 1056, 16, 32]
+          },
+          "spring": {
+            "mature": [16, 1056, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [64, 1056, 16, 32]
+          },
+          "summer": {
+            "mature": [80, 1056, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [128, 1056, 16, 32]
+          },
+          "winter": {
+            "mature": [208, 1056, 48, 96],
+            "shadow": [185, 672, 42, 31],
+            "small": [256, 1056, 16, 32]
+          }
+        },
+        "seed": [0, 1056, 16, 16],
+        "shadowOffset": {
+          "x": -13,
+          "y": -4
+        },
+        "smallOffset": {
+          "x": 0,
+          "y": -16
+        },
+        "stumpOffset": {
+          "x": 0,
+          "y": -16
+        }
+      },
+      "tapProducts": [
+        {
+          "days": 9,
+          "itemId": "(O)724"
+        }
+      ],
+      "type": "wildTree"
+    },
+    "mushroom_tree": {
+      "canBeTapped": true,
+      "gameId": "7",
+      "name": "Mushroom Tree",
+      "placement": {
+        "gardenPot": false,
+        "matureBlockers": ["wildTree"],
+        "matureClearance": 1,
+        "onTilledSoil": true,
+        "tileBlockers": [
+          "building",
+          "bush",
+          "crop",
+          "floor",
+          "fruitTree",
+          "furniture",
+          "grass",
+          "object",
+          "resourceClump",
+          "teaBush",
+          "wildTree"
+        ],
+        "tileRule": "wildTreeSeed"
+      },
+      "seedItemId": "(O)891",
+      "seedName": "Mushroom Tree Seed",
+      "sprites": {
+        "matureOffset": {
+          "x": -16,
+          "y": -80
+        },
+        "seasons": {
+          "fall": {
+            "mature": [16, 1152, 48, 96],
+            "shadow": [185, 672, 42, 31],
+            "small": [64, 1152, 16, 32]
+          },
+          "spring": {
+            "mature": [16, 1152, 48, 96],
+            "shadow": [185, 672, 42, 31],
+            "small": [64, 1152, 16, 32]
+          },
+          "summer": {
+            "mature": [16, 1152, 48, 96],
+            "shadow": [185, 672, 42, 31],
+            "small": [64, 1152, 16, 32]
+          },
+          "winter": {
+            "small": [64, 1152, 16, 32],
+            "stump": [80, 1152, 16, 32]
+          }
+        },
+        "seed": [0, 1152, 16, 16],
+        "shadowOffset": {
+          "x": -13,
+          "y": -4
+        },
+        "smallOffset": {
+          "x": 0,
+          "y": -16
+        },
+        "stumpOffset": {
+          "x": 0,
+          "y": -16
+        }
+      },
+      "tapProducts": [
+        {
+          "days": 1,
+          "itemId": "(O)420",
+          "previousItemIds": [null],
+          "season": "fall"
+        },
+        {
+          "condition": "!LOCATION_SEASON Target Winter",
+          "days": 2,
+          "itemId": "(O)404",
+          "previousItemIds": [null]
+        },
+        {
+          "condition": "!LOCATION_SEASON Target Winter",
+          "days": 1,
+          "itemId": "(O)420",
+          "previousItemIds": ["(O)422"]
+        },
+        {
+          "condition": "!LOCATION_SEASON Target Winter, DAY_OF_MONTH 10 20",
+          "days": 2,
+          "daysWhen": [
+            {
+              "condition": "LOCATION_SEASON Target Fall",
+              "days": 1
+            }
+          ],
+          "itemId": "(O)422"
+        },
+        {
+          "days": 1,
+          "sameAsPrevious": true,
+          "season": "fall"
+        },
+        {
+          "condition": "!LOCATION_SEASON Target winter",
+          "days": 2,
+          "itemId": "(O)404"
+        }
+      ],
+      "type": "wildTree"
+    },
+    "mystic_tree": {
+      "canBeTapped": true,
+      "gameId": "13",
+      "name": "Mystic Tree",
+      "placement": {
+        "gardenPot": false,
+        "matureBlockers": ["wildTree"],
+        "matureClearance": 1,
+        "onTilledSoil": true,
+        "tileBlockers": [
+          "building",
+          "bush",
+          "crop",
+          "floor",
+          "fruitTree",
+          "furniture",
+          "grass",
+          "object",
+          "resourceClump",
+          "teaBush",
+          "wildTree"
+        ],
+        "tileRule": "wildTreeSeed"
+      },
+      "seedItemId": "(O)MysticTreeSeed",
+      "seedName": "Mystic Tree Seed",
+      "sprites": {
+        "matureOffset": {
+          "x": -16,
+          "y": -80
+        },
+        "seasons": {
+          "fall": {
+            "mature": [16, 1248, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [64, 1248, 16, 32]
+          },
+          "spring": {
+            "mature": [16, 1248, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [64, 1248, 16, 32]
+          },
+          "summer": {
+            "mature": [16, 1248, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [64, 1248, 16, 32]
+          },
+          "winter": {
+            "mature": [16, 1248, 48, 96],
+            "shadow": [185, 672, 42, 31],
+            "small": [64, 1248, 16, 32]
+          }
+        },
+        "seed": [0, 1248, 16, 16],
+        "shadowOffset": {
+          "x": -13,
+          "y": -4
+        },
+        "smallOffset": {
+          "x": 0,
+          "y": -16
+        },
+        "stumpOffset": {
+          "x": 0,
+          "y": -16
+        }
+      },
+      "tapProducts": [
+        {
+          "days": 7,
+          "itemId": "(O)MysticSyrup"
+        }
+      ],
+      "type": "wildTree"
+    },
+    "oak_tree": {
+      "canBeTapped": true,
+      "gameId": "1",
+      "name": "Oak Tree",
+      "placement": {
+        "gardenPot": false,
+        "matureBlockers": ["wildTree"],
+        "matureClearance": 1,
+        "onTilledSoil": true,
+        "tileBlockers": [
+          "building",
+          "bush",
+          "crop",
+          "floor",
+          "fruitTree",
+          "furniture",
+          "grass",
+          "object",
+          "resourceClump",
+          "teaBush",
+          "wildTree"
+        ],
+        "tileRule": "wildTreeSeed"
+      },
+      "seedItemId": "(O)309",
+      "seedName": "Acorn",
+      "sprites": {
+        "matureOffset": {
+          "x": -16,
+          "y": -80
+        },
+        "seasons": {
+          "fall": {
+            "mature": [144, 1344, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [192, 1344, 16, 32]
+          },
+          "spring": {
+            "mature": [16, 1344, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [64, 1344, 16, 32]
+          },
+          "summer": {
+            "mature": [80, 1344, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [128, 1344, 16, 32]
+          },
+          "winter": {
+            "mature": [208, 1344, 48, 96],
+            "shadow": [185, 672, 42, 31],
+            "small": [256, 1344, 16, 32]
+          }
+        },
+        "seed": [0, 1344, 16, 16],
+        "shadowOffset": {
+          "x": -13,
+          "y": -4
+        },
+        "smallOffset": {
+          "x": 0,
+          "y": -16
+        },
+        "stumpOffset": {
+          "x": 0,
+          "y": -16
+        }
+      },
+      "tapProducts": [
+        {
+          "days": 7,
+          "itemId": "(O)725"
+        }
+      ],
+      "type": "wildTree"
     },
     "orange": {
       "daysToMature": 28,
@@ -1061,6 +1699,81 @@
       },
       "stages": [0, 7, 14, 21],
       "type": "fruitTree"
+    },
+    "pine_tree": {
+      "canBeTapped": true,
+      "gameId": "3",
+      "name": "Pine Tree",
+      "placement": {
+        "gardenPot": false,
+        "matureBlockers": ["wildTree"],
+        "matureClearance": 1,
+        "onTilledSoil": true,
+        "tileBlockers": [
+          "building",
+          "bush",
+          "crop",
+          "floor",
+          "fruitTree",
+          "furniture",
+          "grass",
+          "object",
+          "resourceClump",
+          "teaBush",
+          "wildTree"
+        ],
+        "tileRule": "wildTreeSeed"
+      },
+      "seedItemId": "(O)311",
+      "seedName": "Pine Cone",
+      "sprites": {
+        "matureOffset": {
+          "x": -16,
+          "y": -80
+        },
+        "seasons": {
+          "fall": {
+            "mature": [80, 1440, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [128, 1440, 16, 32]
+          },
+          "spring": {
+            "mature": [16, 1440, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [64, 1440, 16, 32]
+          },
+          "summer": {
+            "mature": [16, 1440, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [64, 1440, 16, 32]
+          },
+          "winter": {
+            "mature": [144, 1440, 48, 96],
+            "shadow": [80, 672, 41, 30],
+            "small": [192, 1440, 16, 32]
+          }
+        },
+        "seed": [0, 1440, 16, 16],
+        "shadowOffset": {
+          "x": -13,
+          "y": -4
+        },
+        "smallOffset": {
+          "x": 0,
+          "y": -16
+        },
+        "stumpOffset": {
+          "x": 0,
+          "y": -16
+        }
+      },
+      "tapProducts": [
+        {
+          "days": 5,
+          "itemId": "(O)726"
+        }
+      ],
+      "type": "wildTree"
     },
     "pomegranate": {
       "daysToMature": 28,

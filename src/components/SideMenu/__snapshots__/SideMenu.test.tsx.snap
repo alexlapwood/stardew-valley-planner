@@ -31,6 +31,27 @@ exports[`<SideMenu /> > renders correctly 1`] = `
         </div>
       </div>
       <div
+        aria-label="Trees"
+        aria-selected="false"
+        class="sdv-tab"
+        data-testid="trees-tab"
+        role="tab"
+      >
+        <div
+          class="FitSprite"
+          style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+        >
+          <div
+            style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.16666666666666666);"
+          >
+            <div
+              class="sprite"
+              style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: -16px -1344px; height: 96px; width: 48px;"
+            />
+          </div>
+        </div>
+      </div>
+      <div
         aria-label="Items"
         aria-selected="false"
         class="sdv-tab"
@@ -585,6 +606,176 @@ exports[`<SideMenu /> > renders correctly 1`] = `
           </div>
           <div
             class="sdv-list-item"
+            data-testid="giant-crop--giant_cauliflower"
+          >
+            <div
+              class="sdv-list-item-icon"
+            >
+              <div
+                class="sprite"
+                style="display: inline-block; vertical-align: top; background-image: url("images/game/giantCrops.png"); background-position: 0px 0px; height: 16px; width: 16px;"
+              />
+            </div>
+            <div>
+              <div
+                class="BigText"
+              >
+                <div
+                  style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                >
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -312px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -584px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -624px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -672px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: 0px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -280px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -680px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -608px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -584px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -560px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -608px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -632px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -696px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            class="sdv-list-item"
+            data-testid="giant-crop--giant_qi_fruit"
+          >
+            <div
+              class="sdv-list-item-icon"
+            >
+              <div
+                class="sprite"
+                style="display: inline-block; vertical-align: top; background-image: url("images/game/giantCrops.png"); background-position: 0px -256px; height: 16px; width: 16px;"
+              />
+            </div>
+            <div>
+              <div
+                class="BigText"
+              >
+                <div
+                  style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                >
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -312px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -584px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -624px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -672px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: 0px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -392px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -584px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: 0px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -304px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -680px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -584px 0px; height: 16px; width: 8px;"
+                  />
+                  <div
+                    class="sprite"
+                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -672px 0px; height: 16px; width: 8px;"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            class="sdv-list-item"
             data-testid="seed--green_bean"
           >
             <div
@@ -1016,493 +1207,1053 @@ exports[`<SideMenu /> > renders correctly 1`] = `
             </div>
           </div>
         </div>
+      </div>
+      <div
+        aria-label="Trees"
+        class="SideMenu--list hidden"
+        data-testid="side-menu--list-trees"
+        role="tabpanel"
+      >
         <div
           class="TreeMenu"
         >
-          <div
-            aria-label="Trees"
-            aria-level="2"
-            class="TreeMenu--heading"
-            data-testid="tree-menu--heading"
-            role="heading"
-          >
-            <span
-              aria-hidden="true"
-              class="TreeMenu--icon"
-            >
-              🌳
-            </span>
+          <div>
             <div
-              class="BigText"
+              class="sdv-list-item flex-horizontal"
+              data-testid="tree--apple"
             >
               <div
-                style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                class="sdv-list-item-icon"
               >
                 <div
                   class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -416px 0px; height: 16px; width: 8px;"
+                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px 0px; height: 16px; width: 16px;"
                 />
+              </div>
+              <div
+                class="TreeMenuItem--name flex"
+              >
+                <div
+                  class="BigText"
+                >
+                  <div
+                    style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -264px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -640px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -640px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -608px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                  </div>
+                </div>
+              </div>
+              
+            </div>
+            
+            
+          </div>
+          <div>
+            <div
+              class="sdv-list-item flex-horizontal"
+              data-testid="tree--apricot"
+            >
+              <div
+                class="sdv-list-item-icon"
+              >
                 <div
                   class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
+                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -80px; height: 16px; width: 16px;"
                 />
+              </div>
+              <div
+                class="TreeMenuItem--name flex"
+              >
+                <div
+                  class="BigText"
+                >
+                  <div
+                    style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -264px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -640px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -584px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -536px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -632px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -672px 0px; height: 16px; width: 8px;"
+                    />
+                  </div>
+                </div>
+              </div>
+              
+            </div>
+            
+            
+          </div>
+          <div>
+            <div
+              class="sdv-list-item flex-horizontal"
+              data-testid="tree--banana"
+            >
+              <div
+                class="sdv-list-item-icon"
+              >
                 <div
                   class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -160px; height: 16px; width: 16px;"
                 />
+              </div>
+              <div
+                class="TreeMenuItem--name flex"
+              >
+                <div
+                  class="BigText"
+                >
+                  <div
+                    style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -272px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -624px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -624px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
+                    />
+                  </div>
+                </div>
+              </div>
+              
+            </div>
+            
+            
+          </div>
+          <div>
+            <div
+              class="sdv-list-item flex-horizontal"
+              data-testid="tree--cherry"
+            >
+              <div
+                class="sdv-list-item-icon"
+              >
                 <div
                   class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -240px; height: 16px; width: 16px;"
                 />
+              </div>
+              <div
+                class="TreeMenuItem--name flex"
+              >
+                <div
+                  class="BigText"
+                >
+                  <div
+                    style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -280px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -576px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -712px 0px; height: 16px; width: 8px;"
+                    />
+                  </div>
+                </div>
+              </div>
+              
+            </div>
+            
+            
+          </div>
+          <div>
+            <div
+              class="sdv-list-item flex-horizontal"
+              data-testid="tree--green_rain_tree_bushy"
+            >
+              <div
+                class="sdv-list-item-icon"
+              >
                 <div
                   class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -664px 0px; height: 16px; width: 8px;"
+                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -672px; height: 16px; width: 16px;"
                 />
               </div>
-            </div>
-          </div>
-          <div
-            class="sdv-list-item"
-            data-testid="tree--apple"
-          >
-            <div
-              class="sdv-list-item-icon"
-            >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px 0px; height: 16px; width: 16px;"
-              />
-            </div>
-            <div>
-              <div
-                class="BigText"
+                class="TreeMenuItem--name flex"
               >
                 <div
-                  style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  class="BigText"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -264px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -640px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -640px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -608px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
-                  />
+                    style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -312px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -624px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: 0px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -400px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -584px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -624px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: 0px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -416px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
-          <div
-            class="sdv-list-item"
-            data-testid="tree--apricot"
-          >
-            <div
-              class="sdv-list-item-icon"
-            >
-              <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -80px; height: 16px; width: 16px;"
+              <button
+                aria-expanded="false"
+                aria-label="Looks for Green Rain Tree"
+                class="TreeMenuItem--toggle sdv-button-down"
+                data-testid="tree-dropdown--trigger"
+                type="button"
               />
             </div>
-            <div>
-              <div
-                class="BigText"
-              >
-                <div
-                  style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
-                >
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -264px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -640px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -584px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -536px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -632px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -672px 0px; height: 16px; width: 8px;"
-                  />
-                </div>
-              </div>
-            </div>
+            
+            
           </div>
-          <div
-            class="sdv-list-item"
-            data-testid="tree--banana"
-          >
+          <div>
             <div
-              class="sdv-list-item-icon"
+              class="sdv-list-item flex-horizontal"
+              data-testid="tree--mahogany_tree"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -160px; height: 16px; width: 16px;"
-              />
-            </div>
-            <div>
-              <div
-                class="BigText"
+                class="sdv-list-item-icon"
               >
                 <div
-                  style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  class="sprite"
+                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -960px; height: 16px; width: 16px;"
+                />
+              </div>
+              <div
+                class="TreeMenuItem--name flex"
+              >
+                <div
+                  class="BigText"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -272px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -624px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -624px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
-                  />
+                    style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -360px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -576px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -632px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -568px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -624px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -712px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: 0px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -416px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                  </div>
                 </div>
               </div>
+              
             </div>
+            
+            
           </div>
-          <div
-            class="sdv-list-item"
-            data-testid="tree--cherry"
-          >
+          <div>
             <div
-              class="sdv-list-item-icon"
+              class="sdv-list-item flex-horizontal"
+              data-testid="tree--mango"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -240px; height: 16px; width: 16px;"
-              />
-            </div>
-            <div>
-              <div
-                class="BigText"
+                class="sdv-list-item-icon"
               >
                 <div
-                  style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  class="sprite"
+                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -320px; height: 16px; width: 16px;"
+                />
+              </div>
+              <div
+                class="TreeMenuItem--name flex"
+              >
+                <div
+                  class="BigText"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -280px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -576px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -712px 0px; height: 16px; width: 8px;"
-                  />
+                    style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -360px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -624px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -568px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -632px 0px; height: 16px; width: 8px;"
+                    />
+                  </div>
                 </div>
               </div>
+              
             </div>
+            
+            
           </div>
-          <div
-            class="sdv-list-item"
-            data-testid="tree--mango"
-          >
+          <div>
             <div
-              class="sdv-list-item-icon"
+              class="sdv-list-item flex-horizontal"
+              data-testid="tree--maple_tree"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -320px; height: 16px; width: 16px;"
-              />
-            </div>
-            <div>
-              <div
-                class="BigText"
+                class="sdv-list-item-icon"
               >
                 <div
-                  style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  class="sprite"
+                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -1056px; height: 16px; width: 16px;"
+                />
+              </div>
+              <div
+                class="TreeMenuItem--name flex"
+              >
+                <div
+                  class="BigText"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -360px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -624px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -568px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -632px 0px; height: 16px; width: 8px;"
-                  />
+                    style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -360px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -640px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -608px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: 0px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -416px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                  </div>
                 </div>
               </div>
+              
             </div>
+            
+            
           </div>
-          <div
-            class="sdv-list-item"
-            data-testid="tree--orange"
-          >
+          <div>
             <div
-              class="sdv-list-item-icon"
+              class="sdv-list-item flex-horizontal"
+              data-testid="tree--mushroom_tree"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -400px; height: 16px; width: 16px;"
-              />
-            </div>
-            <div>
-              <div
-                class="BigText"
+                class="sdv-list-item-icon"
               >
                 <div
-                  style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  class="sprite"
+                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -1152px; height: 16px; width: 16px;"
+                />
+              </div>
+              <div
+                class="TreeMenuItem--name flex"
+              >
+                <div
+                  class="BigText"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -376px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -624px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -568px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
-                  />
+                    style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -360px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -680px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -664px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -576px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -632px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -632px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -616px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: 0px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -416px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                  </div>
                 </div>
               </div>
+              
             </div>
+            
+            
           </div>
-          <div
-            class="sdv-list-item"
-            data-testid="tree--peach"
-          >
+          <div>
             <div
-              class="sdv-list-item-icon"
+              class="sdv-list-item flex-horizontal"
+              data-testid="tree--mystic_tree"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -480px; height: 16px; width: 16px;"
-              />
-            </div>
-            <div>
-              <div
-                class="BigText"
+                class="sdv-list-item-icon"
               >
                 <div
-                  style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  class="sprite"
+                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -1248px; height: 16px; width: 16px;"
+                />
+              </div>
+              <div
+                class="TreeMenuItem--name flex"
+              >
+                <div
+                  class="BigText"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -384px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -536px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -576px 0px; height: 16px; width: 8px;"
-                  />
+                    style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -360px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -712px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -664px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -672px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -584px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -536px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: 0px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -416px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                  </div>
                 </div>
               </div>
+              
             </div>
+            
+            
           </div>
-          <div
-            class="sdv-list-item"
-            data-testid="tree--pomegranate"
-          >
+          <div>
             <div
-              class="sdv-list-item-icon"
+              class="sdv-list-item flex-horizontal"
+              data-testid="tree--oak_tree"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -560px; height: 16px; width: 16px;"
-              />
-            </div>
-            <div>
-              <div
-                class="BigText"
+                class="sdv-list-item-icon"
               >
                 <div
-                  style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  class="sprite"
+                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -1344px; height: 16px; width: 16px;"
+                />
+              </div>
+              <div
+                class="TreeMenuItem--name flex"
+              >
+                <div
+                  class="BigText"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -384px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -632px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -616px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -568px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -624px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -672px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
-                  />
+                    style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -376px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -600px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: 0px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -416px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                  </div>
                 </div>
               </div>
+              
             </div>
+            
+            
           </div>
-          <div
-            class="sdv-list-item"
-            data-testid="tree--tea_bush"
-          >
+          <div>
             <div
-              class="sdv-list-item-icon"
+              class="sdv-list-item flex-horizontal"
+              data-testid="tree--orange"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -640px; height: 16px; width: 16px;"
-              />
-            </div>
-            <div>
-              <div
-                class="BigText"
+                class="sdv-list-item-icon"
               >
                 <div
-                  style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  class="sprite"
+                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -400px; height: 16px; width: 16px;"
+                />
+              </div>
+              <div
+                class="TreeMenuItem--name flex"
+              >
+                <div
+                  class="BigText"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -416px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: 0px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -272px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -680px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -664px 0px; height: 16px; width: 8px;"
-                  />
-                  <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -576px 0px; height: 16px; width: 8px;"
-                  />
+                    style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -376px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -624px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -568px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                  </div>
                 </div>
               </div>
+              
             </div>
+            
+            
+          </div>
+          <div>
+            <div
+              class="sdv-list-item flex-horizontal"
+              data-testid="tree--peach"
+            >
+              <div
+                class="sdv-list-item-icon"
+              >
+                <div
+                  class="sprite"
+                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -480px; height: 16px; width: 16px;"
+                />
+              </div>
+              <div
+                class="TreeMenuItem--name flex"
+              >
+                <div
+                  class="BigText"
+                >
+                  <div
+                    style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -384px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -536px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -576px 0px; height: 16px; width: 8px;"
+                    />
+                  </div>
+                </div>
+              </div>
+              
+            </div>
+            
+            
+          </div>
+          <div>
+            <div
+              class="sdv-list-item flex-horizontal"
+              data-testid="tree--pine_tree"
+            >
+              <div
+                class="sdv-list-item-icon"
+              >
+                <div
+                  class="sprite"
+                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -1440px; height: 16px; width: 16px;"
+                />
+              </div>
+              <div
+                class="TreeMenuItem--name flex"
+              >
+                <div
+                  class="BigText"
+                >
+                  <div
+                    style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -384px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -584px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -624px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: 0px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -416px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                  </div>
+                </div>
+              </div>
+              
+            </div>
+            
+            
+          </div>
+          <div>
+            <div
+              class="sdv-list-item flex-horizontal"
+              data-testid="tree--pomegranate"
+            >
+              <div
+                class="sdv-list-item-icon"
+              >
+                <div
+                  class="sprite"
+                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -560px; height: 16px; width: 16px;"
+                />
+              </div>
+              <div
+                class="TreeMenuItem--name flex"
+              >
+                <div
+                  class="BigText"
+                >
+                  <div
+                    style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -384px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -632px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -616px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -568px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -656px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -624px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -672px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                  </div>
+                </div>
+              </div>
+              
+            </div>
+            
+            
+          </div>
+          <div>
+            <div
+              class="sdv-list-item flex-horizontal"
+              data-testid="tree--tea_bush"
+            >
+              <div
+                class="sdv-list-item-icon"
+              >
+                <div
+                  class="sprite"
+                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -640px; height: 16px; width: 16px;"
+                />
+              </div>
+              <div
+                class="TreeMenuItem--name flex"
+              >
+                <div
+                  class="BigText"
+                >
+                  <div
+                    style="transform-origin: left center; white-space: nowrap; transform: scale(1);"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -416px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -552px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -520px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: 0px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -272px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -680px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -664px 0px; height: 16px; width: 8px;"
+                    />
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/sdv-font.png"); background-position: -576px 0px; height: 16px; width: 8px;"
+                    />
+                  </div>
+                </div>
+              </div>
+              
+            </div>
+            
+            
           </div>
         </div>
       </div>

@@ -10,7 +10,6 @@ import {
   toStoredBuilding,
 } from "./shownDays";
 import {
-  findBushBlocker,
   findGroundBlocker,
   findInTheWayOn,
   findThingBlocker,
@@ -78,11 +77,11 @@ function findTileBlocker(
     return findGroundBlocker(farmMap, tile, days);
   }
 
-  const thingBlocker =
-    findBushBlocker(farmMap, tile, days) ??
-    findThingBlocker(getFarmItemsOn(currentItems, tile), orderDay, (farmItem) =>
-      isInTheWayOf(farmItem, plannedBuilding, tile),
-    );
+  const thingBlocker = findThingBlocker(
+    getFarmItemsOn(currentItems, tile),
+    orderDay,
+    (farmItem) => isInTheWayOf(farmItem, plannedBuilding, tile),
+  );
 
   if (thingBlocker !== undefined) {
     return thingBlocker;
@@ -102,15 +101,15 @@ export function checkBuildingToPlace(
   plan: ICurrentItems,
   farmMap: IFarmMap,
 ): IBuildingCheck {
-  const currentItems = getShownPlan(plan, farmMap);
+  const mapPlan = { ...plan, farmMap };
+  const currentItems = getShownPlan(mapPlan);
   const otherBuildings = getOtherBuildings(plan, plannedBuilding);
   const days: IPlacementDays = {
     ...getNewThingDays(
-      { ...plan, currentBuildings: otherBuildings },
+      { ...mapPlan, currentBuildings: otherBuildings },
       plannedBuilding,
     ),
-    buildings: getShownPlanBuildings(plan, otherBuildings),
-    cutBushes: currentItems.currentCutBushes,
+    buildings: getShownPlanBuildings(mapPlan, otherBuildings),
   };
   const buildingDays = { days, orderDay: { ...days, lastDay: days.firstDay } };
   const freeTiles: IFarmTile[] = [];

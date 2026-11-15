@@ -58,14 +58,14 @@ describe("getBuildingLayerDraws", () => {
     );
   });
 
-  it("sorts the layer after all of the row whose bottom line it is just past, and fades it with its building", () => {
+  it("sorts the layer at its own depth, just past the bottom line of row 16, and fades it with its building", () => {
     expect(
-      drawLayers([mailbox]).draws.map(({ layer, row, tall: drawTall }) => ({
+      drawLayers([mailbox]).draws.map(({ depth, layer, tall: drawTall }) => ({
+        depth,
         drawTall,
         layer,
-        row,
       })),
-    ).toEqual([{ drawTall: tall, layer: "afterRow", row: 16 }]);
+    ).toEqual([{ depth: 17 * 16 + 0.25, drawTall: tall, layer: "building" }]);
   });
 
   it("draws nothing with no layers", () => {

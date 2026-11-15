@@ -1,4 +1,5 @@
 import { drawSprite } from "./atlas";
+import { getSortDepth } from "./drawDepths";
 import type { ISortedDraw } from "./renderSorted";
 import type { ITallSprite } from "./tallSprites";
 
@@ -12,8 +13,8 @@ interface ILayerScene {
 }
 
 // The game sorts a draw layer 1 pixel of the world past the bottom line of a
-// row (SV › Building.draw), so the layer goes after all of that row, also its
-// Front tiles, as a bush does. It fades with its building.
+// row (SV › Building.draw), so the layer goes over the Front tiles of that
+// row, as a bush does. It fades with its building.
 export function getBuildingLayerDraws(
   context: CanvasRenderingContext2D,
   buildingsImage: CanvasImageSource,
@@ -21,6 +22,7 @@ export function getBuildingLayerDraws(
   { season, spot, tall }: ILayerScene,
 ): ISortedDraw[] {
   return layers.map(({ offset, seasons, sortY, sprite }) => ({
+    depth: getSortDepth(spot.y, sortY),
     draw: () => {
       drawSprite(
         context,
@@ -30,8 +32,7 @@ export function getBuildingLayerDraws(
         spot.y * tileSize + offset.y,
       );
     },
-    layer: "afterRow",
-    row: spot.y + Math.floor(sortY / tileSize) - 1,
+    layer: "building",
     tall,
   }));
 }

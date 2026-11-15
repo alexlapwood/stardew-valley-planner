@@ -5,6 +5,8 @@ export const atlasUrls = {
   fences: "images/game/fences.png",
   flooring: "images/game/flooring.png",
   flooringWinter: "images/game/flooring_winter.png",
+  giantCrops: "images/game/giantCrops.png",
+  grass: "images/game/grass.png",
   items: "images/game/items.png",
   materials: "images/game/materials.png",
   robin: "images/game/robin.png",

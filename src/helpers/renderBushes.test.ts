@@ -1,8 +1,7 @@
-import { makeTestFarmMapFile } from "../__mocks__/testFarmMap";
+import { byTile, planBush } from "../__helpers__/bushes";
 import { bushes as bushKinds } from "../data/game/bushes.json";
 import { isBushFlipped } from "./bushes";
-import { decodeFarmMap } from "./farmMap";
-import { drawBushShadows, getBushDraws } from "./renderBushes";
+import { drawBushShadows, getBushDraw } from "./renderBushes";
 import { type ISortedDraw, renderSortedDraws } from "./renderSorted";
 import { isTallSpriteFaded, isTallSpriteFadedBy } from "./tallSprites";
 import { getFadeTiles, type TTileMark } from "./tileMarks";
@@ -21,13 +20,6 @@ function makeContext() {
 
 function asContext(context: ReturnType<typeof makeContext>) {
   return context as unknown as CanvasRenderingContext2D;
-}
-
-function mapWithBushes(bushes: IFarmBush[]) {
-  const file = makeTestFarmMapFile();
-  file.farm.bushes = bushes;
-
-  return decodeFarmMap("bushes", file);
 }
 
 function findTile(flipped: boolean) {
@@ -60,20 +52,15 @@ function namedDraw(
   };
 }
 
-describe("getBushDraws", () => {
-  it("draws the look of the season at the offset of the export, with no berries", () => {
-    const bush: IFarmBush = {
-      destroyable: true,
-      size: "medium",
-      ...findTile(false),
-    };
-    const context = makeContext();
-    const [draw] = getBushDraws(asContext(context), image, {
-      date: winter,
-      map: mapWithBushes([bush]),
-    });
+const drawOf = (bush: IPlantedBush, date = spring) =>
+  getBushDraw(asContext(makeContext()), image, bush, date);
 
-    draw.draw();
+describe("getBushDraw", () => {
+  it("draws the look of the season at the offset of the export, with no berries", () => {
+    const bush = planBush("medium", findTile(false));
+    const context = makeContext();
+
+    getBushDraw(asContext(context), image, bush, winter).draw();
 
     expect(context.drawImage).toHaveBeenCalledExactlyOnceWith(
       image,
@@ -87,16 +74,11 @@ describe("getBushDraws", () => {
   });
 
   it("flips a bush by its tile, the same way on each draw", () => {
-    const bush: IFarmBush = {
-      destroyable: true,
-      size: "small",
-      ...findTile(true),
-    };
+    const bush = planBush("small", findTile(true));
     const context = makeContext();
-    const scene = { date: spring, map: mapWithBushes([bush]) };
 
-    getBushDraws(asContext(context), image, scene)[0].draw();
-    getBushDraws(asContext(context), image, scene)[0].draw();
+    getBushDraw(asContext(context), image, bush, spring).draw();
+    getBushDraw(asContext(context), image, bush, spring).draw();
 
     expect(context.translate.mock.calls).toEqual([
       [bush.x * 16 + 16, bush.y * 16 - 16],
@@ -108,44 +90,35 @@ describe("getBushDraws", () => {
     ]);
   });
 
-  it("does not draw a bush on and after the date of its cut", () => {
-    const bush: IFarmBush = { destroyable: true, size: "large", x: 5, y: 9 };
-    const map = mapWithBushes([bush]);
-    const cutBushes = [{ dateCut: 10, x: 5, y: 9 }];
-    const drawsOn = (date: number) =>
-      getBushDraws(asContext(makeContext()), image, { cutBushes, date, map });
-
-    expect(drawsOn(9)).toHaveLength(1);
-    expect(drawsOn(10)).toEqual([]);
-    expect(drawsOn(40)).toEqual([]);
-  });
-
-  it("sorts after its whole row, also the Front tiles, and under the next row (sortY 20)", () => {
-    const bush: IFarmBush = { destroyable: true, size: "small", x: 5, y: 9 };
+  // SV › Bush.draw: 48 pixels of the world under the middle of the tile, less
+  // x ÷ 10^6.
+  it("sorts after its whole row, also the Front tiles, and under the next row", () => {
     const order: string[] = [];
-    const [bushDraw] = getBushDraws(asContext(makeContext()), image, {
-      date: spring,
-      map: mapWithBushes([bush]),
-    });
+    const bushDraw = {
+      ...drawOf(planBush("small", { x: 5, y: 9 })),
+      layer: "item" as const,
+    };
 
     renderSortedDraws([
-      namedDraw(order, "item below", { layer: "item", row: 10 }),
+      namedDraw(order, "keg below", { depth: 11 * 16 - 6, layer: "item" }),
       namedDraw(order, "bush", bushDraw),
-      namedDraw(order, "front", { layer: "front", row: 9 }),
-      namedDraw(order, "building", { layer: "building", row: 9 }),
-      namedDraw(order, "item", { layer: "item", row: 9 }),
+      namedDraw(order, "front", { depth: 10 * 16, layer: "front" }),
+      namedDraw(order, "building", { depth: 10 * 16, layer: "building" }),
+      namedDraw(order, "chair", { depth: 10 * 16 - 2, layer: "item" }),
     ]);
 
-    expect(bushKinds.small.sortY).toBe(20);
-    expect(order).toEqual(["item", "building", "front", "bush", "item below"]);
+    expect(bushDraw.depth).toBeCloseTo(9 * 16 + 20 - 5 / 400);
+    expect(order).toEqual(["chair", "building", "front", "bush", "keg below"]);
+  });
+
+  it("sorts the left one of 2 bushes in a row over the right one", () => {
+    const left = planBush("medium", { x: 4, y: 9 });
+
+    expect(drawOf(left).depth).toBeGreaterThan(drawOf({ ...left, x: 6 }).depth);
   });
 
   it("fades when the cursor is behind it, and not when it is on its footprint", () => {
-    const bush: IFarmBush = { destroyable: true, size: "large", x: 5, y: 9 };
-    const [{ tall }] = getBushDraws(asContext(makeContext()), image, {
-      date: spring,
-      map: mapWithBushes([bush]),
-    });
+    const { tall } = drawOf(planBush("large", { x: 5, y: 9 }));
 
     expect(tall).toEqual({
       base: { height: 1, width: 3, x: 5, y: 9 },
@@ -156,11 +129,7 @@ describe("getBushDraws", () => {
   });
 
   it("does not fade for a mark on its footprint at any depth, and fades for a mark behind it", () => {
-    const bush: IFarmBush = { destroyable: true, size: "large", x: 5, y: 9 };
-    const [{ tall }] = getBushDraws(asContext(makeContext()), image, {
-      date: spring,
-      map: mapWithBushes([bush]),
-    });
+    const { tall } = drawOf(planBush("large", { x: 5, y: 9 }));
     const isFadedBy = (depth: TTileMark["depth"], y = 9) => {
       const tile = { x: 6, y };
       const fadeTiles = getFadeTiles(
@@ -182,35 +151,30 @@ describe("getBushDraws", () => {
     expect([
       isFadedBy("top"),
       isFadedBy("floor"),
-      isFadedBy({ layer: "item", row: 9 }),
-      isFadedBy({ layer: "afterRow", row: 9 }),
+      isFadedBy({ depth: 9 * 16, layer: "item" }),
+      isFadedBy({ depth: 9 * 16 + 20, layer: "building" }),
     ]).toEqual([false, false, false, false]);
     expect(isFadedBy("top", 8)).toBe(true);
   });
 });
 
 describe("drawBushShadows", () => {
-  it("draws the shadow of each bush that is on the farm, with the flip of the bush, but not under a Front tile", () => {
-    const flipped: IFarmBush = {
-      destroyable: true,
-      size: "medium",
-      ...findTile(true),
-    };
-    const hidden: IFarmBush = {
-      destroyable: false,
-      noShadow: true,
-      size: "small",
-      x: 2,
-      y: 2,
-    };
-    const cut: IFarmBush = { destroyable: true, size: "small", x: 2, y: 5 };
+  it("draws the shadow of each bush on the farm on the date, with the flip of the bush, but not under a Front tile", () => {
+    const flipped = planBush("medium", findTile(true));
+    const hidden = planBush(
+      "small",
+      { x: 2, y: 2 },
+      { destroyable: false, noShadow: true },
+    );
+    const erased = planBush("small", { x: 2, y: 5 }, { dateDestroyed: 3 });
     const context = makeContext();
 
-    drawBushShadows(asContext(context), image, {
-      cutBushes: [{ dateCut: 0, x: 2, y: 5 }],
-      date: spring,
-      map: mapWithBushes([flipped, hidden, cut]),
-    });
+    drawBushShadows(
+      asContext(context),
+      image,
+      byTile<TPlantedItem>([flipped, hidden, erased]),
+      3,
+    );
 
     const { offset, sprite } = bushKinds.medium.shadow;
 

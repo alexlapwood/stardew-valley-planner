@@ -1,7 +1,7 @@
 import { decodeFarmMap } from "../helpers/farmMap";
 
 const tillableBuildableAndFloorable = "z";
-const noHigherFlags = "0";
+const wildTreeSeedAllowed = "4";
 const saplingAllowed = "1";
 
 export const testRuleFlags: IFarmRuleFlags = {
@@ -13,6 +13,7 @@ export const testRuleFlags: IFarmRuleFlags = {
   noSprinklers: 8,
   tillable: 1,
   water: 4,
+  wildTreeSeed: 256,
 };
 
 const testWaterTints: IFarmWater["tints"] = {
@@ -34,6 +35,7 @@ export function makeTestFarmMapFile(width = 80, height = 65): IFarmMapFile {
     farm: {
       animations: [],
       bushes: [],
+      grass: {},
       greenhousePath: [],
       height,
       layers: [],
@@ -41,8 +43,8 @@ export function makeTestFarmMapFile(width = 80, height = 65): IFarmMapFile {
       name: "Test Farm",
       rules: {
         flags: testRuleFlags,
-        planes: [tillableBuildableAndFloorable, noHigherFlags].map((tile) =>
-          Array.from({ length: height }, () => tile.repeat(width)),
+        planes: [tillableBuildableAndFloorable, wildTreeSeedAllowed].map(
+          (tile) => Array.from({ length: height }, () => tile.repeat(width)),
         ),
       },
       saplingRows: Array.from({ length: height }, () =>
@@ -52,6 +54,7 @@ export function makeTestFarmMapFile(width = 80, height = 65): IFarmMapFile {
       start: { buildings: [], items: [] },
       tilesheets: [],
       tillable: width * height,
+      trees: {},
       water: { tints: structuredClone(testWaterTints) },
       width,
     },

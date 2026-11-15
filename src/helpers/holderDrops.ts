@@ -1,36 +1,54 @@
 import type { IDragGap } from "./dragPlacement";
 import { isEquipmentHereToday } from "./farm";
-import { getEquipmentOn } from "./furniture";
-import { findHolderOn } from "./holderFinds";
+import { getEquipmentOn, type ITileItems } from "./furniture";
+import { findHolderOn, type THolder } from "./holderFinds";
 import { getSlotFor } from "./holders";
-import { isFloorItem } from "./items";
-import { isFloorThing } from "./planThings";
+import { isFloorItem, isGrassItem } from "./items";
+import { isFloorThing, isGrassThing, type TPlanThing } from "./planThings";
+
+type TGroundTest = (thing: TPlanThing) => boolean;
+
+// The test for the floors of a floor in hand, and for the grass of a starter
+// in hand.
+function getGroundTest({
+  equipmentId,
+}: IInstalledEquipment): TGroundTest | undefined {
+  if (isFloorItem(equipmentId)) {
+    return isFloorThing;
+  }
+
+  return isGrassItem(equipmentId) ? isGrassThing : undefined;
+}
 
 // currentEquipment is the equipment as it shows (shownDays), so a floor that
 // a later thing ends is not under the thing after that end.
-function hasFloorUnder(
+function hasGroundUnder(
   currentEquipment: IFarmEquipment,
   thing: IInstalledEquipment,
+  isGround: TGroundTest,
 ) {
   return getEquipmentOn(currentEquipment, thing).some(
     (installed) =>
-      isFloorThing(installed) &&
+      isGround(installed) &&
       isEquipmentHereToday(installed, thing.dateInstalled),
   );
 }
 
 // A drag of a floor lays a path, so it puts the floor under a holder that has
 // no floor under it, as under any thing, and in the holder only where the
-// path is already. A click is on the holder, so it puts the floor in it.
+// path is already. A click is on the holder, so it puts the floor in it. A
+// starter paints grass, as a floor lays a path.
 function goesUnderHolder(
   thing: IInstalledEquipment,
   currentEquipment: IFarmEquipment,
   isDrag: boolean,
 ) {
+  const isGround = getGroundTest(thing);
+
   return (
     isDrag &&
-    isFloorItem(thing.equipmentId) &&
-    !hasFloorUnder(currentEquipment, thing)
+    isGround !== undefined &&
+    !hasGroundUnder(currentEquipment, thing, isGround)
   );
 }
 
@@ -39,18 +57,18 @@ function goesUnderHolder(
 // gives it to a sign (SV › Furniture.performObjectDropInAction,
 // Objects.Sign.checkForAction), and each holder takes 1 thing of the drag. A
 // held Text Sign is an item, so it has no text. A click is a drag of 1 tile
-// (Farm.region), so it has 1 thing. currentEquipment is the equipment as it
-// shows, and holders has the holder of each held thing.
+// (Farm.region), so it has 1 thing. currentItems are the things as they
+// show, and holders has the holder of each held thing.
 export function putInHolders(
   equipmentToInstallList: readonly IInstalledEquipment[],
-  currentEquipment: IFarmEquipment,
+  currentItems: ITileItems,
 ) {
   const isDrag = equipmentToInstallList.length > 1;
-  const holders = new Map<TFarmItem, IInstalledEquipment>();
-  const filled = new Set<IInstalledEquipment>();
+  const holders = new Map<TFarmItem, THolder>();
+  const filled = new Set<THolder>();
   const candidates = equipmentToInstallList.flatMap((equipmentToInstall) => {
     const holder = findHolderOn(
-      currentEquipment,
+      currentItems,
       equipmentToInstall,
       equipmentToInstall.dateInstalled,
     );
@@ -60,7 +78,7 @@ export function putInHolders(
     if (
       holder === undefined ||
       slot === undefined ||
-      goesUnderHolder(equipmentToInstall, currentEquipment, isDrag)
+      goesUnderHolder(equipmentToInstall, currentItems.currentEquipment, isDrag)
     ) {
       return [equipmentToInstall];
     }
@@ -87,7 +105,7 @@ export function putInHolders(
 // holder of each held thing.
 export function gapOnGround(
   gap: IDragGap<IInstalledEquipment> | undefined,
-  holders: ReadonlyMap<TFarmItem, IInstalledEquipment>,
+  holders: ReadonlyMap<TFarmItem, THolder>,
 ): IDragGap<IInstalledEquipment> | undefined {
   return gap === undefined
     ? undefined

@@ -1,7 +1,7 @@
 export const ruleAlphabet =
   "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_";
 
-export const requiredRuleFlags: readonly (keyof IFarmRuleFlags)[] = [
+export const requiredRuleFlags: readonly TTileRuleFlag[] = [
   "blocked",
   "buildable",
   "crabPot",
@@ -10,6 +10,11 @@ export const requiredRuleFlags: readonly (keyof IFarmRuleFlags)[] = [
   "noSprinklers",
   "tillable",
   "water",
+  "wildTreeSeed",
+];
+
+export const optionalRuleFlags: readonly (keyof IFarmRuleFlags)[] = [
+  "treeGrowthBlocked",
 ];
 
 const ruleValues = new Map<string, number>(

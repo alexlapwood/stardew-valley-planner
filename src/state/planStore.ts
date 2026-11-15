@@ -1,17 +1,20 @@
 import { batch, createSignal } from "solid-js";
 
 import type { TFarmId } from "../helpers/farmMapLoader";
-import { checkCutsOnFarm, type TLoadBushes } from "./bushCutsData";
-import { type IBadItem, type IFarmData, readFarmData } from "./farmData";
+import { loadToV7, type TLoadFarmBushes } from "../migrations/v7";
+import type { IBadItem, IFarmData } from "./farmData";
 import {
   type IPlan,
   type IPlanSummary,
   makePlanId,
-  newFarmData,
+  newFarmDataFrom,
+  noFarmPlants,
   noFarmStart,
   planNameFromFileName,
+  readPlanFile,
   readStoredPlan,
   toPlanSummary,
+  type TNewFarm,
   type TPlanInfo,
 } from "./plan";
 import type { IPlanStorage } from "./planStorage";
@@ -29,38 +32,27 @@ function warnBadItems(badItems: IBadItem[], source: string) {
   }
 }
 
-async function readFile(file: File) {
-  try {
-    const data: unknown = JSON.parse(await file.text());
-
-    return data;
-  } catch (error) {
-    console.error("The plan file is not valid JSON.", error);
-    return undefined;
-  }
-}
-
 function prepareNothing() {
   return Promise.resolve();
 }
 
-function loadNoStart(): Promise<IFarmStart> {
-  return Promise.resolve(noFarmStart);
+function loadNoNewFarm(): Promise<TNewFarm> {
+  return Promise.resolve({ ...noFarmPlants, start: noFarmStart });
 }
 
 function loadNoBushes() {
-  return Promise.resolve(undefined);
+  return Promise.resolve({ bushes: [] });
 }
 
 // prepare runs before a plan shows, so that its farm map can load first and the
-// plan never shows on the map of the last farm. loadStart gives the things that
-// a new game puts on the farm, and loadBushes the bushes of its map, to check
-// the cuts of a plan that loads.
+// plan never shows on the map of the last farm. loadNewFarm gives the things
+// that a new game puts on the farm, and loadFarmBushes the bushes of its map,
+// which a plan from before version 7 gets when it loads (migrations/v7).
 export function createPlanStore(
   storage: IPlanStorage,
   prepare: (plan: IPlan) => Promise<unknown> = prepareNothing,
-  loadStart: (farm: TFarmId) => Promise<IFarmStart> = loadNoStart,
-  loadBushes: TLoadBushes = loadNoBushes,
+  loadNewFarm: (farm: TFarmId) => Promise<TNewFarm> = loadNoNewFarm,
+  loadFarmBushes: TLoadFarmBushes = loadNoBushes,
 ) {
   let lastShowRequest = 0;
   const [planInfo, setPlanInfo] = createSignal<TPlanInfo>();
@@ -69,7 +61,6 @@ export function createPlanStore(
     readonly IPlannedBuilding[]
   >([]);
   const [crops, setCropsSignal] = createSignal<IFarmCrops>({});
-  const [cutBushes, setCutBushesSignal] = createSignal<readonly ICutBush[]>([]);
   const [date, setDateSignal] = createSignal(0);
   const [equipment, setEquipmentSignal] = createSignal<IFarmEquipment>({});
   const [greenhouseRepair, setGreenhouseRepairSignal] =
@@ -95,7 +86,6 @@ export function createPlanStore(
           ...info,
           buildings: buildings(),
           crops: crops(),
-          cutBushes: cutBushes(),
           date: date(),
           equipment: equipment(),
           ...(repair === undefined ? {} : { greenhouseRepair: repair }),
@@ -131,11 +121,6 @@ export function createPlanStore(
     save();
   }
 
-  function setCutBushes(value: readonly ICutBush[]) {
-    setCutBushesSignal(value);
-    save();
-  }
-
   function setDate(value: number) {
     setDateSignal(value);
     save();
@@ -167,8 +152,7 @@ export function createPlanStore(
   }
 
   async function show(plan: IPlan) {
-    const { buildings, crops, cutBushes, date, equipment, farm, id, name } =
-      plan;
+    const { buildings, crops, date, equipment, farm, id, name } = plan;
     const { greenhouseRepair, houseUpgrades, petBowlPaints } = plan;
     const { houseColorPaints = [] } = plan;
     lastShowRequest += 1;
@@ -186,7 +170,6 @@ export function createPlanStore(
       setPlanInfo({ farm, id, name });
       setBuildingsSignal(buildings);
       setCropsSignal(crops);
-      setCutBushesSignal(cutBushes);
       setDateSignal(date);
       setEquipmentSignal(equipment);
       setGreenhouseRepairSignal(greenhouseRepair);
@@ -214,10 +197,15 @@ export function createPlanStore(
       return undefined;
     }
 
-    const checked = await checkCutsOnFarm(result.plan, loadBushes);
-    warnBadItems([...result.badItems, ...checked.badItems], "saved plan");
+    const loaded = await loadToV7(result.plan, result.bushCuts, loadFarmBushes);
 
-    return checked.data;
+    if (loaded === undefined) {
+      return undefined;
+    }
+
+    warnBadItems([...result.badItems, ...loaded.badItems], "saved plan");
+
+    return loaded.data;
   }
 
   async function openPlan(id: string) {
@@ -245,31 +233,33 @@ export function createPlanStore(
   // A new plan with no start would not be the farm of a new game, so there is
   // no plan when the start does not load.
   async function addNewPlan(farm: TFarmId, name: string) {
-    const start = await loadStart(farm).catch((error: unknown) => {
+    const newFarm = await loadNewFarm(farm).catch((error: unknown) => {
       console.error(`Could not load the start of the ${farm} farm.`, error);
     });
 
-    return start === undefined
+    return newFarm === undefined
       ? undefined
-      : addPlan(newFarmData(farm, start), name);
+      : addPlan(newFarmDataFrom(farm, newFarm), name);
   }
 
   async function addPlanFromFile(file: File) {
-    const result = readFarmData(await readFile(file));
+    const result = await readPlanFile(file);
 
     if (result === undefined) {
-      console.error(
-        "The plan file does not have a farm type, buildings, crops, a date and equipment, or its version is not known.",
-      );
       return undefined;
     }
 
-    const checked = await checkCutsOnFarm(result.data, loadBushes);
-    warnBadItems([...result.badItems, ...checked.badItems], "opened plan");
+    const loaded = await loadToV7(result.data, result.bushCuts, loadFarmBushes);
+
+    if (loaded === undefined) {
+      return undefined;
+    }
+
+    warnBadItems([...result.badItems, ...loaded.badItems], "opened plan");
 
     return addPlan(
-      checked.data,
-      planNameFromFileName(file.name, checked.data.farm),
+      loaded.data,
+      planNameFromFileName(file.name, loaded.data.farm),
     );
   }
 
@@ -341,7 +331,6 @@ export function createPlanStore(
     buildings,
     crops,
     currentPlan,
-    cutBushes,
     date,
     deletePlan,
     equipment,
@@ -355,7 +344,6 @@ export function createPlanStore(
     renamePlan,
     setBuildings,
     setCrops,
-    setCutBushes,
     setDate,
     setEquipment,
     setGreenhouseRepair,

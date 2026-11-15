@@ -1,5 +1,5 @@
+import { fruitTree } from "../__helpers__/trees";
 import { testFarmMap } from "../__mocks__/testFarmMap";
-import { trees } from "../data/game/trees.json";
 import {
   getFruitPositions,
   getPlantedTreeLook,
@@ -16,6 +16,10 @@ const summer = 28;
 const fall = 56;
 const winter = 84;
 const nextSpring = 112;
+
+const appleTree = fruitTree("apple");
+const cherryTree = fruitTree("cherry");
+const teaBushTree = fruitTree("tea_bush");
 
 const emptyPlan = {
   currentCrops: {},
@@ -44,7 +48,7 @@ const young = { isMature: false, stage: 3 };
 
 function appleHarvestDays(seasonStart: number) {
   return Array.from({ length: 28 }, (_, day) =>
-    isTreeHarvestDay(trees.apple, seasonStart + day),
+    isTreeHarvestDay(appleTree, seasonStart + day),
   );
 }
 
@@ -114,7 +118,7 @@ describe("Tree helper", () => {
         rect: [272, 0, 48, 80],
       });
       expect(spriteOn(apple, fall + 3)?.rect).toEqual(
-        trees.apple.sprites.seasons.fall?.mature,
+        appleTree.sprites.seasons.fall?.mature,
       );
     });
 
@@ -122,10 +126,10 @@ describe("Tree helper", () => {
       const cherry = plantedTree("cherry", spring + 10);
 
       expect(spriteOn(cherry, summer + 9)?.rect).toEqual(
-        trees.cherry.sprites.seasons.summer?.growing[3],
+        cherryTree.sprites.seasons.summer?.growing[3],
       );
       expect(spriteOn(cherry, summer + 10)?.rect).toEqual(
-        trees.cherry.sprites.seasons.summer?.mature,
+        cherryTree.sprites.seasons.summer?.mature,
       );
     });
 
@@ -147,10 +151,10 @@ describe("Tree helper", () => {
 
   describe("getTreeSprite", () => {
     it("uses the first season that has sprites when the season has none", () => {
-      const { fall: fallSprites } = trees.apple.sprites.seasons;
+      const { fall: fallSprites } = appleTree.sprites.seasons;
       const fallOnlyApple = {
-        ...trees.apple,
-        sprites: { ...trees.apple.sprites, seasons: { fall: fallSprites } },
+        ...appleTree,
+        sprites: { ...appleTree.sprites, seasons: { fall: fallSprites } },
       };
 
       expect(
@@ -164,8 +168,8 @@ describe("Tree helper", () => {
 
     it("shows nothing for a tree with no sprites", () => {
       const noSprites = {
-        ...trees.apple,
-        sprites: { ...trees.apple.sprites, seasons: {} },
+        ...appleTree,
+        sprites: { ...appleTree.sprites, seasons: {} },
       };
 
       expect(
@@ -181,24 +185,24 @@ describe("Tree helper", () => {
     ])(
       "shows the %s sprite of a mature fruit tree, and its bare sprite in winter",
       (season, date, rect) => {
-        expect(trees.apple.sprites.seasons[season]?.mature).toEqual(rect);
-        expect(getTreeSprite(trees.apple, mature, date)).toEqual({
-          offset: trees.apple.sprites.matureOffset,
+        expect(appleTree.sprites.seasons[season]?.mature).toEqual(rect);
+        expect(getTreeSprite(appleTree, mature, date)).toEqual({
+          offset: appleTree.sprites.matureOffset,
           rect,
         });
       },
     );
 
     it("shows the growing sprite of a young fruit tree in winter", () => {
-      expect(getTreeSprite(trees.apple, young, winter + 5)).toEqual({
-        offset: trees.apple.sprites.growingOffset,
-        rect: trees.apple.sprites.seasons.winter?.growing[3],
+      expect(getTreeSprite(appleTree, young, winter + 5)).toEqual({
+        offset: appleTree.sprites.growingOffset,
+        rect: appleTree.sprites.seasons.winter?.growing[3],
       });
     });
   });
 
   describe("the tea bush ready sprite", () => {
-    const teaBush = trees.tea_bush;
+    const teaBush = teaBushTree;
     const sprites = teaBush.sprites.seasons;
 
     it.each([
@@ -271,7 +275,7 @@ describe("Tree helper", () => {
 
   describe("getFruitPositions", () => {
     it("puts the 3 fruit at the spots of the export on tile x 0, the third one flipped", () => {
-      expect(getFruitPositions(trees.apple, 0)).toEqual([
+      expect(getFruitPositions(appleTree, 0)).toEqual([
         { flipped: false, x: -16, y: -48 },
         { flipped: false, x: 8, y: -64 },
         { flipped: true, x: 0, y: -40 },
@@ -280,7 +284,7 @@ describe("Tree helper", () => {
 
     it("shifts each spot by its tile x formula", () => {
       // x 5: 5 × 200 mod 64 = 40, 5 × 1 mod 64 = 5, 5 × 232 mod 64 = 8
-      const [first, second, third] = getFruitPositions(trees.apple, 5);
+      const [first, second, third] = getFruitPositions(appleTree, 5);
 
       expect(first.x).toBeCloseTo(-16 + 40 / 8);
       expect(first.y).toBeCloseTo(-48 - 5 / 12);
@@ -296,13 +300,13 @@ describe("Tree helper", () => {
     });
 
     it("uses the shift modulo, so tile x 64 has the same spots as tile x 0", () => {
-      expect(getFruitPositions(trees.apple, 64)).toEqual(
-        getFruitPositions(trees.apple, 0),
+      expect(getFruitPositions(appleTree, 64)).toEqual(
+        getFruitPositions(appleTree, 0),
       );
     });
 
     it("has no fruit spots for the tea bush", () => {
-      expect(getFruitPositions(trees.tea_bush, 3)).toEqual([]);
+      expect(getFruitPositions(teaBushTree, 3)).toEqual([]);
     });
   });
 
@@ -314,12 +318,12 @@ describe("Tree helper", () => {
     ])(
       "in %s (date %i), shows %i fruit on a mature cherry tree",
       (_, date, count) => {
-        expect(getTreeFruit(trees.cherry, mature, date, 4)).toHaveLength(count);
+        expect(getTreeFruit(cherryTree, mature, date, 4)).toHaveLength(count);
       },
     );
 
     it("shows no fruit on a young tree in its season", () => {
-      expect(getTreeFruit(trees.cherry, young, spring + 3, 4)).toEqual([]);
+      expect(getTreeFruit(cherryTree, young, spring + 3, 4)).toEqual([]);
     });
 
     it("shows 3 fruit from the first mature day of the season, on each day of it", () => {
@@ -336,8 +340,8 @@ describe("Tree helper", () => {
     it("shows the fruit at the spots of the tree tile, with the fruit sprite", () => {
       const look = lookOn(plantedTree("apple", spring), fall);
 
-      expect(look?.fruit).toEqual(getFruitPositions(trees.apple, 4));
-      expect(look?.fruitRect).toEqual(trees.apple.sprites.fruit);
+      expect(look?.fruit).toEqual(getFruitPositions(appleTree, 4));
+      expect(look?.fruitRect).toEqual(appleTree.sprites.fruit);
     });
   });
 });

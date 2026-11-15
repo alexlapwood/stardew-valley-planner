@@ -1,21 +1,24 @@
 import { createEffect, createResource } from "solid-js";
 
+import { getSeasonName } from "../../../helpers/date";
 import {
+  loadFarmMap,
   loadOneSeasonScene,
   type TFarmId,
 } from "../../../helpers/farmMapLoader";
-import { drawFarmPreview } from "./FarmPreview.canvas";
+import { drawFarmPreview, getNewPlanData } from "./FarmPreview.canvas";
 
 interface IProps {
   farm: TFarmId;
   images: HTMLImageElement[];
 }
 
-const previewSeason = "spring";
-
-async function loadPreviewScene(farm: TFarmId) {
+async function loadPreview(farm: TFarmId) {
   try {
-    return await loadOneSeasonScene(farm, previewSeason);
+    const newPlan = getNewPlanData(farm, await loadFarmMap(farm));
+    const scene = await loadOneSeasonScene(farm, getSeasonName(newPlan.date));
+
+    return { newPlan, scene };
   } catch (error) {
     console.error(
       `Could not load the ${farm} farm map for its preview.`,
@@ -28,15 +31,16 @@ async function loadPreviewScene(farm: TFarmId) {
 export default function FarmPreview(props: IProps) {
   let canvasRef: HTMLCanvasElement | undefined;
 
-  const [scene] = createResource(() => props.farm, loadPreviewScene);
+  const [preview] = createResource(() => props.farm, loadPreview);
 
-  const loadedScene = () => (scene.error === undefined ? scene() : undefined);
+  const loadedPreview = () =>
+    preview.error === undefined ? preview() : undefined;
 
   createEffect(() => {
-    const currentScene = loadedScene();
+    const current = loadedPreview();
 
-    if (canvasRef !== undefined && currentScene !== undefined) {
-      drawFarmPreview(canvasRef, currentScene, props.images);
+    if (canvasRef !== undefined && current !== undefined) {
+      drawFarmPreview(canvasRef, current.scene, current.newPlan, props.images);
     }
   });
 

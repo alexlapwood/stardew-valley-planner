@@ -22,6 +22,10 @@ import {
   isFixedUpgradeItem,
 } from "../../helpers/fixedBuildingOrders";
 import {
+  checkGiantCropsToPlant,
+  giantCropsForRegion,
+} from "../../helpers/giantCropPlacement";
+import {
   checkCropsToPlant,
   type ICurrentItems,
 } from "../../helpers/itemPlacement";
@@ -31,7 +35,6 @@ import { checkTreesToPlant, treesForRegion } from "../../helpers/treePlacement";
 import {
   buildings,
   crops,
-  cutBushes,
   equipment,
   greenhouseRepair,
   houseColorPaints,
@@ -59,7 +62,6 @@ function getCurrentItems(): ICurrentItems {
   return {
     currentBuildings: buildings(),
     currentCrops: crops(),
-    currentCutBushes: cutBushes(),
     currentEquipment: equipment(),
     currentGreenhouseRepair: greenhouseRepair(),
     currentHouseColorPaints: houseColorPaints(),
@@ -90,6 +92,19 @@ function plantCrops(cropsToPlant: IPlantedCrop[], farmMap: IFarmMap) {
   );
 
   addPlantedItems(plantableCrops);
+}
+
+function plantGiantCrops(
+  giantCropsToPlant: IPlantedGiantCrop[],
+  farmMap: IFarmMap,
+) {
+  const { placed } = checkGiantCropsToPlant(
+    giantCropsToPlant,
+    getCurrentItems(),
+    farmMap,
+  );
+
+  addPlantedItems(placed);
 }
 
 function plantTrees(treesToPlant: IPlantedTree[], farmMap: IFarmMap) {
@@ -209,6 +224,13 @@ export function applyItem(
   if (selectedItem.type === "crop") {
     plantCrops(
       cropsForRegion(selectedItem.id, highlightedRegion, date),
+      farmMap,
+    );
+  }
+
+  if (selectedItem.type === "giantCrop") {
+    plantGiantCrops(
+      giantCropsForRegion(selectedItem.id, highlightedRegion, date),
       farmMap,
     );
   }

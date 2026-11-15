@@ -37,6 +37,9 @@ interface IFarmSpots {
   shippingBin: IFarmSpot;
 }
 
+// treeGrowthBlocked marks the tiles where a tree never grows past the stage
+// that it starts with (SV › Tree.GetMaxSizeHere). A map from an export before
+// the flag has none.
 interface IFarmRuleFlags {
   blocked: number;
   buildable: number;
@@ -45,8 +48,12 @@ interface IFarmRuleFlags {
   noFurniture: number;
   noSprinklers: number;
   tillable: number;
+  treeGrowthBlocked?: number;
   water: number;
+  wildTreeSeed: number;
 }
+
+type TTileRuleFlag = Exclude<keyof IFarmRuleFlags, "treeGrowthBlocked">;
 
 // Each plane has 1 row for each map row and 1 character for each tile. Plane
 // k holds bits 6k to 6k + 5 of the flags, so that a new rule adds a plane and
@@ -104,22 +111,43 @@ interface IFarmBush extends IFarmTile {
   size: TBushSize;
 }
 
+type TFarmTilePair = [x: number, y: number];
+
+// The key of a tree is a wild tree of trees.json, or random for a tree whose
+// type the game rolls from randomTrees when it makes the farm (SV ›
+// Farm.onNewGame, Paths tile 23). The key of grass is a type of grass.json.
 interface IFarmMapData {
   animations: IFarmAnimation[];
   bushes: IFarmBush[];
+  grass: Partial<Record<string, TFarmTilePair[]>>;
   greenhousePath: IFarmPathTile[];
   height: number;
   layers: IFarmLayerData[];
   map: string;
   name: string;
+  randomTrees?: string[];
   rules: IFarmRulesData;
   saplingRows: string[];
   spots: IFarmSpots;
   start: IFarmStart;
   tilesheets: IFarmTilesheet[];
   tillable: number;
+  trees: Partial<Record<string, TFarmTilePair[]>>;
   water: IFarmWater;
   width: number;
+}
+
+// A wild tree of the farm map. treeId is a key of trees.json. The game makes
+// a random tree small (SV › GameLocation.loadPathsLayerObjectsInArea), and the
+// other trees full-grown.
+interface IFarmTree extends IFarmTile {
+  random?: true;
+  treeId: string;
+}
+
+// A tile of full grass of the farm map.
+interface IFarmGrass extends IFarmTile {
+  grass: TGrassType;
 }
 
 interface IFarmMapFile {
@@ -137,6 +165,7 @@ interface IFarmMap {
   animations: Map<number, IFarmAnimation>;
   bushes: IFarmBush[];
   flags: Uint32Array;
+  grass: IFarmGrass[];
   greenhousePath: IFarmPathTile[];
   height: number;
   id: string;
@@ -147,6 +176,7 @@ interface IFarmMap {
   spots: IFarmSpots;
   start: IFarmStart;
   tilesheets: IFarmTilesheet[];
+  trees: IFarmTree[];
   water: IFarmWater;
   width: number;
 }

@@ -5,6 +5,7 @@ import mockImages from "../../__helpers__/images";
 import {
   makeTestFarmMapFile,
   mockFarmMapFetch,
+  testFarmMap,
   testFarmMapFile,
 } from "../../__mocks__/testFarmMap";
 import { items } from "../../data/game/items.json";
@@ -140,6 +141,7 @@ function currentPlan() {
     currentBuildings: buildings(),
     currentCrops: crops(),
     currentEquipment: equipment(),
+    farmMap: testFarmMap,
   };
 }
 

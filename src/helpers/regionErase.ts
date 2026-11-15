@@ -1,5 +1,4 @@
 import { eraseEachBuilding } from "./buildingErase";
-import { type IBushErase, planBushErase } from "./bushCuts";
 import type { IDragRegion } from "./dragPlacement";
 import { type IFixedErase, planFixedErase } from "./fixedBuildingErase";
 import {
@@ -16,7 +15,6 @@ import { findRegionTops } from "./tileLayers";
 // changes.
 export interface IRegionErase {
   buildings: IPlannedBuilding[];
-  bushes: IBushErase;
   crops: IFarmCrops;
   equipment: IFarmEquipment;
   erasedBuildings: IPlannedBuilding[];
@@ -60,16 +58,15 @@ function eraseTiles<T extends TFarmItem>(
 }
 
 // Each tile of the region loses only its top thing (tileLayers), as it shows
-// on the date. The bushes go last, because a bush that the erase gives back
-// stays until the next thing that the erase leaves on its tiles.
+// on the date.
 export function planRegionErase(
   currentItems: ICurrentItems,
   farmMap: IFarmMap,
   region: IDragRegion,
   date: number,
 ): IRegionErase {
-  const daysOf: TFarmItemDays = (farmItem) =>
-    getShownDays(currentItems, farmItem);
+  const plan = { ...currentItems, farmMap };
+  const daysOf: TFarmItemDays = (farmItem) => getShownDays(plan, farmItem);
   const plannedBuildings = currentItems.currentBuildings ?? [];
   const tops = findRegionTops(currentItems, farmMap, region, date);
   const erasedBuildings = plannedBuildings.filter((plannedBuilding) =>
@@ -83,16 +80,9 @@ export function planRegionErase(
     tops.farmItems,
     (installed) => destroyEquipment([installed], date, daysOf),
   );
-  const buildings = eraseEachBuilding(plannedBuildings, erasedBuildings, date);
-  const bushes = planBushErase(farmMap, currentItems, region, date, {
-    currentBuildings: buildings,
-    currentCrops: crops,
-    currentEquipment: equipment,
-  });
 
   return {
-    buildings,
-    bushes,
+    buildings: eraseEachBuilding(plannedBuildings, erasedBuildings, date),
     crops,
     equipment,
     erasedBuildings,

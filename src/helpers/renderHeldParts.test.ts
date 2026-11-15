@@ -1,3 +1,4 @@
+import { sameItemImages } from "../__helpers__/itemImages";
 import { byTile, thing } from "../__mocks__/testHolders";
 import { items } from "../data/game/items.json";
 import { getItemDraws } from "./renderItems";
@@ -17,7 +18,7 @@ function drawCallsOf(things: IInstalledEquipment[], date = 5, time = 0) {
   sortDraws(
     getItemDraws(
       context as unknown as CanvasRenderingContext2D,
-      { crops: image, fences: image, items: image, trees: image },
+      sameItemImages(image),
       byTile(things),
       date,
       () => ({ matureDate: undefined, stageDates: [] }),

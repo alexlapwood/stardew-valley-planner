@@ -46,11 +46,11 @@ function recordAlpha() {
   const context = { globalAlpha: 1 } as CanvasRenderingContext2D;
   const alphas: Record<string, number> = {};
   const draw = (name: string, tall?: ITallSprite): ISortedDraw => ({
+    depth: 11 * 16,
     draw: () => {
       alphas[name] = context.globalAlpha;
     },
     layer: "item",
-    row: 10,
     tall,
   });
 
@@ -201,9 +201,9 @@ function isFadedByMark(tall: ITallSprite, mark: TTileMark) {
 const markDepths: TTileMark["depth"][] = [
   "floor",
   "top",
-  { layer: "item", row: 1 },
-  { layer: "building", row: 3 },
-  { layer: "afterRow", row: 3 },
+  { depth: 1 * 16, layer: "item" },
+  { depth: 4 * 16, layer: "building" },
+  { depth: 3 * 16 + 20, layer: "item" },
 ];
 
 describe("isTallSpriteFadedBy", () => {
@@ -294,6 +294,10 @@ describe("fadeTallSprites", () => {
       inRegion(cursorOn(10, 8)),
     );
 
-    expect(faded).toMatchObject({ layer: "item", row: 10, tall: fruitTree });
+    expect(faded).toMatchObject({
+      depth: 11 * 16,
+      layer: "item",
+      tall: fruitTree,
+    });
   });
 });

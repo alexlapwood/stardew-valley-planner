@@ -36,7 +36,7 @@ function drawBuildings(season: string, looks = defaultFarmLooks) {
 
   return {
     calls: calls(),
-    rows: draws.map(({ layer, row }) => [layer, row]),
+    depths: draws.map(({ depth, layer }) => [layer, depth]),
   };
 }
 
@@ -309,9 +309,9 @@ describe("getBuildingDraws", () => {
   it("sorts and fades the mill by its still sprite at each frame", () => {
     const { draws } = drawMill({ time: 450 });
 
-    expect(draws.map(({ row, tall }) => [row, tall])).toEqual([
+    expect(draws.map(({ depth, tall }) => [depth, tall])).toEqual([
       [
-        21,
+        22 * 16,
         {
           base: mill.spot,
           drawn: { height: 6 * 16 + 8, width: 64, x: 160, y: 320 - 96 },
@@ -332,16 +332,18 @@ describe("getBuildingDraws", () => {
 
     renderSortedDraws(draws);
 
-    expect(draws.map(({ layer, row, tall }) => [layer, row, tall])).toEqual([
+    expect(draws.map(({ depth, layer, tall }) => [layer, depth, tall])).toEqual(
       [
-        "building",
-        20,
-        {
-          base: fishPond.spot,
-          drawn: { height: 2 * 16 + 8, width: 80, x: 160, y: 320 - 32 },
-        },
+        [
+          "building",
+          20 * 16 + 8,
+          {
+            base: fishPond.spot,
+            drawn: { height: 2 * 16 + 8, width: 80, x: 160, y: 320 - 32 },
+          },
+        ],
       ],
-    ]);
+    );
     expect(calls().map((call) => call.slice(0, 4))).toEqual([
       [160, 3223, 80, 80],
       [0, 3223, 80, 80],
@@ -358,7 +360,7 @@ describe("getBuildingDraws", () => {
     ["junimo_hut", 2, 30],
     ["coop", 3, 32],
   ])(
-    "sorts a %s at 10, 30, %i rows high, in row %i",
+    "sorts a %s at 10, 30, %i rows high, on the bottom line of row %i",
     (buildingId, height, row) => {
       const { context } = mockContext();
       const placedBuilding: IPlacedBuilding = {
@@ -370,7 +372,9 @@ describe("getBuildingDraws", () => {
       expect(placedBuilding.spot.height).toBe(height);
       expect(
         getBuildingDraws(context, buildingsImage, [placedBuilding], "spring"),
-      ).toEqual([expect.objectContaining({ layer: "building", row })]);
+      ).toEqual([
+        expect.objectContaining({ depth: (row + 1) * 16, layer: "building" }),
+      ]);
     },
   );
 
@@ -437,14 +441,14 @@ describe("getDefaultBuildingDraws", () => {
   // SortTileOffset). The mailbox of the farmhouse sorts on its own, past its
   // bottom row.
   it("draws each sprite with its offset from the top-left of the spot, sorted by its bottom row less its SortTileOffset", () => {
-    const { calls, rows } = drawBuildings("spring");
+    const { calls, depths } = drawBuildings("spring");
 
-    expect(rows).toEqual([
-      ["building", 14],
-      ["building", 15],
-      ["building", 7],
-      ["building", 14],
-      ["afterRow", 16],
+    expect(depths).toEqual([
+      ["building", 15 * 16],
+      ["building", 16 * 16],
+      ["building", 8 * 16],
+      ["building", 15 * 16],
+      ["building", 17 * 16 + 0.25],
     ]);
     expect(calls).toEqual([
       [0, 1984, 32, 32, 53 * 16, 7 * 16, 32, 32],

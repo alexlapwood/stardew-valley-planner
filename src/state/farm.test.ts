@@ -1,3 +1,4 @@
+import { planBush } from "../__helpers__/bushes";
 import {
   makeTestFarmMapFile,
   mockFarmMapFetch,
@@ -42,6 +43,10 @@ const greenhouseRepair: IPlannedRepair = { datePlaced: 20 };
 const petBowlPaints: IPlannedPaint[] = [
   { datePainted: 3, skin: "stone_pet_bowl" },
 ];
+
+function allOf<T>(farmItems: IFarmItems<T[]>): T[] {
+  return Object.values(farmItems).flatMap((row) => Object.values(row).flat());
+}
 
 function pieceAt(
   x: number,
@@ -103,8 +108,8 @@ describe("Farm state", () => {
 
     await state.planStore.addNewPlan("meadowlands", "Cows");
 
-    const fences = Object.values(state.equipment()).flatMap((row) =>
-      Object.values(row).flat(),
+    const fences = allOf(state.equipment()).filter(
+      ({ equipmentId }) => equipmentId === "fence",
     );
 
     expect(state.planStore.planInfo()).toMatchObject({
@@ -115,26 +120,55 @@ describe("Farm state", () => {
       { buildingId: "coop", datePlaced: 0, starter: true, x: 54, y: 9 },
     ]);
     expect(fences).toHaveLength(33);
-    expect(
-      fences.filter(
-        ({ dateInstalled, equipmentId }) =>
-          dateInstalled !== 0 || equipmentId !== "fence",
-      ),
-    ).toEqual([]);
+    expect(fences.filter(({ dateInstalled }) => dateInstalled !== 0)).toEqual(
+      [],
+    );
     expect(
       fences.filter(({ skin }) => skin === "gate").map(({ x, y }) => [x, y]),
     ).toEqual([[62, 13]]);
   });
 
-  it("makes a new plan with no buildings and no items on a farm with nothing in its start", async () => {
+  it("makes a new plan with the bushes, the trees and the grass of the map as things of the plan from day 0, and no buildings, on a farm with nothing in its start", async () => {
     mockFarmMapFetch({ standard: exportedFarm("standard") });
     const state = await loadFarmState();
 
     await state.planStore.addNewPlan("standard", "Home");
 
+    const planted = allOf(state.crops());
+    const trees = planted.filter(({ type }) => type === "tree");
+    const bushes = planted.filter(({ type }) => type === "bush");
+    const grass = allOf(state.equipment());
+    const countOf = (startsGrown: boolean) =>
+      trees.filter(
+        (tree) =>
+          tree.type === "tree" &&
+          tree.datePlanted === 0 &&
+          (tree.startsGrown === true) === startsGrown,
+      ).length;
+
     expect(state.planStore.planInfo()).toMatchObject({ farm: "standard" });
     expect(state.buildings()).toEqual([]);
-    expect(state.equipment()).toEqual({});
+    expect([trees.length, countOf(true), countOf(false)]).toEqual([
+      119,
+      119 - 21,
+      21,
+    ]);
+    const mapBushes = exportedFarm("standard").farm.bushes;
+
+    expect(bushes).toHaveLength(mapBushes.length);
+    expect(bushes).toEqual(
+      expect.arrayContaining(
+        mapBushes.map((bush) => ({ ...bush, datePlanted: 0, type: "bush" })),
+      ),
+    );
+    expect(planted).toHaveLength(trees.length + bushes.length);
+    expect(grass).toHaveLength(388);
+    expect(
+      grass.filter(
+        ({ dateInstalled, equipmentId }) =>
+          dateInstalled !== 0 || equipmentId !== "grass_starter",
+      ),
+    ).toEqual([]);
   });
 
   it("opens the last plan used after a reload, with its house upgrades, greenhouse repair and pet bowl paints", async () => {
@@ -175,14 +209,13 @@ describe("Farm state", () => {
     expect(JSON.parse(await saveAs.mock.calls[0][0].text())).toEqual({
       buildings: [],
       crops: {},
-      cutBushes: [],
       date: 0,
       equipment: {},
       farm: "beach",
       greenhouseRepair,
       houseUpgrades,
       petBowlPaints,
-      version: 6,
+      version: 7,
     });
   });
 
@@ -255,7 +288,7 @@ describe("Farm state", () => {
     expect(second.equipment()).toEqual(equipment);
   });
 
-  it("keeps only the cuts of the destroyable bushes of the farm map when a file opens, and reports the others", async () => {
+  it("gives an opened file from before version 7 the bushes of its farm map, ended on the days of their cuts, and reports the cuts of no destroyable bush", async () => {
     const file = makeTestFarmMapFile();
     file.farm.bushes = [
       { destroyable: true, size: "medium", x: 10, y: 5 },
@@ -266,7 +299,7 @@ describe("Farm state", () => {
     mockFarmMapFetch({ wilderness: file });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const state = await loadFarmState();
-    const cutBushes: ICutBush[] = [
+    const cutBushes = [
       { dateCut: 3, x: 10, y: 5 },
       { dateCut: 3, x: 20, y: 5 },
       { dateCut: 3, x: 11, y: 5 },
@@ -284,9 +317,16 @@ describe("Farm state", () => {
         "Wild.layout.json",
       ),
     );
+    const bushes = {
+      5: {
+        10: [planBush("medium", { x: 10, y: 5 }, { dateDestroyed: 3 })],
+        20: [planBush("small", { x: 20, y: 5 }, { destroyable: false })],
+      },
+    };
 
-    expect(plan?.cutBushes).toEqual([cutBushes[0]]);
-    expect(state.cutBushes()).toEqual([cutBushes[0]]);
+    expect(plan?.crops).toEqual(bushes);
+    expect(plan).not.toHaveProperty("cutBushes");
+    expect(state.crops()).toEqual(bushes);
     expect(warn).toHaveBeenCalledWith(
       "Removed 2 bad items from the opened plan.",
       [
@@ -294,6 +334,53 @@ describe("Farm state", () => {
         { path: "cutBushes[2]", value: cutBushes[2] },
       ],
     );
+  });
+
+  it("ends a bush of the farm map under a thing of an opened old plan on the day of the thing, so that the plan looks the same", async () => {
+    // The medium bush covers 10, 4 and 11, 4.
+    const file = makeTestFarmMapFile();
+    file.farm.bushes = [{ destroyable: true, size: "medium", x: 10, y: 4 }];
+    mockFarmMapFetch({ four_corners: file });
+    const state = await loadFarmState();
+    const chest = pieceAt(11, {
+      dateInstalled: 6,
+      equipmentId: "chest",
+      skin: "chest",
+    });
+
+    const plan = await state.planStore.addPlanFromFile(
+      new File(
+        [
+          JSON.stringify({
+            ...newFarmData("four_corners"),
+            equipment: { 4: { 11: [chest] } },
+            version: 6,
+          }),
+        ],
+        "Corners.layout.json",
+      ),
+    );
+
+    expect(plan?.crops).toEqual({
+      4: { 10: [planBush("medium", { x: 10, y: 4 }, { dateDestroyed: 6 })] },
+    });
+    expect(state.equipment()).toEqual({ 4: { 11: [chest] } });
+  });
+
+  it("does not give an opened file of version 7 the bushes of its farm map", async () => {
+    const file = makeTestFarmMapFile();
+    file.farm.bushes = [{ destroyable: true, size: "medium", x: 10, y: 4 }];
+    mockFarmMapFetch({ riverland: file });
+    const state = await loadFarmState();
+
+    const plan = await state.planStore.addPlanFromFile(
+      new File(
+        [JSON.stringify({ ...newFarmData("riverland"), version: 7 })],
+        "River.layout.json",
+      ),
+    );
+
+    expect(plan?.crops).toEqual({});
   });
 
   it("opens the picked file as a new plan", async () => {

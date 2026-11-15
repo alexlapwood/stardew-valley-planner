@@ -6,6 +6,7 @@ import { createMemo, createSignal, For, Show } from "solid-js";
 import { buildings } from "../../data/game/buildings.json";
 import { crops } from "../../data/game/crops.json";
 import { items } from "../../data/game/items.json";
+import { trees } from "../../data/game/trees.json";
 import type { TItemTabId } from "../../data/itemTabs";
 import { atlasSprite } from "../../helpers/atlas";
 import FitSprite from "../FitSprite/FitSprite";
@@ -17,10 +18,12 @@ import EquipmentMenu from "./EquipmentMenu/EquipmentMenu";
 import SeedMenu from "./SeedMenu/SeedMenu";
 import {
   getCropIdsInSeason,
+  getGiantCropIdsInSeason,
   getTabItemIds,
   searchCropIds,
+  searchGiantCropIds,
   searchItemIds,
-  searchTreeIds,
+  searchTreeRowKeys,
 } from "./sideMenuItems";
 import TreeMenu from "./TreeMenu/TreeMenu";
 
@@ -35,7 +38,7 @@ interface IProps {
   turnEquipment: () => void;
 }
 
-type TTabId = "buildings" | "crops" | TItemTabId;
+type TTabId = "buildings" | "crops" | "trees" | TItemTabId;
 
 interface ITab {
   icon: ReturnType<typeof atlasSprite>;
@@ -56,11 +59,28 @@ function getDefaultIcon(itemId: string): TSpriteRect {
 const [scarecrowX, scarecrowY] = getDefaultIcon("scarecrow");
 const [plantX, plantY, , plantHeight] = getDefaultIcon("seasonal_plant");
 
+function getFullGrownTree(treeId: string): TSpriteRect {
+  const tree = trees[treeId];
+
+  return (
+    (tree.type === "wildTree"
+      ? tree.sprites.seasons.spring?.mature
+      : undefined) ?? [0, 0, 0, 0]
+  );
+}
+
 const tabs: readonly ITab[] = [
   {
     icon: atlasSprite("crops", crops.ancient_fruit.sprites.seed),
     id: "crops",
     name: "Crops",
+  },
+  // No 16 px part of a tree is easy to see, so the tab shows a whole oak,
+  // shrunk to fit, as the Buildings tab shows a barn.
+  {
+    icon: atlasSprite("trees", getFullGrownTree("oak_tree")),
+    id: "trees",
+    name: "Trees",
   },
   {
     icon: atlasSprite("items", [
@@ -132,38 +152,51 @@ export default function SideMenu(props: IProps) {
     searchCropIds(getCropIdsInSeason(props.date), searchText()),
   );
 
-  const treeIds = createMemo(() => searchTreeIds(searchText()));
+  const giantCropIds = createMemo(() =>
+    searchGiantCropIds(getGiantCropIdsInSeason(props.date), searchText()),
+  );
 
   const shownItemIds = createMemo(() => ({
     buildings: new Set(searchBuildingRows(searchText())),
     decorations: new Set(searchItemIds(tabItemIds.decorations, searchText())),
     furniture: new Set(searchItemIds(tabItemIds.furniture, searchText())),
     items: new Set(searchItemIds(tabItemIds.items, searchText())),
+    trees: new Set(searchTreeRowKeys(searchText())),
   }));
 
   const hasNoMatches = (tabId: TTabId) =>
     isSearching() &&
     (tabId === "crops"
-      ? cropIds().length === 0 && treeIds().length === 0
+      ? cropIds().length === 0 && giantCropIds().length === 0
       : shownItemIds()[tabId].size === 0);
 
   const renderList = (tabId: TTabId) => {
     if (tabId === "crops") {
       return (
-        <>
-          <SeedMenu
-            cropIds={cropIds()}
-            date={props.date}
-            selectCrop={props.selectCrop}
-            selectedItem={props.selectedItem}
-          />
-          <TreeMenu
-            date={props.date}
-            selectTree={props.selectTree}
-            selectedItem={props.selectedItem}
-            treeIds={treeIds()}
-          />
-        </>
+        <SeedMenu
+          cropIds={cropIds()}
+          date={props.date}
+          giantCropIds={giantCropIds()}
+          selectCrop={props.selectCrop}
+          selectGiantCrop={(id) => {
+            props.selectItem({ id, type: "giantCrop" });
+          }}
+          selectedItem={props.selectedItem}
+        />
+      );
+    }
+
+    if (tabId === "trees") {
+      return (
+        <TreeMenu
+          date={props.date}
+          openDropdownId={openDropdownId()}
+          search={searchText()}
+          selectTree={props.selectTree}
+          selectedItem={props.selectedItem}
+          setOpenDropdownId={setOpenDropdownId}
+          shownRowKeys={shownItemIds().trees}
+        />
       );
     }
 

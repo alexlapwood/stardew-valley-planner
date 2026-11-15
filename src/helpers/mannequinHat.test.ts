@@ -1,3 +1,4 @@
+import { sameItemImages } from "../__helpers__/itemImages";
 import {
   makeTestFarmMapFile,
   testFarmMap,
@@ -16,7 +17,7 @@ import { letsPlayerPass } from "./planThings";
 import { planRegionErase } from "./regionErase";
 import { getItemDraws } from "./renderItems";
 import { sortDraws } from "./renderSorted";
-import { findEarlyEnd, getShownDays } from "./shownDays";
+import { findEarlyEnd, getShownDays, type IPlanThings } from "./shownDays";
 
 function thing(
   equipmentId: string,
@@ -67,11 +68,12 @@ function byTile(equipment: readonly IInstalledEquipment[]) {
   return byRow;
 }
 
-function planOf(...equipment: IInstalledEquipment[]): ICurrentItems {
+function planOf(...equipment: IInstalledEquipment[]): IPlanThings {
   return {
     currentBuildings: [],
     currentCrops: {},
     currentEquipment: byTile(equipment),
+    farmMap: testFarmMap,
   };
 }
 
@@ -100,7 +102,7 @@ function drawsOf(equipment: IInstalledEquipment[], date = 5, time?: number) {
   const image = {} as CanvasImageSource;
   const draws = getItemDraws(
     context,
-    { crops: image, fences: image, items: image, trees: image },
+    sameItemImages(image),
     byTile(equipment),
     date,
     () => ({ matureDate: undefined, stageDates: [] }),
@@ -418,7 +420,9 @@ describe("drawing a hat on a mannequin", () => {
     ).toEqual([{ offset: { x: 158, y: 298 }, sprite: [hatX, hatY, 20, 20] }]);
   });
 
-  it("sorts the hat over the turned mannequin, in the row of the mannequin", () => {
+  // SV › Mannequin.draw: the farmer of the mannequin sorts 1 pixel of the
+  // world over the mannequin, which sorts as a big craftable.
+  it("sorts the hat just over the turned mannequin", () => {
     const { calls, draws } = drawsOf([
       mannequinOn(0, { turn: 2 }),
       hatOn("cowboy_hat", 3),
@@ -426,9 +430,9 @@ describe("drawing a hat on a mannequin", () => {
     const [sx, sy, width, height] =
       skinOf("mannequin_m")?.turns?.[2]?.sprite ?? [];
 
-    expect(draws.map(({ layer, row }) => [layer, row])).toEqual([
-      ["item", 20],
-      ["held", 20],
+    expect(draws.map(({ depth, layer }) => [layer, depth])).toEqual([
+      ["item", 21 * 16 - 6 + 10 / 40],
+      ["held", 21 * 16 - 6 + 10 / 40 + 0.25],
     ]);
     expect(calls).toEqual([
       [sx, sy, width, height, 160, 304, width, height],

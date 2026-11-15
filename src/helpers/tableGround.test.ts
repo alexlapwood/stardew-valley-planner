@@ -1,3 +1,4 @@
+import { sameItemImages } from "../__helpers__/itemImages";
 import { testFarmMap } from "../__mocks__/testFarmMap";
 import { byTile, cursorOn, planOf, thing } from "../__mocks__/testHolders";
 import { items } from "../data/game/items.json";
@@ -250,7 +251,7 @@ function callsOf(equipment: IInstalledEquipment[]) {
   sortDraws(
     getItemDraws(
       context,
-      { crops: image, fences: image, items: image, trees: image },
+      sameItemImages(image),
       byTile(equipment),
       date,
       () => ({ matureDate: undefined, stageDates: [] }),

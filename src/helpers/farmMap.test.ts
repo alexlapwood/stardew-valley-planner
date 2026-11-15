@@ -99,6 +99,13 @@ describe("parseFarmMap", () => {
       },
     ],
     [
+      "a treeGrowthBlocked rule flag that is not a flag",
+      (farm) => {
+        const flags = { ...testRuleFlags, treeGrowthBlocked: 0 };
+        farm.rules = { flags, planes: [["z"], ["0"]] };
+      },
+    ],
+    [
       "no greenhouse path",
       (farm) => {
         delete farm.greenhousePath;
@@ -200,6 +207,54 @@ describe("parseFarmMap", () => {
         ];
       },
     ],
+    [
+      "no trees",
+      (farm) => {
+        delete farm.trees;
+      },
+    ],
+    [
+      "a tree that is not a wild tree",
+      (farm) => {
+        farm.trees = { apple: [[0, 0]] };
+      },
+    ],
+    [
+      "a tree that is not on a whole tile",
+      (farm) => {
+        farm.trees = { oak_tree: [[0.5, 0]] };
+      },
+    ],
+    [
+      "a random tree with no types to roll from",
+      (farm) => {
+        farm.trees = { random: [[0, 0]] };
+      },
+    ],
+    [
+      "random tree types that are not wild trees",
+      (farm) => {
+        farm.randomTrees = ["apple"];
+      },
+    ],
+    [
+      "no grass",
+      (farm) => {
+        delete farm.grass;
+      },
+    ],
+    [
+      "grass of a type that the planner does not know",
+      (farm) => {
+        farm.grass = { green_grass: [[0, 0]] };
+      },
+    ],
+    [
+      "grass with a tile that is not 2 numbers",
+      (farm) => {
+        farm.grass = { grass: [[0, 0, 0]] };
+      },
+    ],
   ])("is not a farm map with %s", (_, breakFarm) => {
     const file = makeTestFarmMapFile(1, 1);
     const farm: Record<string, unknown> = { ...file.farm };
@@ -233,6 +288,72 @@ describe("parseFarmMap", () => {
 
     expect(isFarmMapFile(data)).toBe(true);
     expect(parseFarmMap("bushes", data).bushes).toEqual(bushes);
+  });
+
+  it("is a farm map with trees and grass, and the map keeps them row by row", () => {
+    const file = makeTestFarmMapFile(1, 1);
+    const data = {
+      ...file,
+      farm: {
+        ...file.farm,
+        grass: { blue_grass: [[4, 2]], grass: [[3, 1]] },
+        trees: {
+          maple_tree: [[7, 2]],
+          oak_tree: [
+            [5, 3],
+            [1, 2],
+          ],
+        },
+      },
+    };
+    const map = parseFarmMap("trees", data);
+
+    expect(isFarmMapFile(data)).toBe(true);
+    expect(map.trees).toEqual([
+      { treeId: "oak_tree", x: 1, y: 2 },
+      { treeId: "maple_tree", x: 7, y: 2 },
+      { treeId: "oak_tree", x: 5, y: 3 },
+    ]);
+    expect(map.grass).toEqual([
+      { grass: "grass", x: 3, y: 1 },
+      { grass: "blue_grass", x: 4, y: 2 },
+    ]);
+  });
+
+  it("gives each random tree a type from randomTrees with a hash of its tile, the same on each load", () => {
+    const file = makeTestFarmMapFile(1, 1);
+    const tiles = Array.from({ length: 40 }, (_, x): TFarmTilePair => [x, 0]);
+    const randomTrees = ["oak_tree", "maple_tree", "pine_tree"];
+    const data = {
+      ...file,
+      farm: { ...file.farm, randomTrees, trees: { random: tiles } },
+    };
+    const treeIdsOf = () =>
+      parseFarmMap("random", data).trees.map(({ treeId }) => treeId);
+
+    expect(isFarmMapFile(data)).toBe(true);
+    expect(new Set(treeIdsOf())).toEqual(new Set(randomTrees));
+    expect(treeIdsOf()).toEqual(treeIdsOf());
+    expect(
+      parseFarmMap("random", data).trees.every(({ random }) => random),
+    ).toBe(true);
+  });
+
+  it("reads the flag of the tiles that stop tree growth, and loads a map from an export with no such flag", () => {
+    const file = makeTestFarmMapFile(2, 1);
+    file.farm.rules = {
+      flags: { ...testRuleFlags, treeGrowthBlocked: 512 },
+      planes: [["zz"], ["c4"]],
+    };
+    const map = parseFarmMap("blocked", file);
+
+    expect(map.ruleFlags.treeGrowthBlocked).toBe(512);
+    expect([flagsAt(map, 0, 0) & 512, flagsAt(map, 1, 0) & 512]).toEqual([
+      512, 0,
+    ]);
+    expect(
+      parseFarmMap("old", makeTestFarmMapFile(1, 1)).ruleFlags,
+    ).not.toHaveProperty("treeGrowthBlocked");
   });
 
   it("throws when a layer has no group", () => {
@@ -422,6 +543,71 @@ describe("the exported farms", () => {
       const map = parseFarmMap(path, data);
       const tiles = map.bushes.flatMap(getBushTiles);
       const keys = tiles.map(({ x, y }) => `${x},${y}`);
+
+      expect(tiles.filter(({ x, y }) => !isOnMap(map, x, y))).toEqual([]);
+      expect(
+        tiles.filter(({ x, y }) => isOnDefaultBuilding(map, x, y)),
+      ).toEqual([]);
+      expect(new Set(keys).size).toBe(keys.length);
+    },
+  );
+
+  it.each([
+    ["standard", 119, 388, 0],
+    ["riverland", 52, 193, 0],
+    ["forest", 64, 146, 0],
+    ["hilltop", 51, 87, 0],
+    ["wilderness", 72, 282, 0],
+    ["four_corners", 80, 213, 0],
+    ["beach", 81, 74, 0],
+    ["meadowlands", 113, 537, 121],
+  ])(
+    "has the trees and the grass of the %s farm: %i trees, %i tiles of grass and %i of blue grass",
+    (id, treeCount, grassCount, blueGrassCount) => {
+      const [path, data] =
+        farms.find(([farmPath]) => farmIdOf(farmPath) === id) ?? [];
+      const map = parseFarmMap(path ?? id, data);
+      const countOf = (type: TGrassType) =>
+        map.grass.filter(({ grass }) => grass === type).length;
+
+      expect(map.trees).toHaveLength(treeCount);
+      expect([countOf("grass"), countOf("blue_grass")]).toEqual([
+        grassCount,
+        blueGrassCount,
+      ]);
+    },
+  );
+
+  it("loads the standard farm with its 21 random trees as oaks, maples and pines", () => {
+    const [path, data] =
+      farms.find(([farmPath]) => farmIdOf(farmPath) === "standard") ?? [];
+    const counts = new Map<string, number>();
+
+    parseFarmMap(path ?? "standard", data).trees.forEach(({ treeId }) => {
+      counts.set(treeId, (counts.get(treeId) ?? 0) + 1);
+    });
+
+    expect([...counts.keys()].toSorted()).toEqual([
+      "maple_tree",
+      "oak_tree",
+      "pine_tree",
+    ]);
+    expect([...counts.values()].reduce((sum, count) => sum + count)).toBe(
+      28 + 29 + 41 + 21,
+    );
+    expect(counts.get("oak_tree")).toBeGreaterThanOrEqual(28);
+    expect(counts.get("maple_tree")).toBeGreaterThanOrEqual(29);
+    expect(counts.get("pine_tree")).toBeGreaterThanOrEqual(41);
+  });
+
+  it.each(farms)(
+    "%s has its trees and its grass on the map, on no fixed building, on no bush and on no other tree or grass",
+    (path, data) => {
+      const map = parseFarmMap(path, data);
+      const tiles = [...map.trees, ...map.grass];
+      const keys = [...tiles, ...map.bushes.flatMap(getBushTiles)].map(
+        ({ x, y }) => `${x},${y}`,
+      );
 
       expect(tiles.filter(({ x, y }) => !isOnMap(map, x, y))).toEqual([]);
       expect(

@@ -1,6 +1,6 @@
 import type { IItemPreview } from "./itemPreview";
 import { drawBlockerTiles, getItemMarks } from "./renderSelection";
-import type { IHighlightImages } from "./tileMarks";
+import { getRowMarkDepth, type IHighlightImages } from "./tileMarks";
 
 function image(name: string) {
   const element = document.createElement("img");
@@ -125,7 +125,19 @@ describe("getItemMarks", () => {
       getItemMarks(makePreview({ placed: things, placedTiles: things })).map(
         ({ depth }) => depth,
       ),
-    ).toEqual(["rug", "floor", { layer: "item", row: 4 }]);
+    ).toEqual(["rug", "floor", getRowMarkDepth(4)]);
+  });
+
+  // SV › ItemPedestal.draw sorts the pedestal 2 pixels of the world over the
+  // top line of its tile.
+  it("puts the green tile of an Item Pedestal at the depth of the pedestal, which is over the top of its row", () => {
+    const pedestal = thingOn("item_pedestal", "item_pedestal", 3);
+
+    expect(
+      getItemMarks(
+        makePreview({ placed: [pedestal], placedTiles: [pedestal] }),
+      ).map(({ depth }) => depth),
+    ).toEqual([{ depth: 4 * 16 - 0.5, layer: "item" }]);
   });
 
   it("puts each green tile of a turned piece at the bottom row of its turned box", () => {
@@ -142,10 +154,7 @@ describe("getItemMarks", () => {
           ],
         }),
       ).map(({ depth }) => depth),
-    ).toEqual([
-      { layer: "item", row: 5 },
-      { layer: "item", row: 5 },
-    ]);
+    ).toEqual([getRowMarkDepth(5), getRowMarkDepth(5)]);
   });
 
   it("keeps 1 amber mark for a blocked tree and 1 red mark for a refused tile, and gives no mark to a blocker", () => {
@@ -177,13 +186,13 @@ describe("getItemMarks", () => {
     ).toEqual([
       {
         colour: "grey",
-        depth: { layer: "item", row: 4 },
+        depth: getRowMarkDepth(4),
         place: "under",
         tile: { x: 1, y: 4 },
       },
       {
         colour: "green",
-        depth: { layer: "item", row: 4 },
+        depth: getRowMarkDepth(4),
         place: "under",
         tile: sprinkler,
       },

@@ -161,20 +161,8 @@
     }
   }
 
-  .TreeMenu--heading {
-    align-items: center;
-    display: flex;
-    gap: 4px;
-    padding: 6px 4px 2px;
-  }
-
-  .TreeMenu--icon {
-    flex-shrink: 0;
-    font-size: 12px;
-    line-height: 12px;
-  }
-
-  .EquipmentMenuItem--name {
+  .EquipmentMenuItem--name,
+  .TreeMenuItem--name {
     margin-right: 2px;
   }
 
@@ -207,7 +195,8 @@
      and the 7px arrow stay where they were. The name text has a transform, so
      it is above the button. The relative ::before puts the hit area above the
      name. */
-  .EquipmentMenuItem--toggle {
+  .EquipmentMenuItem--toggle,
+  .TreeMenuItem--toggle {
     align-self: stretch;
     background-position: right 7px center;
     background-repeat: no-repeat;

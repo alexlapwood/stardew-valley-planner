@@ -1,4 +1,3 @@
-import { findCut } from "./bushes";
 import type { IDaySpan } from "./daySpan";
 import {
   findNewThingCauses,
@@ -8,9 +7,9 @@ import {
 import { getFarmItemDays } from "./farm";
 import { getBuildingDays } from "./plannedBuildings";
 import { isBuilding, type TPlanThing } from "./planThings";
+import { findTapperCuts } from "./tapperCuts";
 import {
   findBuildingCuts,
-  findBushCuts,
   findItemCuts,
   getCut,
   type IBuildingCuts,
@@ -23,12 +22,13 @@ import {
 // its natural end, and the start of a later thing that cannot share a tile
 // with it (tileSharing). The end depends only on start days, so no end
 // changes another, but for a held thing, which also ends when its holder
-// goes (tileCuts).
+// goes (tileCuts), and for a tapper on a tree that is still small on its
+// start day, which needs the growth of the tree on the farm map (tapperCuts).
 export interface IPlanThings {
   currentBuildings?: readonly IPlannedBuilding[];
   currentCrops: IFarmCrops;
-  currentCutBushes?: readonly ICutBush[];
   currentEquipment: IFarmEquipment;
+  farmMap: IFarmMap;
 }
 
 interface ICacheNode<T> {
@@ -69,13 +69,22 @@ function cached<T>(
 
 const itemCutsByPlan = newCache<IItemCuts>();
 const buildingCutsByPlan = newCache<IBuildingCuts>();
-const bushCutsByPlan = newCache<TCuts<IFarmBush>>();
+const shownCropsByPlan = newCache<IFarmCrops>();
+const tapperCutsByPlan = newCache<TCuts<TPlanThing>>();
 const shownBuildingLists = newCache<readonly IPlannedBuilding[]>();
 const shownPlans = newCache<IPlanThings>();
 const storedBuildings = new WeakMap<IPlannedBuilding, IPlannedBuilding>();
 const noBuildings: readonly IPlannedBuilding[] = [];
-const noCutBushes: readonly ICutBush[] = [];
-const noBushes: readonly IFarmBush[] = [];
+
+const planKeys = ({
+  currentBuildings,
+  currentCrops,
+  currentEquipment,
+}: IPlanThings) => [
+  currentCrops,
+  currentEquipment,
+  currentBuildings ?? noBuildings,
+];
 
 function getBuildingCuts(
   plan: IPlanThings,
@@ -92,16 +101,6 @@ function getBuildingCuts(
     buildingCutsByPlan,
     [currentCrops, currentEquipment, plannedBuildings],
     () => findBuildingCuts(itemCuts, plannedBuildings),
-  );
-}
-
-function getBushCuts(plan: IPlanThings, bushes: readonly IFarmBush[]) {
-  const plannedBuildings = plan.currentBuildings ?? noBuildings;
-
-  return cached(
-    bushCutsByPlan,
-    [plan.currentCrops, plan.currentEquipment, plannedBuildings, bushes],
-    () => findBushCuts(getBuildingCuts(plan), bushes),
   );
 }
 
@@ -124,16 +123,18 @@ function showThing<T extends TPlanThing>(thing: T, cut: number | undefined) {
   return dateDestroyed === undefined ? thing : { ...thing, dateDestroyed };
 }
 
+type TCutOf = (thing: TPlanThing) => number | undefined;
+
 function showFarmItems<T extends TFarmItem>(
   farmItems: IFarmItems<T[]>,
-  buildingCuts: IBuildingCuts,
+  cutOf: TCutOf,
 ) {
   let shown: IFarmItems<T[]> | undefined;
 
   Object.entries(farmItems).forEach(([y, row]) => {
     Object.entries(row).forEach(([x, tileItems]) => {
       const shownTile = tileItems.map((farmItem) =>
-        showThing(farmItem, getCut(buildingCuts, farmItem)),
+        showThing(farmItem, cutOf(farmItem)),
       );
 
       if (shownTile.some((farmItem, index) => farmItem !== tileItems[index])) {
@@ -147,26 +148,6 @@ function showFarmItems<T extends TFarmItem>(
   });
 
   return shown ?? farmItems;
-}
-
-function showCutBushes(
-  cutBushes: readonly ICutBush[] | undefined,
-  bushCuts: TCuts<IFarmBush>,
-) {
-  let shown = cutBushes;
-
-  bushCuts.forEach((dateCut, bush) => {
-    const cut = findCut(shown ?? noCutBushes, bush);
-
-    if (cut === undefined || dateCut < cut.dateCut) {
-      shown = [
-        ...(shown ?? noCutBushes).filter((other) => other !== cut),
-        { dateCut, x: bush.x, y: bush.y },
-      ];
-    }
-  });
-
-  return shown;
 }
 
 // The list has a copy of each building that ends before its stored end, in
@@ -208,15 +189,37 @@ export function toStoredBuilding(plannedBuilding: IPlannedBuilding) {
   return storedBuildings.get(plannedBuilding) ?? plannedBuilding;
 }
 
-function makeShownPlan(plan: IPlanThings, bushes: readonly IFarmBush[]) {
-  const buildingCuts = getBuildingCuts(plan);
-  const parts: IPlanThings = {
-    currentCrops: showFarmItems(plan.currentCrops, buildingCuts),
-    currentCutBushes: showCutBushes(
-      plan.currentCutBushes,
-      getBushCuts(plan, bushes),
+// A tapper cut needs the growth of the trees, and the growth needs the shown
+// crops, so no cut of a crop can need the farm map. The key has no farm map,
+// so that the shown plan and the tapper cuts share 1 shown crops object, which
+// keeps 1 growth cache for both (wildTreeGrowth).
+function getShownCrops(plan: IPlanThings) {
+  return cached(shownCropsByPlan, planKeys(plan), () => {
+    const buildingCuts = getBuildingCuts(plan);
+
+    return showFarmItems(plan.currentCrops, (crop) =>
+      getCut(buildingCuts, crop),
+    );
+  });
+}
+
+function getTapperCuts(plan: IPlanThings) {
+  return cached(tapperCutsByPlan, [...planKeys(plan), plan.farmMap], () =>
+    findTapperCuts(
+      getBuildingCuts(plan).itemCuts.items,
+      plan.farmMap,
+      getShownCrops(plan),
     ),
-    currentEquipment: showFarmItems(plan.currentEquipment, buildingCuts),
+  );
+}
+
+function makeShownPlan(plan: IPlanThings) {
+  const parts: IPlanThings = {
+    currentCrops: getShownCrops(plan),
+    currentEquipment: showFarmItems(plan.currentEquipment, (installed) =>
+      getCutDay(plan, installed),
+    ),
+    farmMap: plan.farmMap,
   };
 
   return plan.currentBuildings === undefined
@@ -225,40 +228,25 @@ function makeShownPlan(plan: IPlanThings, bushes: readonly IFarmBush[]) {
 }
 
 // The plan as it shows: each thing that ends early is a copy with its shown
-// end as dateDestroyed, and each bush that ends early has a cut. With no farm
-// map, the bushes keep their stored cuts.
-export function getShownPlan<T extends IPlanThings>(
-  plan: T,
-  farmMap?: IFarmMap,
-): T {
-  const bushes = farmMap?.bushes ?? noBushes;
-  const parts = cached(
-    shownPlans,
-    [
-      plan.currentCrops,
-      plan.currentEquipment,
-      plan.currentBuildings ?? noBuildings,
-      plan.currentCutBushes ?? noCutBushes,
-      bushes,
-    ],
-    () => makeShownPlan(plan, bushes),
+// end as dateDestroyed.
+export function getShownPlan<T extends IPlanThings>(plan: T): T {
+  const parts = cached(shownPlans, [...planKeys(plan), plan.farmMap], () =>
+    makeShownPlan(plan),
   );
 
   return { ...plan, ...parts };
 }
 
 // The first day that a later thing which cannot share a tile with the thing
-// starts, whatever end the plan stores for the thing.
+// starts, or that a small tree ends a tapper, whatever end the plan stores
+// for the thing.
 export function getCutDay(plan: IPlanThings, thing: TPlanThing) {
-  return getCut(getBuildingCuts(plan), thing);
-}
+  const cut = getCut(getBuildingCuts(plan), thing);
+  const tapperCut = getTapperCuts(plan).get(thing);
 
-export function getBushCutDay(
-  plan: IPlanThings,
-  farmMap: IFarmMap,
-  bush: IFarmBush,
-) {
-  return getBushCuts(plan, farmMap.bushes).get(bush);
+  return tapperCut === undefined || (cut !== undefined && cut <= tapperCut)
+    ? cut
+    : tapperCut;
 }
 
 function withCut(thing: TPlanThing, cut: number | undefined): IDaySpan {

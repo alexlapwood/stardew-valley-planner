@@ -1,33 +1,36 @@
 import type { ITallSprite } from "./tallSprites";
 
-export type TSortedLayer = "afterRow" | "building" | "front" | "held" | "item";
+export type TSortedLayer = "building" | "front" | "held" | "item";
 
 export type TSortedPlace = "over" | "under";
 
+// depth is the depth of the game (drawDepths), and a deeper draw goes on top.
 // fadedDraw is the draw of a tall sprite that does its own fade, because some
 // of its parts do not fade. place puts the draw under or over all the other
-// draws of its row and layer, as a green tile goes under the thing in hand
+// draws of its depth and layer, as a green tile goes under the thing in hand
 // and an erase tile goes over the building that goes.
 export interface ISortedDraw {
+  depth: number;
   draw: () => void;
   fadedDraw?: () => void;
   layer: TSortedLayer;
   place?: TSortedPlace;
-  row: number;
   tall?: ITallSprite;
 }
 
-// The game sorts a Front tile as if it were one row lower, under the sprites of
-// that lower row. So in one row the sprites go first and the Front tiles last:
-// a Front tile covers the sprites of its own row, and the sprites of the next
-// row cover it. A building sorts on the bottom line of a row, its bottom row
-// less its SortTileOffset, over the items in that row (SV › Building.draw). A
-// sprite that sorts below the bottom line of its row, such as a bush, goes
-// after all of its row, also the Front tiles. A thing on a table sorts just
-// below the bottom of the table's box, so it goes over all the items of the
-// row of that bottom (SV › Furniture.draw).
+// Many small draws in the order of their depths, as the blades of grass, that
+// the sort puts between the other draws in runs, and does not sort 1 by 1.
+// drawRange draws the draws from start up to end.
+export interface ISortedRun {
+  depths: readonly number[];
+  drawRange: (start: number, end: number) => void;
+}
+
+// The game draws 2 sprites of 1 depth in no fixed order. The planner draws the
+// items first, then the held things, the buildings and the Front tiles, so a
+// building that sorts on the bottom line of a row goes under the Front tiles
+// of that row, as a Front tile sorts 1 row lower (SV › Game1.DrawWorld).
 const layerOrder: Record<TSortedLayer, number> = {
-  afterRow: 4,
   building: 2,
   front: 3,
   held: 1,
@@ -36,29 +39,63 @@ const layerOrder: Record<TSortedLayer, number> = {
 
 const placeOrder = { over: 1, under: -1 };
 
-const tileSize = 16;
-
-// A sprite that sorts sortY pixels below the top of its footprint goes in the
-// first row whose bottom line is at or below that depth, as for an item in
-// that row.
-export function getSortRow(top: number, sortY: number) {
-  return top + Math.ceil(sortY / tileSize) - 1;
-}
-
 const getPlaceOrder = ({ place }: ISortedDraw) =>
   place === undefined ? 0 : placeOrder[place];
 
-export function sortDraws(draws: readonly ISortedDraw[]) {
-  return draws.toSorted(
-    (a, b) =>
-      a.row - b.row ||
-      layerOrder[a.layer] - layerOrder[b.layer] ||
-      getPlaceOrder(a) - getPlaceOrder(b),
-  );
+const compareDraws = (a: ISortedDraw, b: ISortedDraw) =>
+  a.depth - b.depth ||
+  layerOrder[a.layer] - layerOrder[b.layer] ||
+  getPlaceOrder(a) - getPlaceOrder(b);
+
+function findRunEnd(depths: readonly number[], start: number, depth: number) {
+  let end = start;
+
+  while (end < depths.length && depths[end] < depth) {
+    end += 1;
+  }
+
+  return end;
 }
 
-export function renderSortedDraws(draws: readonly ISortedDraw[]) {
-  sortDraws(draws).forEach(({ draw }) => {
+function mergeRun(sorted: readonly ISortedDraw[], run: ISortedRun) {
+  const merged: ISortedDraw[] = [];
+  let start = 0;
+  const addRunUnder = (depth: number) => {
+    const from = start;
+    const end = findRunEnd(run.depths, from, depth);
+
+    if (end > from) {
+      merged.push({
+        depth: run.depths[from],
+        draw: () => {
+          run.drawRange(from, end);
+        },
+        layer: "item",
+      });
+      start = end;
+    }
+  };
+
+  sorted.forEach((sortedDraw) => {
+    addRunUnder(sortedDraw.depth);
+    merged.push(sortedDraw);
+  });
+  addRunUnder(Number.POSITIVE_INFINITY);
+
+  return merged;
+}
+
+export function sortDraws(draws: readonly ISortedDraw[], run?: ISortedRun) {
+  const sorted = draws.toSorted(compareDraws);
+
+  return run === undefined ? sorted : mergeRun(sorted, run);
+}
+
+export function renderSortedDraws(
+  draws: readonly ISortedDraw[],
+  run?: ISortedRun,
+) {
+  sortDraws(draws, run).forEach(({ draw }) => {
     draw();
   });
 }

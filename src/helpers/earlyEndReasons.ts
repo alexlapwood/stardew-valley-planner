@@ -33,6 +33,10 @@ function describeCause({ day, reason, thing }: IEndCause): ITooltipLine {
     return { icon, text: `${named} is planted too close` };
   }
 
+  if (reason === "cut") {
+    return { icon, text: `${named} cuts the grass` };
+  }
+
   return { icon, text: `${named} is here` };
 }
 

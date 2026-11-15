@@ -6,6 +6,7 @@ import {
 } from "../helpers/equipmentPlacement";
 import type { ICurrentItems } from "../helpers/itemPlacement";
 import { planRegionErase } from "../helpers/regionErase";
+import type { IPlanThings } from "../helpers/shownDays";
 import { testFarmMap } from "./testFarmMap";
 
 export function thing(
@@ -38,11 +39,12 @@ export function byTile<T extends TFarmItem>(things: readonly T[]) {
   return byRow;
 }
 
-export function planOf(...equipment: IInstalledEquipment[]): ICurrentItems {
+export function planOf(...equipment: IInstalledEquipment[]): IPlanThings {
   return {
     currentBuildings: [],
     currentCrops: {},
     currentEquipment: byTile(equipment),
+    farmMap: testFarmMap,
   };
 }
 
@@ -66,7 +68,11 @@ export function drag(
   );
 }
 
-export function eraseOn(plan: ICurrentItems, tile: IFarmTile, date: number) {
+export function eraseOn<T extends ICurrentItems>(
+  plan: T,
+  tile: IFarmTile,
+  date: number,
+) {
   const erase = planRegionErase(plan, testFarmMap, cursorOn(tile), date);
 
   return {

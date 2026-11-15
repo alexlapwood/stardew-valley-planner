@@ -10,7 +10,11 @@ import {
   replaceBuilding,
   type TBuildingClick,
 } from "./plannedBuildings";
-import { getShownDays, getShownPlanBuildings } from "./shownDays";
+import {
+  getShownDays,
+  getShownPlanBuildings,
+  type IPlanThings,
+} from "./shownDays";
 
 export interface IOrderRequest {
   buildingId: string;
@@ -48,16 +52,17 @@ export function footprintCheck(
   };
 }
 
-function planClick({
-  buildingId,
-  currentItems,
-  date,
-  region,
-  skin,
-}: IOrderRequest): IClickChange {
+const toMapPlan = ({ currentItems, farmMap }: IOrderRequest): IPlanThings => ({
+  ...currentItems,
+  farmMap,
+});
+
+function planClick(request: IOrderRequest): IClickChange {
+  const { buildingId, currentItems, date, region, skin } = request;
+  const plan = toMapPlan(request);
   const before = currentItems.currentBuildings ?? [];
   const click = getBuildingClick(before, buildingId, region, date, (building) =>
-    getShownDays(currentItems, building),
+    getShownDays(plan, building),
   );
 
   if (click.type === "new") {
@@ -82,20 +87,21 @@ function planClick({
 
 // A limit counts each building only on the days that it shows.
 function findShownLimitRefusal(
-  currentItems: ICurrentItems,
+  plan: IPlanThings,
   { after, before }: IClickChange,
 ) {
   return findLimitRefusal(
-    getShownPlanBuildings(currentItems, before),
-    getShownPlanBuildings(currentItems, after),
+    getShownPlanBuildings(plan, before),
+    getShownPlanBuildings(plan, after),
   );
 }
 
 function checkUpgrade(
-  { buildingId, currentItems, date }: IOrderRequest,
+  request: IOrderRequest,
   change: IClickChange,
   click: Extract<TBuildingClick, { type: "upgrade" }>,
 ): IBuildingOrder {
+  const { buildingId, date } = request;
   const refusal: TBuildingRefusal | undefined =
     click.upgraded === undefined
       ? {
@@ -103,7 +109,7 @@ function checkUpgrade(
           type: "upgrade",
           upgradeId: buildingId,
         }
-      : findShownLimitRefusal(currentItems, change);
+      : findShownLimitRefusal(toMapPlan(request), change);
 
   return {
     ...change,
@@ -135,7 +141,7 @@ export function checkBuildingOrder(request: IOrderRequest): IBuildingOrder {
     };
   }
 
-  const refusal = findShownLimitRefusal(request.currentItems, change);
+  const refusal = findShownLimitRefusal(toMapPlan(request), change);
 
   return refusal === undefined
     ? { ...change, check }

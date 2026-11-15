@@ -3,19 +3,17 @@ import { findBuildingsToErase } from "./buildingErase";
 import type { IDaySpan } from "./daySpan";
 import { isInSpot } from "./defaultBuildings";
 import type { IDragRegion } from "./dragPlacement";
-import {
-  forEachTileInRegion,
-  getCropsAtLocation,
-  getEquipmentAtLocation,
-} from "./farm";
+import { forEachTileInRegion, getEquipmentAtLocation } from "./farm";
 import { getErasableSpots, type TFixedSpot } from "./fixedBuildingErase";
-import { getEquipmentOn } from "./furniture";
+import { getEquipmentOn, getPlantedOn } from "./furniture";
 import { isHolder } from "./holderFinds";
 import { findCropToDestroy, findEquipmentToDestroy } from "./itemErase";
 import type { ICurrentItems } from "./itemPlacement";
 import { getFootprintTiles } from "./plannedBuildings";
 import {
+  isFixedBushThing,
   isFloorThing,
+  isGrassThing,
   isHeldThing,
   isRugThing,
   type TPlanThing,
@@ -48,7 +46,7 @@ function toTop(farmItem: TFarmItem | undefined): TTopThing | undefined {
   return farmItem === undefined ? undefined : { farmItem, type: "farmItem" };
 }
 
-type TEquipmentLayer = "floor" | "held" | "item" | "rug";
+type TEquipmentLayer = "floor" | "grass" | "held" | "item" | "rug";
 
 function getEquipmentLayer(installed: IInstalledEquipment): TEquipmentLayer {
   if (isHeldThing(installed)) {
@@ -57,6 +55,10 @@ function getEquipmentLayer(installed: IInstalledEquipment): TEquipmentLayer {
 
   if (isFloorThing(installed)) {
     return "floor";
+  }
+
+  if (isGrassThing(installed)) {
+    return "grass";
   }
 
   return isRugThing(installed) ? "rug" : "item";
@@ -77,10 +79,21 @@ function findEquipment(
   );
 }
 
+// A giant crop and a bush are an item layer of each tile of the footprint.
+// The game cannot cut a fixed bush, so it is no layer.
+const findItemOn = (scene: ILayerScene, tile: IFarmTile) =>
+  findCropToDestroy(
+    getPlantedOn(scene.currentItems.currentCrops, tile).filter(
+      (planted) => !isFixedBushThing(planted),
+    ),
+    scene.date,
+    scene.daysOf,
+  ) ?? findEquipment(scene, tile, "item");
+
 // A held thing is on each tile of its holder, and the plan keeps it on the
-// top-left tile of the holder.
+// top-left tile of the holder. A tree with a tapper is a holder too.
 const findHeld: TFindLayer = (scene, tile) => {
-  const holder = findEquipment(scene, tile, "item");
+  const holder = findItemOn(scene, tile);
 
   return holder === undefined || !isHolder(holder)
     ? undefined
@@ -97,14 +110,7 @@ const findHeld: TFindLayer = (scene, tile) => {
       );
 };
 
-const findItem: TFindLayer = (scene, tile) =>
-  toTop(
-    findCropToDestroy(
-      getCropsAtLocation(scene.currentItems.currentCrops, tile.x, tile.y),
-      scene.date,
-      scene.daysOf,
-    ) ?? findEquipment(scene, tile, "item"),
-  );
+const findItem: TFindLayer = (scene, tile) => toTop(findItemOn(scene, tile));
 
 const findBuilding: TFindLayer = ({ buildingAt, fixedSpots }, tile) => {
   const building = buildingAt.get(tileKey(tile));
@@ -118,6 +124,9 @@ const findBuilding: TFindLayer = ({ buildingAt, fixedSpots }, tile) => {
   return fixed === undefined ? undefined : { spot: fixed.name, type: "fixed" };
 };
 
+const findGrass: TFindLayer = (scene, tile) =>
+  toTop(findEquipment(scene, tile, "grass"));
+
 const findRug: TFindLayer = (scene, tile) =>
   toTop(findEquipment(scene, tile, "rug"));
 
@@ -126,14 +135,16 @@ const findFloor: TFindLayer = (scene, tile) =>
 
 // The layers of a tile from the top down. A held thing is on its holder. An
 // item can stand on an open tile of a building, such as the corner of the
-// Cabin. A rug lies under all the other things but a floor, and a floor
-// stays under a building. A crop and a tree share their tile only with a rug,
-// a bush of the farm map shares it with nothing, and the bush erase is in
-// bushCuts.
+// Cabin. Grass stays under the items and goes on the open tiles of a
+// building, and its blades draw over a rug, which lies on the ground. A rug
+// lies under all the other things but a floor, and a floor stays under a
+// building. A crop shares its tile only with a rug, a tree only with a rug
+// and its tapper, and a giant crop and a bush with nothing.
 const tileLayers: readonly TFindLayer[] = [
   findHeld,
   findItem,
   findBuilding,
+  findGrass,
   findRug,
   findFloor,
 ];
@@ -143,11 +154,12 @@ const tileLayers: readonly TFindLayer[] = [
 // under it.
 function makeLayerScene(
   currentItems: ICurrentItems,
-  { spots }: IFarmMap,
+  farmMap: IFarmMap,
   region: IDragRegion,
   date: number,
 ): ILayerScene {
-  const daysOf = (thing: TPlanThing) => getShownDays(currentItems, thing);
+  const plan = { ...currentItems, farmMap };
+  const daysOf = (thing: TPlanThing) => getShownDays(plan, thing);
   const buildingAt = new Map<string, IPlannedBuilding>();
 
   findBuildingsToErase(
@@ -168,7 +180,7 @@ function makeLayerScene(
     daysOf,
     fixedSpots: getErasableSpots(currentItems, date).map((name) => ({
       name,
-      spot: spots[name],
+      spot: farmMap.spots[name],
     })),
   };
 }

@@ -1,5 +1,5 @@
 import type { IPlacedBuilding } from "./defaultBuildings";
-import { getSortRow } from "./renderSorted";
+import { getSortDepth } from "./drawDepths";
 import type { IPixelRect } from "./tallSprites";
 
 const tileSize = 16;
@@ -8,14 +8,14 @@ const tileSize = 16;
 // SortTileOffset, so the farmhouse sorts 2 rows up, and the things on its
 // deck go over it (SV › Building.draw, JunimoHut.draw). It sorts all the
 // pieces of a fish pond near the top of its footprint (SV › FishPond.draw).
-export function getBuildingRow({
+export function getBuildingDepth({
   building,
   spot,
 }: Pick<IPlacedBuilding, "building" | "spot">) {
   const sortY =
     building.fishPond?.sortY ?? building.sortY ?? spot.height * tileSize;
 
-  return getSortRow(spot.y, sortY);
+  return getSortDepth(spot.y, sortY);
 }
 
 // The game fades a building only while the player is over its footprint

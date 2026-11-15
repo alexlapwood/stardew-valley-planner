@@ -4,7 +4,12 @@ import { keepsFloorAt } from "../helpers/buildingTileRules";
 import { getFarmItemDays } from "../helpers/farm";
 import { hasSkin, isFloorItem, isItem } from "../helpers/items";
 import { isGroundBuilding } from "../helpers/plannedBuildings";
-import { getCutDay, type IPlanThings } from "../helpers/shownDays";
+import {
+  findBuildingCuts,
+  findItemCuts,
+  getCut,
+  type IBuildingCuts,
+} from "../helpers/tileCuts";
 
 // Version 4 stored the end of a thing that a later thing on its tile ended,
 // and each building kept the floors that it ended. Version 5 stores only the
@@ -258,14 +263,16 @@ function rewriteCells(
 }
 
 // A crop with no end shows until its natural end, so its end goes only when
-// the crop shows on the same days without it.
-function isCutEnd(plan: IPlanThings, cell: TFarmItem) {
+// the crop shows on the same days without it. A file of version 4 is from
+// before the tappers, so no tapper cut (tapperCuts) ends its things, and its
+// cuts need no farm map, which the file does not have.
+function isCutEnd(cuts: IBuildingCuts, cell: TFarmItem) {
   const end = cell.dateDestroyed;
   const { lastDay } = getFarmItemDays({ ...cell, dateDestroyed: undefined });
 
   return (
     end !== undefined &&
-    getCutDay(plan, cell) === end &&
+    getCut(cuts, cell) === end &&
     (lastDay === undefined || lastDay >= end - 1)
   );
 }
@@ -307,11 +314,10 @@ export function migrateToV5(file: TRecord): TRecord {
   const keptEquipment = equipmentCells
     .map((cell) => restored.get(cell) ?? cell)
     .filter((cell) => !hasNoDays(cell));
-  const plan: IPlanThings = {
-    currentBuildings: buildings,
-    currentCrops: byTile(keptCrops),
-    currentEquipment: byTile(keptEquipment),
-  };
+  const cuts = findBuildingCuts(
+    findItemCuts(byTile(keptCrops), byTile(keptEquipment)),
+    buildings,
+  );
   const dropped: ReadonlySet<unknown> = new Set([
     ...goodBuildings.filter(hasNoDays),
     ...[...working]
@@ -322,7 +328,7 @@ export function migrateToV5(file: TRecord): TRecord {
 
   working.forEach((cell, stored) => {
     const shown =
-      !hasNoDays(cell) && isCutEnd(plan, cell) ? withEnd(cell) : cell;
+      !hasNoDays(cell) && isCutEnd(cuts, cell) ? withEnd(cell) : cell;
 
     if (shown !== stored) {
       replaced.set(stored, shown);

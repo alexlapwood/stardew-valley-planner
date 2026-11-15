@@ -1,5 +1,6 @@
 import { trees } from "../data/game/trees.json";
 import { getDay, getSeasonName } from "./date";
+import { getWildTreeLook } from "./wildTreeLook";
 
 export interface ITreeSprite {
   offset: IPixelOffset;
@@ -13,15 +14,22 @@ export interface IFruitPosition {
   y: number;
 }
 
+// Only a fruit tree has a fruit sprite. shadow is the shadow of a wild tree,
+// which the game draws under all the sprites (SV › Tree.draw), and which
+// flips with the tree.
 export interface ITreeLook {
+  flipped: boolean;
   fruit: IFruitPosition[];
-  fruitRect: TSpriteRect;
+  fruitRect?: TSpriteRect;
   isMature: boolean;
+  shadow?: ITreeSprite;
   sprite: ITreeSprite;
 }
 
 // The first date of each growth stage and of maturity. A date is undefined
-// when a growth blocker never goes away before the tree gets there.
+// when a growth blocker never goes away before the tree gets there. A wild
+// tree has no stages, and is mature on the days that it is full-grown
+// (wildTreeGrowth).
 export interface ITreeSchedule {
   matureDate?: number;
   stageDates: (number | undefined)[];
@@ -50,7 +58,7 @@ export function isTreeHereToday(plantedTree: IPlantedTree, date: number) {
 }
 
 export function isTreeHarvestDay(
-  tree: Pick<ITree, "harvest" | "seasons">,
+  tree: Pick<IFruitTree, "harvest" | "seasons">,
   date: number,
 ) {
   const dayOfSeason = getDay(date) + 1;
@@ -83,14 +91,14 @@ export function getTreeGrowthOn(
 
 // Every tree in the export has sprites for all 4 seasons, so this only keeps a
 // tree on the map if a later export leaves a season out.
-function getSeasonSprites(tree: ITree, season: string) {
+function getSeasonSprites(tree: IFruitTree, season: string) {
   return tree.sprites.seasons[season] ?? Object.values(tree.sprites.seasons)[0];
 }
 
 // Only the tea bush has a ready sprite. It blooms on its harvest days, and
 // winter is not one of its seasons, so it is never ready in winter.
 export function getTreeSprite(
-  tree: ITree,
+  tree: IFruitTree,
   { isMature, stage }: ITreeGrowth,
   date: number,
 ): ITreeSprite | undefined {
@@ -123,7 +131,7 @@ function getSpotShift(shift: ITreeSpotShift | undefined, tileX: number) {
     : ((tileX * shift.times) % shift.modulo) / shift.divisor;
 }
 
-export function getFruitPositions(tree: ITree, tileX: number) {
+export function getFruitPositions(tree: IFruitTree, tileX: number) {
   return (tree.sprites.fruitSpots ?? [])
     .slice(0, tree.harvest.maxFruit)
     .map(({ flipped, shiftX, shiftY, x, y }): IFruitPosition => ({
@@ -137,7 +145,7 @@ export function getFruitPositions(tree: ITree, tileX: number) {
 // full tree on each day of its seasons, so that a tree with fruit looks the
 // same on all of those days.
 export function getTreeFruit(
-  tree: ITree,
+  tree: IFruitTree,
   { isMature }: ITreeGrowth,
   date: number,
   tileX: number,
@@ -154,6 +162,11 @@ export function getPlantedTreeLook(
 ): ITreeLook | undefined {
   const tree = trees[plantedTree.treeId];
   const growth = getTreeGrowthOn(schedule, date);
+
+  if (tree.type === "wildTree") {
+    return getWildTreeLook(plantedTree, tree, growth.isMature, date);
+  }
+
   const sprite = getTreeSprite(tree, growth, date);
 
   if (sprite === undefined) {
@@ -161,6 +174,7 @@ export function getPlantedTreeLook(
   }
 
   return {
+    flipped: false,
     fruit: getTreeFruit(tree, growth, date, plantedTree.x),
     fruitRect: tree.sprites.fruit,
     isMature: growth.isMature,

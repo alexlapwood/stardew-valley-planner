@@ -54,7 +54,7 @@ function describeSignText(
   tile: IFarmTile,
 ): ITooltipLine[] {
   const text = findSignTextOn(
-    getShownPlan(currentItems, farmMap).currentEquipment,
+    getShownPlan({ ...currentItems, farmMap }).currentEquipment,
     tile,
     date,
   );

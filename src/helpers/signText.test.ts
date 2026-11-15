@@ -1,3 +1,4 @@
+import { sameItemImages } from "../__helpers__/itemImages";
 import { testFarmMap } from "../__mocks__/testFarmMap";
 import { items } from "../data/game/items.json";
 import { checkEquipmentDrag, equipmentForRegion } from "./equipmentPlacement";
@@ -121,7 +122,7 @@ describe("the look of a Text Sign", () => {
 
     getItemDraws(
       { drawImage } as unknown as CanvasRenderingContext2D,
-      { crops: image, fences: image, items: image, trees: image },
+      sameItemImages(image),
       onTile(sign("text_sign", { text: "Melons" })),
       5,
       () => ({ matureDate: undefined, stageDates: [] }),

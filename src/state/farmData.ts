@@ -1,24 +1,22 @@
-import { crops as cropDetails } from "../data/game/crops.json";
-import { trees as treeDetails } from "../data/game/trees.json";
 import { findBadUpgrade } from "../helpers/buildingTiers";
 import { isFarmId, type TFarmId } from "../helpers/farmMapLoader";
-import { isHeldOnlyItem } from "../helpers/holders";
+import { isHeldOnlyItem, isTapper } from "../helpers/holders";
 import { hasSkin, isItem } from "../helpers/items";
 import {
   isGroundBuilding,
   isPlannableBuilding,
 } from "../helpers/plannedBuildings";
 import { migratePlanFile } from "../migrations";
-import { readCutBushes } from "./bushCutsData";
+import { type IBushCut, readBushCuts } from "../migrations/v7";
 import { readHouseColorPaints } from "./colorPaintData";
 import { cleanEquipmentCell } from "./equipmentData";
 import { readGreenhouseRepair, readHouseUpgrades } from "./fixedBuildingsData";
 import { readBuildingLooks, readPetBowlPaints } from "./paintData";
+import { isPlantedCell } from "./plantedData";
 
 export interface IFarmData {
   buildings: readonly IPlannedBuilding[];
   crops: IFarmCrops;
-  cutBushes: readonly ICutBush[];
   date: number;
   equipment: IFarmEquipment;
   farm: TFarmId;
@@ -33,6 +31,14 @@ export interface IBadItem {
   value: unknown;
 }
 
+// bushCuts are the cuts of a file from before version 7, which needs the
+// bushes of its farm map (migrations/v7).
+export interface IFarmRead<T> {
+  badItems: IBadItem[];
+  bushCuts?: readonly IBushCut[];
+  data: T;
+}
+
 interface IFarmShape {
   buildings: unknown[];
   crops: Record<string, unknown>;
@@ -44,11 +50,16 @@ interface IFarmShape {
   houseColorPaints?: unknown;
   houseUpgrades?: unknown;
   petBowlPaints?: unknown;
+  version: number;
 }
 
 type Cell = Record<string, unknown>;
 
-export const farmDataVersion = 6;
+export const farmDataVersion = 7;
+
+// migratePlanFile has no farm map, so it stops at version 6, and the load of
+// the plan makes the version 6 bush layer into things of the plan.
+const bushLayerVersion = 6;
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -73,32 +84,8 @@ function isCellAt(cell: Cell, x: string, y: string) {
   );
 }
 
-function isCropCell(cell: Cell): cell is Cell & IPlantedCrop {
-  return (
-    typeof cell.cropId === "string" &&
-    Object.hasOwn(cropDetails, cell.cropId) &&
-    isOptionalNumber(cell.dateDestroyed) &&
-    typeof cell.datePlanted === "number" &&
-    cell.type === "crop"
-  );
-}
-
-function isTreeCell(cell: Cell): cell is Cell & IPlantedTree {
-  return (
-    typeof cell.treeId === "string" &&
-    Object.hasOwn(treeDetails, cell.treeId) &&
-    isOptionalNumber(cell.dateDestroyed) &&
-    typeof cell.datePlanted === "number" &&
-    cell.type === "tree"
-  );
-}
-
-function isPlantedCell(cell: Cell): cell is Cell & TPlantedItem {
-  return isCropCell(cell) || isTreeCell(cell);
-}
-
-// A held-only object cannot go on the ground, so with no holder it is not a
-// thing of the plan.
+// A held-only object and a tapper cannot go on the ground, so with no holder
+// they are not things of the plan.
 function isEquipmentCell(cell: Cell): cell is Cell & IInstalledEquipment {
   return (
     typeof cell.equipmentId === "string" &&
@@ -108,7 +95,9 @@ function isEquipmentCell(cell: Cell): cell is Cell & IInstalledEquipment {
     isOptionalNumber(cell.dateDestroyed) &&
     typeof cell.dateInstalled === "number" &&
     cell.type === "equipment" &&
-    (cell.slot !== undefined || !isHeldOnlyItem(cell.equipmentId))
+    (cell.slot !== undefined ||
+      (!isHeldOnlyItem(cell.equipmentId) &&
+        !isTapper({ equipmentId: cell.equipmentId, skin: cell.skin })))
   );
 }
 
@@ -248,7 +237,7 @@ function keepGoodCells<T extends Cell>(
 function isFarmShape(value: unknown): value is IFarmShape {
   return (
     isRecord(value) &&
-    value.version === farmDataVersion &&
+    (value.version === farmDataVersion || value.version === bushLayerVersion) &&
     typeof value.farm === "string" &&
     isFarmId(value.farm) &&
     Array.isArray(value.buildings) &&
@@ -258,7 +247,9 @@ function isFarmShape(value: unknown): value is IFarmShape {
   );
 }
 
-export function readFarmData(value: unknown) {
+// A version 7 file keeps the bushes of its farm map in the crops, so it has
+// no bushCuts, and its cutBushes, if any, go.
+export function readFarmData(value: unknown): IFarmRead<IFarmData> | undefined {
   value = migratePlanFile(value);
 
   if (!isFarmShape(value)) {
@@ -279,11 +270,13 @@ export function readFarmData(value: unknown) {
   );
   const petBowl = readPetBowlPaints(value.petBowlPaints);
   const houseColors = readHouseColorPaints(value.houseColorPaints);
-  const cuts = readCutBushes(value.cutBushes);
+  const cuts =
+    value.version === bushLayerVersion
+      ? readBushCuts(value.cutBushes)
+      : undefined;
   const data: IFarmData = {
     buildings: buildings.goodBuildings,
     crops: crops.goodItems,
-    cutBushes: cuts.cutBushes,
     date: value.date,
     equipment: equipment.goodItems,
     farm: value.farm,
@@ -302,10 +295,11 @@ export function readFarmData(value: unknown) {
       ...houseColors.badItems,
       ...repair.badItems,
       ...petBowl.badItems,
-      ...cuts.badItems,
+      ...(cuts?.badItems ?? []),
       ...crops.badItems,
       ...equipment.badItems,
     ],
+    ...(cuts === undefined ? {} : { bushCuts: cuts.cuts }),
     data,
   };
 }
@@ -313,7 +307,6 @@ export function readFarmData(value: unknown) {
 export function toFarmFile({
   buildings,
   crops,
-  cutBushes,
   date,
   equipment,
   farm,
@@ -325,7 +318,6 @@ export function toFarmFile({
   return {
     buildings,
     crops,
-    cutBushes,
     date,
     equipment,
     farm,

@@ -1,6 +1,5 @@
 import { bushes } from "../data/game/bushes.json";
-import { type IDaySpan, isOnDay, isOverlapping } from "./daySpan";
-import { isOnMap } from "./farmMap";
+import { isFlippedAt } from "./tileHash";
 
 export function getBushKind({ size }: Pick<IFarmBush, "size">): IBush {
   return bushes[size];
@@ -17,83 +16,66 @@ export function getBushTiles(bush: IFarmBush) {
   );
 }
 
-const bushCellsByMap = new WeakMap<
-  IFarmMap,
-  { bushes: readonly IFarmBush[]; cells: Map<number, IFarmBush> }
->();
-
-function getBushCells(map: IFarmMap) {
-  const cached = bushCellsByMap.get(map);
-
-  if (cached?.bushes === map.bushes) {
-    return cached.cells;
-  }
-
-  const cells = new Map<number, IFarmBush>();
-
-  map.bushes.forEach((bush) => {
-    getBushTiles(bush).forEach(({ x, y }) => {
-      if (isOnMap(map, x, y)) {
-        cells.set(y * map.width + x, bush);
-      }
-    });
-  });
-  bushCellsByMap.set(map, { bushes: map.bushes, cells });
-
-  return cells;
-}
-
-export function findBushAt(map: IFarmMap, x: number, y: number) {
-  return isOnMap(map, x, y)
-    ? getBushCells(map).get(y * map.width + x)
-    : undefined;
-}
-
-export function findCut(cutBushes: readonly ICutBush[], { x, y }: IFarmTile) {
-  return cutBushes.find((cut) => cut.x === x && cut.y === y);
-}
-
-// The bush is on the farm when the game makes the farm, before the first day.
-export function getBushDays(
-  bush: IFarmTile,
-  cutBushes: readonly ICutBush[] = [],
-): IDaySpan {
-  const cut = findCut(cutBushes, bush);
-
+// The bush of the farm map as a thing of the plan, which the game makes with
+// the farm, before the first day.
+export function toPlanBush(
+  { destroyable, noShadow, size, x, y }: IFarmBush,
+  dateDestroyed?: number,
+): IPlantedBush {
   return {
-    firstDay: Number.NEGATIVE_INFINITY,
-    lastDay: cut === undefined ? undefined : cut.dateCut - 1,
+    ...(dateDestroyed === undefined ? {} : { dateDestroyed }),
+    datePlanted: 0,
+    destroyable,
+    ...(noShadow === true ? { noShadow } : {}),
+    size,
+    type: "bush",
+    x,
+    y,
   };
 }
 
-export function isBushHereOn(
-  bush: IFarmTile,
-  cutBushes: readonly ICutBush[] | undefined,
-  date: number,
-) {
-  return isOnDay(getBushDays(bush, cutBushes), date);
+// A bush has no day update that takes it away, so the plan ends it only with
+// an erase.
+export function getBushesLastDay({ dateDestroyed }: IPlantedBush) {
+  return dateDestroyed === undefined ? undefined : dateDestroyed - 1;
 }
 
-export function getBushesOn(
-  map: IFarmMap,
-  cutBushes: readonly ICutBush[] | undefined,
-  date: number,
-) {
-  return map.bushes.filter((bush) => isBushHereOn(bush, cutBushes, date));
+export function isBushHereToday(plantedBush: IPlantedBush, date: number) {
+  const lastDay = getBushesLastDay(plantedBush);
+
+  return (
+    date >= plantedBush.datePlanted &&
+    (lastDay === undefined || date <= lastDay)
+  );
 }
 
-// The bush on the tile on some of the days.
-export function findBushOver(
-  map: IFarmMap,
+export const widestBush = Math.max(
+  ...Object.values(bushes).map(({ width }) => width),
+);
+
+const isBushOnDay =
+  (dx: number, date: number) =>
+  (farmItem: TFarmItem): farmItem is IPlantedBush =>
+    farmItem.type === "bush" &&
+    dx < getBushKind(farmItem).width &&
+    isBushHereToday(farmItem, date);
+
+// The plan keeps a bush on the first tile of its footprint, so it covers the
+// tile from a tile to the left of it. farmItems are the things as they show.
+export function findBushOn(
+  farmItems: IFarmItems<readonly TFarmItem[]>,
   { x, y }: IFarmTile,
-  days: IDaySpan,
-  cutBushes?: readonly ICutBush[],
+  date: number,
 ) {
-  const bush = findBushAt(map, x, y);
+  for (let dx = 0; dx < widestBush; dx += 1) {
+    const bush = farmItems[y]?.[x - dx]?.find(isBushOnDay(dx, date));
 
-  return bush !== undefined && isOverlapping(getBushDays(bush, cutBushes), days)
-    ? bush
-    : undefined;
+    if (bush !== undefined) {
+      return bush;
+    }
+  }
+
+  return undefined;
 }
 
 export function getBushSprite(bush: IFarmBush, season: string) {
@@ -102,16 +84,9 @@ export function getBushSprite(bush: IFarmBush, season: string) {
   return { offset, rect: seasons?.[season] ?? sprite };
 }
 
-function mix(value: number) {
-  const hash = Math.imul(value ^ (value >>> 16), 0x85ebca6b);
-  const mixed = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+const bushFlipSeed = 0x6d2b79f5;
 
-  return mixed ^ (mixed >>> 16);
-}
-
-// The game flips each bush at random when it makes the farm (SV › Bush), and
-// the plan has no save to read the flip from. A hash of the tile stands in for
-// it, so that a bush never flips from one draw to the next.
-export function isBushFlipped({ x, y }: IFarmTile) {
-  return (mix(mix(x + 0x6d2b79f5) ^ y) & 1) === 1;
+// The game flips each bush at random when it makes the farm (SV › Bush).
+export function isBushFlipped(tile: IFarmTile) {
+  return isFlippedAt(tile, bushFlipSeed);
 }

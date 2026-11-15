@@ -41,6 +41,11 @@ export interface IPreviewState {
   selectedItem?: ISelectedItem;
 }
 
+const toMapPlan = ({ currentItems, farmMap }: IPreviewState) => ({
+  ...currentItems,
+  farmMap,
+});
+
 function toOrderRequest(
   { currentItems, date, farmMap }: IPreviewState,
   { id, skin }: ISelectedItem,
@@ -153,7 +158,7 @@ function findBuildingPreview(
     earlyEnd:
       newBuilding === undefined
         ? undefined
-        : findEarlyEnd(state.currentItems, newBuilding),
+        : findEarlyEnd(toMapPlan(state), newBuilding),
     newBuilding,
     refusal: order.refusal,
   };
@@ -172,6 +177,6 @@ export function getBuildingPreview(
     ? undefined
     : {
         ...preview,
-        buildings: getShownPlanBuildings(state.currentItems, preview.buildings),
+        buildings: getShownPlanBuildings(toMapPlan(state), preview.buildings),
       };
 }

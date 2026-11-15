@@ -1,14 +1,7 @@
-import { makeTestFarmMapFile } from "../__mocks__/testFarmMap";
-import { decodeFarmMap } from "./farmMap";
+import { planBush } from "../__helpers__/bushes";
+import { testFarmMap as farmMap } from "../__mocks__/testFarmMap";
 import type { ICurrentItems } from "./itemPlacement";
 import { planRegionErase } from "./regionErase";
-
-// The medium bush covers 20, 40 and 21, 40.
-const medium: IFarmBush = { destroyable: true, size: "medium", x: 20, y: 40 };
-
-const file = makeTestFarmMapFile();
-file.farm.bushes = [medium];
-const farmMap = decodeFarmMap("bushes", file);
 
 const region = { x1: 19, x2: 22, y1: 40, y2: 40 };
 
@@ -40,7 +33,6 @@ function planWith(more: Partial<ICurrentItems>): ICurrentItems {
   return {
     currentBuildings: [],
     currentCrops: {},
-    currentCutBushes: [],
     currentEquipment: {},
     ...more,
   };
@@ -84,6 +76,9 @@ function takenInTurn(plan: ICurrentItems, tile: IFarmTile, turns: number) {
     { plan, taken: [] },
   ).taken;
 }
+
+const planOfBushes = (...bushes: IPlantedBush[]) =>
+  planWith({ currentCrops: { 40: { 20: bushes } } });
 
 describe("planRegionErase", () => {
   it("leaves the plan that it reads as it is, because the preview runs it for each frame", () => {
@@ -327,19 +322,79 @@ describe("planRegionErase", () => {
     });
   });
 
-  it("gives a bush back on the date of its cut when the same erase takes the crop off its tile", () => {
-    const plan = planWith({
-      currentCrops: { 40: { 21: [parsnip(21, 5)] } },
-      currentCutBushes: [{ dateCut: 5, x: 20, y: 40 }],
+  describe("a bush of the farm map", () => {
+    // The medium bush covers 20, 40 and 21, 40.
+    const medium = planBush("medium", { x: 20, y: 40 });
+    const onBush = { x1: 21, x2: 21, y1: 40, y2: 40 };
+
+    it("takes the bush out of the plan with an erase on day 0, its start day, from any tile of the bush", () => {
+      const erase = planRegionErase(planOfBushes(medium), farmMap, onBush, 0);
+
+      expect(erase.erasedItems).toEqual([medium]);
+      expect(erase.crops).toEqual({ 40: { 20: [] } });
     });
 
-    expect(planRegionErase(plan, farmMap, region, 5).bushes).toEqual({
-      backTiles: [
-        { x: 20, y: 40 },
-        { x: 21, y: 40 },
-      ],
-      cutBushes: [],
-      cutTiles: [],
+    it("ends the bush on the day of a later erase, as a tree", () => {
+      const erase = planRegionErase(planOfBushes(medium), farmMap, onBush, 10);
+
+      expect(erase.crops).toEqual({
+        40: { 20: [{ ...medium, dateDestroyed: 10 }] },
+      });
+    });
+
+    it("moves the end to the day of an earlier erase", () => {
+      const ended = { ...medium, dateDestroyed: 28 };
+      const erase = planRegionErase(planOfBushes(ended), farmMap, onBush, 4);
+
+      expect(erase.crops).toEqual({
+        40: { 20: [{ ...medium, dateDestroyed: 4 }] },
+      });
+    });
+
+    it.each([10, 15])(
+      "does not bring an erased bush back with a 2nd erase on day %i, on or after its end",
+      (date) => {
+        const plan = planOfBushes({ ...medium, dateDestroyed: 10 });
+        const erase = planRegionErase(plan, farmMap, onBush, date);
+
+        expect(erase.erasedItems).toEqual([]);
+        expect(erase.crops).toBe(plan.currentCrops);
+      },
+    );
+
+    it("does not touch a bush when the region covers only the rows that its sprite covers", () => {
+      const erase = planRegionErase(
+        planOfBushes(medium),
+        farmMap,
+        { ...onBush, y1: 39, y2: 39 },
+        10,
+      );
+
+      expect(erase.erasedItems).toEqual([]);
+    });
+
+    it("leaves a bush that the game cannot cut, on every day", () => {
+      const fixed = { ...medium, destroyable: false };
+      const plan = planOfBushes(fixed);
+
+      expect(
+        [0, 10].map(
+          (date) => planRegionErase(plan, farmMap, onBush, date).crops,
+        ),
+      ).toEqual([plan.currentCrops, plan.currentCrops]);
+    });
+
+    it("takes the crop on the tile of an erased bush on the day of its end", () => {
+      const crop = parsnip(21, 5);
+      const plan = planWith({
+        currentCrops: {
+          40: { 20: [{ ...medium, dateDestroyed: 5 }], 21: [crop] },
+        },
+      });
+      const erase = planRegionErase(plan, farmMap, region, 5);
+
+      expect(erase.erasedItems).toEqual([crop]);
+      expect(erase.crops[40][20]).toBe(plan.currentCrops[40][20]);
     });
   });
 });

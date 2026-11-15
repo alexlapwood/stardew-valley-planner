@@ -120,6 +120,12 @@ interface IItemPedestal {
   heldShadow: TSpriteRect;
 }
 
+// A tapper goes only on a wild tree, and its product takes the days of the
+// tree times daysMultiplier (SV › Tree.TryGetTapperOutput).
+interface IItemTapper {
+  daysMultiplier: number;
+}
+
 // size is the box of a piece of furniture in tiles, in its default turn. The
 // game draws the sprite with its bottom-left corner on the bottom-left corner
 // of the box (SV › Furniture.updateDrawPosition). turns are the looks of a
@@ -139,6 +145,8 @@ interface IItemPedestal {
 // crabPot goes only on the water tiles that take it (crabPots). A flavoured
 // object draws in its own colours (SV › Objects.ColoredObject.drawInMenu),
 // and a torch object on the ground draws torch, not sprite (SV › Torch.draw).
+// A starter puts down full grass of its grass type, and is not left on the
+// tile (SV › Object.placementAction).
 interface IItemSkin {
   buy?: Partial<Record<string, IShopOffer>>;
   crabPot?: true;
@@ -149,6 +157,7 @@ interface IItemSkin {
   flavoured?: true;
   floor?: IFloorSkin;
   flowerRange?: IItemRange;
+  grass?: TGrassType;
   heldOnly?: true;
   heldTorch?: IHeldTorch;
   icon: TSpriteRect;
@@ -167,6 +176,7 @@ interface IItemSkin {
   sprite?: TSpriteRect;
   spritesBySeason?: Partial<Record<string, TSpriteRect>>;
   table?: IItemTable;
+  tapper?: IItemTapper;
   textSprite?: TSpriteRect;
   torch?: IHeldTorch;
   turns?: IItemTurn[];
@@ -230,7 +240,14 @@ interface IFloorDrawing {
 interface IItem {
   fenceDrawing?: IFenceDrawing;
   floorDrawing?: IFloorDrawing;
-  kind: "bigCraftable" | "fence" | "floor" | "furniture" | "hat" | "object";
+  kind:
+    | "bigCraftable"
+    | "fence"
+    | "floor"
+    | "furniture"
+    | "grass"
+    | "hat"
+    | "object";
   name: string;
   skinOrder: string[];
   skins: Partial<Record<string, IItemSkin>>;

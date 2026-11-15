@@ -1,7 +1,8 @@
-import { drawSprite, drawSpriteFlipped } from "./atlas";
+import { drawSprite, drawSpriteFlipped, drawSpriteOnTile } from "./atlas";
 import { getPedestalDisplay } from "./displayedItems";
-import { getBottomRow, isFurnitureItem } from "./furniture";
-import { findHolderOf } from "./holderFinds";
+import { getHeldDepth } from "./drawDepths";
+import { isFurnitureItem } from "./furniture";
+import { findHolderOf, type THolder } from "./holderFinds";
 import { getHolderKind } from "./holders";
 import { getItemSkin } from "./items";
 import { getMannequinArmsPieces, getMannequinHatPieces } from "./mannequinHat";
@@ -103,13 +104,35 @@ function renderHatPieces(
   });
 }
 
+// The game draws a tapper as it draws a big craftable on the ground, with the
+// bottom of its sprite on the bottom of the tree tile, over the tree and over
+// the stump of a mushroom tree in winter, and it does not flip it with the
+// tree (SV › Object.draw).
+function renderOnTree(
+  context: CanvasRenderingContext2D,
+  itemsImage: CanvasImageSource,
+  held: IInstalledEquipment,
+  tree: IPlantedTree,
+) {
+  const sprite = getItemSkin(held.equipmentId, held.skin)?.sprite;
+
+  if (sprite !== undefined) {
+    drawSpriteOnTile(context, itemsImage, sprite, tree.x, tree.y);
+  }
+}
+
 export function renderHeldToContext(
   context: CanvasRenderingContext2D,
   itemsImage: CanvasImageSource,
   held: IInstalledEquipment,
-  holder: IInstalledEquipment,
+  holder: THolder,
   scene: IHeldScene,
 ) {
+  if (holder.type === "tree") {
+    renderOnTree(context, itemsImage, held, holder);
+    return;
+  }
+
   const kind = getHolderKind(holder);
 
   if (kind === "sign") {
@@ -144,27 +167,28 @@ export function renderHeldToContext(
   }
 }
 
-// A held thing sorts in the bottom row of its holder, over the holder and the
-// items of that row (renderSorted).
 export function getHeldDraw(
   context: CanvasRenderingContext2D,
   itemsImage: CanvasImageSource,
   held: IInstalledEquipment,
   scene: IHeldScene & Pick<Required<IHeldScene>, "holders">,
-): Pick<ISortedDraw, "draw" | "layer" | "place" | "row"> | undefined {
+): Pick<ISortedDraw, "depth" | "draw" | "layer"> | undefined {
   const holder = findHolderOf(scene.holders, held, scene.date);
 
-  return holder === undefined
-    ? undefined
-    : {
-        draw: () => {
-          renderHeldToContext(context, itemsImage, held, holder, scene);
-        },
-        layer: "held",
-        place:
-          getHolderKind(holder) === "sprinkler"
-            ? getSprinklerPlace(held, holder, scene)
-            : undefined,
-        row: getBottomRow(holder),
-      };
+  if (holder === undefined) {
+    return undefined;
+  }
+
+  const torchPlace =
+    holder.type === "equipment" && getHolderKind(holder) === "sprinkler"
+      ? getSprinklerPlace(held, holder, scene)
+      : undefined;
+
+  return {
+    depth: getHeldDepth(held, holder, torchPlace),
+    draw: () => {
+      renderHeldToContext(context, itemsImage, held, holder, scene);
+    },
+    layer: "held",
+  };
 }

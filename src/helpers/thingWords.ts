@@ -1,11 +1,13 @@
 import { buildings } from "../data/game/buildings.json";
 import { crops } from "../data/game/crops.json";
+import { giantCrops } from "../data/game/giantCrops.json";
 import { trees } from "../data/game/trees.json";
 import { getTierOn } from "./buildingTiers";
+import { getBushKind } from "./bushes";
 import { isFurnitureItem } from "./furniture";
 import { getHolderKind, type THolderKind } from "./holders";
 import { getItem, getItemSkin, isFenceItem, isFloorItem } from "./items";
-import { isBuilding, type TPlanThing } from "./planThings";
+import { isBuilding, isGrassThing, type TPlanThing } from "./planThings";
 
 type TThingKind =
   | "building"
@@ -14,6 +16,8 @@ type TThingKind =
   | "fence"
   | "floor"
   | "furniture"
+  | "giantCrop"
+  | "grass"
   | "item"
   | "tree";
 
@@ -29,6 +33,8 @@ export const kindWords: Record<TThingKind, IKindWords> = {
   fence: { icon: "🪵", plural: "fences" },
   floor: { icon: "🧱", plural: "floors" },
   furniture: { icon: "🪑", plural: "pieces of furniture" },
+  giantCrop: { icon: "🎃", plural: "giant crops" },
+  grass: { icon: "🌾", plural: "grass tiles" },
   item: { icon: "📦", plural: "items" },
   tree: { icon: "🌳", plural: "trees" },
 };
@@ -41,6 +47,7 @@ const holderWords: Record<THolderKind, string> = {
   sign: "sign",
   sprinkler: "sprinkler",
   table: "table",
+  tree: "tree",
 };
 
 export function getKind(thing: TPlanThing): TThingKind {
@@ -48,8 +55,12 @@ export function getKind(thing: TPlanThing): TThingKind {
     return "building";
   }
 
-  if (thing.type === "crop") {
-    return "crop";
+  if (thing.type === "crop" || thing.type === "giantCrop") {
+    return thing.type;
+  }
+
+  if (thing.type === "bush") {
+    return "bush";
   }
 
   if (thing.type === "tree") {
@@ -64,6 +75,10 @@ export function getKind(thing: TPlanThing): TThingKind {
     return "floor";
   }
 
+  if (isGrassThing(thing)) {
+    return "grass";
+  }
+
   return isFenceItem(thing.equipmentId) ? "fence" : "item";
 }
 
@@ -75,6 +90,14 @@ export function getName(thing: TPlanThing, date: number) {
 
   if (thing.type === "crop") {
     return crops[thing.cropId].name;
+  }
+
+  if (thing.type === "giantCrop") {
+    return giantCrops[thing.giantCropId].name;
+  }
+
+  if (thing.type === "bush") {
+    return getBushKind(thing).name;
   }
 
   if (thing.type === "tree") {
@@ -93,7 +116,10 @@ export function getName(thing: TPlanThing, date: number) {
 // The line names the kind of the holder, not its skin, as "Its table goes".
 export function describeHolderGoes(holder: TPlanThing) {
   const kind =
-    !isBuilding(holder) && holder.type === "equipment"
+    !isBuilding(holder) &&
+    holder.type !== "bush" &&
+    holder.type !== "crop" &&
+    holder.type !== "giantCrop"
       ? getHolderKind(holder)
       : undefined;
 

@@ -1,9 +1,11 @@
+import { byTile, planBush } from "../../__helpers__/bushes";
 import mockImages from "../../__helpers__/images";
 import { makeTestFarmMapFile } from "../../__mocks__/testFarmMap";
 import { bushes as bushKinds } from "../../data/game/bushes.json";
-import { atlasUrls } from "../../helpers/atlas";
+import { atlasUrls, findAtlas } from "../../helpers/atlas";
 import { decodeFarmMap } from "../../helpers/farmMap";
 import { getPassCanvas } from "../../helpers/renderFarmMap";
+import { getRedTint } from "../../helpers/silhouette";
 import { drawPlan } from "./Farm.canvas";
 import { pickAxe } from "./Farm.drag";
 
@@ -24,13 +26,8 @@ const mockContext = {
 };
 
 // The medium bush covers 10, 20 and 11, 20.
-const medium: IFarmBush = { destroyable: true, size: "medium", x: 10, y: 20 };
-const fixedSmall: IFarmBush = {
-  destroyable: false,
-  size: "small",
-  x: 15,
-  y: 20,
-};
+const medium = planBush("medium", { x: 10, y: 20 });
+const fixedSmall = planBush("small", { x: 15, y: 20 }, { destroyable: false });
 
 function makeScene(): IFarmScene {
   const file = makeTestFarmMapFile(40, 40);
@@ -40,7 +37,6 @@ function makeScene(): IFarmScene {
     petBowl: { height: 2, width: 2, x: 36, y: 2 },
     shippingBin: { height: 1, width: 2, x: 36, y: 10 },
   };
-  file.farm.bushes = [medium, fixedSmall];
 
   return {
     map: decodeFarmMap("bushes", file),
@@ -61,8 +57,7 @@ function chest(x: number, y: number): IInstalledEquipment {
 }
 
 interface IDrawOptions {
-  crops?: IFarmCrops;
-  cutBushes?: ICutBush[];
+  bushes?: IPlantedBush[];
   date?: number;
   equipment?: IInstalledEquipment[];
   highlightedRegion?: { x1: number; x2: number; y1: number; y2: number };
@@ -96,8 +91,7 @@ function nameOf(image: CanvasImageSource, args: number[]) {
 }
 
 function draw({
-  crops = {},
-  cutBushes,
+  bushes = [medium, fixedSmall],
   date = 0,
   equipment = [],
   highlightedRegion,
@@ -115,8 +109,7 @@ function draw({
   });
   drawPlan(document.createElement("canvas"), {
     buildings: [],
-    crops,
-    cutBushes,
+    crops: byTile<TPlantedItem>(bushes),
     date,
     equipment: equipmentByTile,
     highlightedRegion,
@@ -182,18 +175,25 @@ describe("drawPlan with the bushes of the farm map", () => {
     expect(names.lastIndexOf("bush")).toBeLessThan(names.indexOf("item 21"));
   });
 
-  it("does not draw a cut bush or its shadow on and after the date of the cut", () => {
-    const cutBushes = [{ dateCut: 5, x: 10, y: 20 }];
+  it("does not draw an erased bush or its shadow on and after the day of its end", () => {
+    const bushes = [{ ...medium, dateDestroyed: 5 }, fixedSmall];
 
     expect(
-      draw({ cutBushes, date: 4 }).filter((name) => name === "bush"),
+      draw({ bushes, date: 4 }).filter((name) => name === "bush"),
     ).toHaveLength(2);
     expect(
-      draw({ cutBushes, date: 5 }).filter((name) => name === "bush"),
+      draw({ bushes, date: 5 }).filter((name) => name === "bush"),
     ).toHaveLength(1);
     expect(
-      draw({ cutBushes, date: 5 }).filter((name) => name === "shadow"),
+      draw({ bushes, date: 5 }).filter((name) => name === "shadow"),
     ).toHaveLength(1);
+  });
+
+  it("draws no bush of the farm map that is not in the plan", () => {
+    const names = draw({ bushes: [] });
+
+    expect(names.filter((name) => name === "bush")).toEqual([]);
+    expect(names.filter((name) => name === "shadow")).toEqual([]);
   });
 
   it("shows the whole bush red when an erase cuts it, after all the sprites, also the things of the next row", () => {
@@ -213,28 +213,51 @@ describe("drawPlan with the bushes of the farm map", () => {
     expect(names).not.toContain("grey 11,20");
   });
 
-  it("shows the whole bush green when an erase on the date of its cut gives it back, over all the map, after all the sprites and the AlwaysFront tiles", () => {
-    const names = draw({
-      cutBushes: [{ dateCut: 5, x: 10, y: 20 }],
-      date: 5,
-      equipment: [chest(12, 21)],
-      highlightedRegion: { x1: 10, x2: 10, y1: 20, y2: 20 },
+  it("draws a red copy of the bush that goes over its own sprite, as for a tree", () => {
+    const atlases = (
+      ["bushes", "crops", "fences", "giantCrops", "items", "trees"] as const
+    ).map((atlas) => findAtlas(mockImages, atlas));
+
+    atlases.forEach((image) => {
+      Object.defineProperty(image, "naturalHeight", {
+        configurable: true,
+        value: 16,
+      });
+      Object.defineProperty(image, "naturalWidth", {
+        configurable: true,
+        value: 16,
+      });
+    });
+
+    const redBushes = getRedTint(findAtlas(mockImages, "bushes"));
+
+    draw({
+      highlightedRegion: { x1: 11, x2: 11, y1: 20, y2: 20 },
       selectedItem: pickAxe,
     });
 
-    expect(names.slice(-3)).toEqual(["above", "green 10,20", "green 11,20"]);
-    expect(names.indexOf("green 10,20")).toBeGreaterThan(
-      names.indexOf("item 21"),
+    const drawn = drawImage.mock.calls.map(([image]) => image);
+    const lastBush = drawn.findLastIndex(
+      (image) =>
+        image instanceof HTMLImageElement &&
+        image.src.includes(atlasUrls.bushes),
     );
-    expect(names.indexOf("green 10,20")).toBeGreaterThan(
-      names.lastIndexOf("bush"),
+
+    atlases.forEach((image) => {
+      Reflect.deleteProperty(image, "naturalHeight");
+      Reflect.deleteProperty(image, "naturalWidth");
+    });
+
+    expect(redBushes).toBeDefined();
+    expect(drawn.filter((image) => image === redBushes)).toHaveLength(1);
+    expect(drawn.findIndex((image) => image === redBushes)).toBeGreaterThan(
+      lastBush,
     );
-    expect(names.filter((name) => name.startsWith("green"))).toHaveLength(2);
   });
 
-  it("draws the tiles of an erase at the top in the order grey, green, red", () => {
+  it("draws the tiles of an erase at the top, after the AlwaysFront tiles, in the order grey, red, with no green for an erased bush", () => {
     const names = draw({
-      cutBushes: [{ dateCut: 5, x: 10, y: 20 }],
+      bushes: [{ ...medium, dateDestroyed: 5 }, fixedSmall],
       date: 5,
       equipment: [chest(12, 20)],
       highlightedRegion: { x1: 9, x2: 12, y1: 20, y2: 20 },
@@ -244,37 +267,11 @@ describe("drawPlan with the bushes of the farm map", () => {
     expect(names.slice(-5)).toEqual([
       "above",
       "grey 9,20",
-      "green 10,20",
-      "green 11,20",
+      "grey 10,20",
+      "grey 11,20",
       "red 12,20",
     ]);
-  });
-
-  it("shows the whole bush green when the same erase takes off the crop that was planted on its tile on the date of its cut", () => {
-    const parsnip: IPlantedCrop = {
-      cropId: "parsnip",
-      datePlanted: 5,
-      type: "crop",
-      x: 11,
-      y: 20,
-    };
-    const names = draw({
-      crops: { 20: { 11: [parsnip] } },
-      cutBushes: [{ dateCut: 5, x: 10, y: 20 }],
-      date: 5,
-      highlightedRegion: { x1: 9, x2: 12, y1: 20, y2: 20 },
-      selectedItem: pickAxe,
-    });
-
-    expect(names.filter((name) => name.startsWith("green"))).toEqual([
-      "green 10,20",
-      "green 11,20",
-    ]);
-    expect(names.filter((name) => name.startsWith("red"))).toEqual([]);
-    expect(names.filter((name) => name.startsWith("grey"))).toEqual([
-      "grey 9,20",
-      "grey 12,20",
-    ]);
+    expect(names.filter((name) => name.startsWith("green"))).toEqual([]);
   });
 
   it("does not fade a bush for a red tile on its own tiles, and draws the red tile over the things in front of it", () => {
@@ -291,6 +288,8 @@ describe("drawPlan with the bushes of the farm map", () => {
     expect(bushAlphas).toEqual([1, 1]);
   });
 
+  // SV › Bush.draw takes x ÷ 10^6 off the depth, so the medium bush on the
+  // left draws after the small bush on the right.
   it("fades a bush for a tile behind its top", () => {
     const { bushAlphas, names } = drawWithBushAlphas({
       highlightedRegion: { x1: 11, x2: 11, y1: 19, y2: 19 },
@@ -298,7 +297,7 @@ describe("drawPlan with the bushes of the farm map", () => {
     });
 
     expect(names).toContain("green 11,19");
-    expect(bushAlphas).toEqual([0.4, 1]);
+    expect(bushAlphas).toEqual([1, 0.4]);
   });
 
   it("shows a bush that the game cannot cut as ground that the erase does not change", () => {

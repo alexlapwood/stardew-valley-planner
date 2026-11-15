@@ -1,9 +1,17 @@
+import { planBush } from "../__helpers__/bushes";
 import {
   createMemoryPlanStorage,
   type IMemoryPlanStorage,
 } from "../__mocks__/memoryPlanStorage";
 import { toSavedFarmData } from "./farmData";
-import { type IPlan, newFarmData, toStoredPlan } from "./plan";
+import {
+  type IPlan,
+  newFarmData,
+  noFarmPlants,
+  type TFarmPlants,
+  type TNewFarm,
+  toStoredPlan,
+} from "./plan";
 import { createPlanStore } from "./planStore";
 
 const parsnip: IPlantedCrop = {
@@ -55,6 +63,17 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+async function putOldPlan(fields: Partial<IPlan>, cutBushes: unknown[]) {
+  const plan = makePlan("a", fields);
+
+  await storage.putPlan(plan);
+  storage.records.set("a", {
+    ...toStoredPlan(plan),
+    cutBushes,
+    version: 6,
+  });
+}
 
 describe("Plan store", () => {
   describe("start", () => {
@@ -244,24 +263,45 @@ describe("Plan store", () => {
       items: [{ item: "fence", skin: "gate", x: 62, y: 13 }],
     };
 
-    function loadStart(farm: string) {
+    const meadowlandsPlants: TFarmPlants = {
+      bushes: [{ destroyable: true, size: "medium", x: 42, y: 30 }],
+      grass: [{ grass: "blue_grass", x: 40, y: 30 }],
+      trees: [{ treeId: "oak_tree", x: 41, y: 30 }],
+    };
+
+    function loadNewFarm(farm: string): Promise<TNewFarm> {
       return Promise.resolve(
         farm === "meadowlands"
-          ? meadowlandsStart
-          : { buildings: [], items: [] },
+          ? { ...meadowlandsPlants, start: meadowlandsStart }
+          : { ...noFarmPlants, start: { buildings: [], items: [] } },
       );
     }
 
-    it("makes a new plan with the start of its farm, saves it and opens it", async () => {
-      const store = createPlanStore(storage, undefined, loadStart);
+    it("makes a new plan with the start and the plants of its farm, saves it and opens it", async () => {
+      const store = createPlanStore(storage, undefined, loadNewFarm);
       await store.start();
 
       const plan = await store.addNewPlan("meadowlands", "Cows");
 
       expect(plan).toEqual({
-        ...newFarmData("meadowlands", meadowlandsStart),
+        ...newFarmData("meadowlands", meadowlandsStart, meadowlandsPlants),
         id: plan?.id,
         name: "Cows",
+      });
+      expect(store.crops()).toEqual({
+        30: {
+          41: [
+            {
+              datePlanted: 0,
+              startsGrown: true,
+              treeId: "oak_tree",
+              type: "tree",
+              x: 41,
+              y: 30,
+            },
+          ],
+          42: [planBush("medium", { x: 42, y: 30 })],
+        },
       });
       expect(store.buildings()).toEqual([
         { buildingId: "coop", datePlaced: 0, starter: true, x: 54, y: 9 },
@@ -279,19 +319,32 @@ describe("Plan store", () => {
             },
           ],
         },
+        30: {
+          40: [
+            {
+              dateInstalled: 0,
+              equipmentId: "blue_grass_starter",
+              skin: "blue_grass_starter",
+              type: "equipment",
+              x: 40,
+              y: 30,
+            },
+          ],
+        },
       });
       expect(await storage.getPlan(plan?.id ?? "")).toEqual(
         toStoredPlan(store.currentPlan() ?? makePlan("none")),
       );
     });
 
-    it("makes an empty new plan on a farm with nothing in its start", async () => {
-      const store = createPlanStore(storage, undefined, loadStart);
+    it("makes an empty new plan on a farm with nothing in its start and no plants", async () => {
+      const store = createPlanStore(storage, undefined, loadNewFarm);
       await store.start();
 
       await store.addNewPlan("standard", "Home");
 
       expect(store.buildings()).toEqual([]);
+      expect(store.crops()).toEqual({});
       expect(store.equipment()).toEqual({});
     });
 
@@ -509,7 +562,8 @@ describe("Plan store", () => {
     });
   });
 
-  describe("cutBushes", () => {
+  describe("a saved plan from before version 7, with the bushes of the farm map as a layer", () => {
+    // The large bush covers 4, 6 to 6, 6.
     const destroyable: IFarmBush = {
       destroyable: true,
       size: "large",
@@ -522,61 +576,151 @@ describe("Plan store", () => {
       x: 9,
       y: 6,
     };
-    const goodCut: ICutBush = { dateCut: 7, x: 4, y: 6 };
-    const fixedCut: ICutBush = { dateCut: 7, x: 9, y: 6 };
+    const goodCut = { dateCut: 7, x: 4, y: 6 };
+    const fixedCut = { dateCut: 7, x: 9, y: 6 };
+    const loadBushes = () =>
+      Promise.resolve({ bushes: [destroyable, fixedBush] });
 
-    it("changes the cuts of the open plan and saves them, and each plan keeps its own", async () => {
-      await storage.putPlan(makePlan("a"));
-      await storage.putPlan(makePlan("b"));
-
-      const store = createPlanStore(storage);
-      await store.start();
-      store.setCutBushes([goodCut]);
-
-      expect(store.cutBushes()).toEqual([goodCut]);
-      expect(await storage.getPlan("a")).toEqual(
-        toStoredPlan(makePlan("a", { cutBushes: [goodCut] })),
-      );
-
-      await store.openPlan("b");
-
-      expect(store.cutBushes()).toEqual([]);
-    });
-
-    it("opens a saved plan with only the cuts of the destroyable bushes of its farm, and reports the others", async () => {
+    it("opens with the bushes of its farm map as things of the plan, ended on the days of their cuts, and reports a cut of a bush that the game cannot cut", async () => {
       const warn = vi
         .spyOn(console, "warn")
         .mockImplementation(() => undefined);
-      const loadBushes = vi.fn(() => Promise.resolve([destroyable, fixedBush]));
-      await storage.putPlan(makePlan("a", { cutBushes: [goodCut, fixedCut] }));
+      const loadMap = vi.fn(loadBushes);
+      await putOldPlan({}, [goodCut, fixedCut]);
 
-      const store = createPlanStore(storage, undefined, undefined, loadBushes);
+      const store = createPlanStore(storage, undefined, undefined, loadMap);
       await store.start();
 
-      expect(loadBushes).toHaveBeenCalledWith("standard");
-      expect(store.cutBushes()).toEqual([goodCut]);
+      expect(loadMap).toHaveBeenCalledWith("standard");
+      expect(store.crops()).toEqual({
+        6: {
+          4: [planBush("large", destroyable, { dateDestroyed: 7 })],
+          9: [planBush("small", fixedBush, { destroyable: false })],
+        },
+      });
+      expect(store.currentPlan()).not.toHaveProperty("cutBushes");
       expect(warn).toHaveBeenCalledWith(
         "Removed 1 bad items from the saved plan.",
         [{ path: "cutBushes[1]", value: fixedCut }],
       );
     });
 
-    it("keeps the cuts of a saved plan when the bushes of its farm do not load", async () => {
+    it("ends a bush under a thing of the plan on the first day of the thing, as the load fix of the layer did", async () => {
+      const crop: IPlantedCrop = { ...parsnip, datePlanted: 3, x: 6, y: 6 };
+      await putOldPlan({ crops: { 6: { 6: [crop] } } }, []);
+
+      const store = createPlanStore(storage, undefined, undefined, loadBushes);
+      await store.start();
+
+      expect(store.crops()).toEqual({
+        6: {
+          4: [planBush("large", destroyable, { dateDestroyed: 3 })],
+          6: [crop],
+          9: [planBush("small", fixedBush, { destroyable: false })],
+        },
+      });
+    });
+
+    it("saves the plan as version 7 with its bushes, so that the next load does not give it the bushes again", async () => {
+      await putOldPlan({}, [{ ...goodCut, dateCut: 0 }]);
+      const first = createPlanStore(storage, undefined, undefined, loadBushes);
+      await first.start();
+      first.setDate(5);
+
+      const loadMap = vi.fn(loadBushes);
+      const second = createPlanStore(storage, undefined, undefined, loadMap);
+      await second.start();
+
+      expect(storage.records.get("a")).toMatchObject({ version: 7 });
+      expect(storage.records.get("a")).not.toHaveProperty("cutBushes");
+      expect(loadMap).not.toHaveBeenCalled();
+      expect(second.crops()).toEqual({
+        6: { 9: [planBush("small", fixedBush, { destroyable: false })] },
+      });
+    });
+
+    it("renames a plan that is not open as version 7 with its bushes", async () => {
+      await putOldPlan({}, [goodCut]);
+      await storage.putPlan(makePlan("b"));
+      await storage.setLastPlanId("b");
+      const store = createPlanStore(storage, undefined, undefined, loadBushes);
+      await store.start();
+
+      await store.renamePlan("a", "Bushes");
+
+      expect(storage.records.get("a")).toEqual(
+        toStoredPlan(
+          makePlan("a", {
+            crops: {
+              6: {
+                4: [planBush("large", destroyable, { dateDestroyed: 7 })],
+                9: [planBush("small", fixedBush, { destroyable: false })],
+              },
+            },
+            name: "Bushes",
+          }),
+        ),
+      );
+    });
+
+    it("does not open when the map of its farm does not load, and stays as it was", async () => {
       const error = vi
         .spyOn(console, "error")
         .mockImplementation(() => undefined);
-      await storage.putPlan(makePlan("a", { cutBushes: [fixedCut] }));
+      await putOldPlan({}, [goodCut]);
+      const saved = storage.records.get("a");
 
       const store = createPlanStore(storage, undefined, undefined, () =>
         Promise.reject(new Error("offline")),
       );
       await store.start();
 
-      expect(store.cutBushes()).toEqual([fixedCut]);
+      expect(store.planInfo()).toBeUndefined();
+      expect(storage.records.get("a")).toEqual(saved);
       expect(error).toHaveBeenCalledWith(
-        "Could not load the bushes of the standard farm.",
+        "Could not load the map of the standard farm.",
         expect.any(Error),
       );
+    });
+  });
+
+  describe("a saved plan of version 7", () => {
+    it("never gets the bushes of the farm map again, also after an erase on day 0 took a bush out", async () => {
+      const bush: IFarmBush = { destroyable: true, size: "large", x: 4, y: 6 };
+      const loadMap = vi.fn(() => Promise.resolve({ bushes: [bush] }));
+      await storage.putPlan(makePlan("a"));
+
+      const store = createPlanStore(storage, undefined, undefined, loadMap);
+      await store.start();
+
+      expect(loadMap).not.toHaveBeenCalled();
+      expect(store.crops()).toEqual({});
+    });
+  });
+
+  describe("a saved plan on a farm map with trees and grass", () => {
+    it("opens as it was, with no trees and no grass of the map, and drops the cuts of them that the first build kept", async () => {
+      const crop: IPlantedCrop = { ...parsnip, datePlanted: 3, x: 4, y: 6 };
+      const plan = makePlan("a", { crops: { 6: { 4: [crop] } } });
+      await storage.putPlan(plan);
+      storage.records.set("a", {
+        ...toStoredPlan(plan),
+        cutGrass: [{ dateCut: 8, x: 5, y: 6 }],
+        cutTrees: [{ dateCut: 7, x: 4, y: 6 }],
+      });
+
+      const store = createPlanStore(storage, undefined, undefined, () =>
+        Promise.resolve({
+          bushes: [],
+          grass: [{ grass: "grass", x: 5, y: 6 }],
+          trees: [{ treeId: "oak_tree", x: 4, y: 6 }],
+        }),
+      );
+      await store.start();
+
+      expect(store.currentPlan()).toEqual(plan);
+      expect(store.currentPlan()).not.toHaveProperty("cutTrees");
+      expect(store.currentPlan()).not.toHaveProperty("cutGrass");
     });
   });
 

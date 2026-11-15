@@ -1,19 +1,23 @@
 import { crops } from "../data/game/crops.json";
 import { drawSpriteOnTile } from "./atlas";
+import { isBushHereToday } from "./bushes";
 import { getCropSprites } from "./crop";
 import { getSeasonName } from "./date";
+import { getEquipmentDepth, getMiddleDepth } from "./drawDepths";
 import {
   forEachFarmItem,
   getFenceMap,
   isCropHereToday,
   isEquipmentHereToday,
 } from "./farm";
-import { getBottomRow } from "./furniture";
+import { isGiantCropHereToday } from "./giantCrops";
 import { getItem } from "./items";
 import { isHeldThing, isRugThing } from "./planThings";
+import { getBushDraw } from "./renderBushes";
 import { type IItemMotion, renderEquipmentToContext } from "./renderEquipment";
 import { renderFenceToContext } from "./renderFences";
 import { renderFurnitureToContext } from "./renderFurniture";
+import { getGiantCropDraw } from "./renderGiantCrops";
 import { getHeldDraw } from "./renderHeld";
 import type { IHeldScene } from "./renderHeldParts";
 import type { ISortedDraw } from "./renderSorted";
@@ -21,14 +25,16 @@ import { getTreeDraw } from "./renderTrees";
 import { isTreeHereToday, type ITreeSchedule } from "./tree";
 
 export interface IItemImages {
+  bushes: CanvasImageSource;
   crops: CanvasImageSource;
   fences: CanvasImageSource;
+  giantCrops: CanvasImageSource;
   items: CanvasImageSource;
   trees: CanvasImageSource;
 }
 
-type TItemDraw = Pick<ISortedDraw, "draw" | "tall"> &
-  Partial<Pick<ISortedDraw, "layer" | "place" | "row">>;
+type TItemDraw = Pick<ISortedDraw, "depth" | "draw" | "tall"> &
+  Partial<Pick<ISortedDraw, "layer">>;
 
 export type TGetTreeSchedule = (plantedTree: IPlantedTree) => ITreeSchedule;
 
@@ -50,10 +56,23 @@ function getItemDraw(
   if (farmItem.type === "crop") {
     return isCropHereToday(farmItem, date)
       ? {
+          depth: getMiddleDepth(farmItem),
           draw: () => {
             renderCropToContext(context, images.crops, farmItem, date);
           },
         }
+      : undefined;
+  }
+
+  if (farmItem.type === "giantCrop") {
+    return isGiantCropHereToday(farmItem, date)
+      ? getGiantCropDraw(context, images.giantCrops, farmItem)
+      : undefined;
+  }
+
+  if (farmItem.type === "bush") {
+    return isBushHereToday(farmItem, date)
+      ? getBushDraw(context, images.bushes, farmItem, date)
       : undefined;
   }
 
@@ -78,9 +97,11 @@ function getItemDraw(
   }
 
   const kind = getItem(farmItem.equipmentId)?.kind;
+  const depth = getEquipmentDepth(farmItem);
 
   if (kind === "fence") {
     return {
+      depth,
       draw: () => {
         renderFenceToContext(context, images.fences, farmItem, fenceMap);
       },
@@ -91,15 +112,17 @@ function getItemDraw(
     return isRugThing(farmItem)
       ? undefined
       : {
+          depth,
           draw: () => {
             renderFurnitureToContext(context, images.items, farmItem, time);
           },
         };
   }
 
-  return kind === "floor"
+  return kind === "floor" || kind === "grass"
     ? undefined
     : {
+        depth,
         draw: () => {
           renderEquipmentToContext(context, images.items, farmItem, scene);
         },
@@ -107,11 +130,10 @@ function getItemDraw(
 }
 
 // fenceMap gives the fences that each fence joins to, which can be fences
-// that the draws do not have. A thing sorts in the bottom row of its box,
-// because the game sorts a piece of furniture just above the bottom of its box
-// (SV › Furniture.draw). A floor and a rug draw on the ground, so they have no
-// sorted draw. holders has the holders of the held things, which can be
-// things that the draws do not have.
+// that the draws do not have. A floor and a rug draw on the ground, so they
+// have no sorted draw, and grass draws each blade on its own (renderGrass).
+// holders has the holders of the held things, which can be things that the
+// draws do not have.
 export function getItemDraws(
   context: CanvasRenderingContext2D,
   images: IItemImages,
@@ -129,7 +151,7 @@ export function getItemDraws(
     const itemDraw = getItemDraw(context, images, farmItem, scene);
 
     if (itemDraw !== undefined) {
-      draws.push({ layer: "item", row: getBottomRow(farmItem), ...itemDraw });
+      draws.push({ layer: "item", ...itemDraw });
     }
   });
 

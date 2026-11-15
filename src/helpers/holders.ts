@@ -1,3 +1,4 @@
+import { trees } from "../data/game/trees.json";
 import { getBoxSize } from "./furniture";
 import { isHeldTorch } from "./heldTorch";
 import { getItem, getItemSkin, isHatItem } from "./items";
@@ -8,6 +9,8 @@ type TBoxedItem = Pick<
   "equipmentId" | "skin" | "slot" | "turn"
 >;
 
+type TTreeHolder = Pick<IPlantedTree, "treeId">;
+
 type TTakes = (thing: TBoxedItem) => boolean;
 
 export type THolderKind =
@@ -17,13 +20,20 @@ export type THolderKind =
   | "scarecrow"
   | "sign"
   | "sprinkler"
-  | "table";
+  | "table"
+  | "tree";
 
 export const heldSlot: THeldSlot = "held";
 const hatSlot: THeldSlot = "hat";
+const tapperSlot: THeldSlot = "tapper";
 const torchSlot: THeldSlot = "torch";
 
-const heldSlots: readonly THeldSlot[] = [hatSlot, heldSlot, torchSlot];
+const heldSlots: readonly THeldSlot[] = [
+  hatSlot,
+  heldSlot,
+  tapperSlot,
+  torchSlot,
+];
 
 export const isHeldSlot = (value: unknown): value is THeldSlot =>
   heldSlots.some((slot) => slot === value);
@@ -37,15 +47,34 @@ export function isHeldOnlyItem(itemId: string) {
   );
 }
 
+// The game puts a tapper only on a wild tree (SV › Object.placementAction),
+// so a tapper is never on the ground. It is not held-only, because the Items
+// tab lists it with the machines.
+export function isTapper({
+  equipmentId,
+  skin,
+}: Pick<IInstalledEquipment, "equipmentId" | "skin">) {
+  return getItemSkin(equipmentId, skin)?.tapper !== undefined;
+}
+
+// A wild tree with tapper products takes a tapper (SV › Tree.CanBeTapped).
+function canBeTapped({ treeId }: TTreeHolder) {
+  const tree = Object.hasOwn(trees, treeId) ? trees[treeId] : undefined;
+
+  return tree?.type === "wildTree" && tree.canBeTapped;
+}
+
 // A table takes any object but a big craftable, and a piece of furniture
 // that is 1 × 1 tile in its turn (SV › Furniture.performObjectDropInAction).
 // It does not check the type of the object, so it also takes a torch, which
 // the game makes as a Torch
 // (SV › ItemTypeDefinitions.ObjectDataDefinition.CreateItem). A sprinkler, a
-// fence and a floor are objects in hand, and a hat is not an object.
+// fence, a floor and a starter are objects in hand, and a hat is not an
+// object.
 const tableObjectKinds: ReadonlySet<IItem["kind"] | undefined> = new Set([
   "fence",
   "floor",
+  "grass",
   "object",
 ]);
 
@@ -70,7 +99,7 @@ function canTableHold(thing: TBoxedItem) {
 // (SV › Objects.Mannequin.performObjectDropInAction). A sprinkler takes 1 of
 // its parts and a torch beside it, and a fence that is not a gate takes a
 // torch (SV › Object.performObjectDropInAction,
-// Fence.performObjectDropInAction).
+// Fence.performObjectDropInAction). A wild tree takes a tapper.
 const takesHat: TTakes = ({ equipmentId }) => isHatItem(equipmentId);
 
 const holderSlots: Record<THolderKind, Partial<Record<THeldSlot, TTakes>>> = {
@@ -87,13 +116,17 @@ const holderSlots: Record<THolderKind, Partial<Record<THeldSlot, TTakes>>> = {
   },
   sprinkler: { held: isSprinklerPart, torch: isHeldTorch },
   table: { held: canTableHold },
+  tree: { tapper: isTapper },
 };
 
-export function getHolderKind({
-  equipmentId,
-  skin,
-}: TBoxedItem): THolderKind | undefined {
-  const itemSkin = getItemSkin(equipmentId, skin);
+export function getHolderKind(
+  holder: TBoxedItem | TTreeHolder,
+): THolderKind | undefined {
+  if ("treeId" in holder) {
+    return canBeTapped(holder) ? "tree" : undefined;
+  }
+
+  const itemSkin = getItemSkin(holder.equipmentId, holder.skin);
 
   if (itemSkin?.table !== undefined) {
     return "table";
@@ -125,7 +158,10 @@ export function getHolderKind({
 const takesIn = (kind: THolderKind, slot: THeldSlot, thing: TBoxedItem) =>
   holderSlots[kind][slot]?.(thing) === true;
 
-export function getSlotFor(holder: TBoxedItem, thing: TBoxedItem) {
+export function getSlotFor(
+  holder: TBoxedItem | TTreeHolder,
+  thing: TBoxedItem,
+) {
   const kind = getHolderKind(holder);
 
   return kind === undefined
@@ -134,7 +170,7 @@ export function getSlotFor(holder: TBoxedItem, thing: TBoxedItem) {
 }
 
 // A held thing fits its holder only in its own slot.
-export function canHold(holder: TBoxedItem, thing: TBoxedItem) {
+export function canHold(holder: TBoxedItem | TTreeHolder, thing: TBoxedItem) {
   const kind = getHolderKind(holder);
 
   if (kind === undefined) {

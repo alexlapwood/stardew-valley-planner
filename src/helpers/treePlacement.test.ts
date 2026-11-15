@@ -1,6 +1,19 @@
-import { makeTestFarmMapFile, testFarmMap } from "../__mocks__/testFarmMap";
+import { planBush } from "../__helpers__/bushes";
+import {
+  makeTestFarmMapFile,
+  testFarmMap,
+  testRuleFlags,
+} from "../__mocks__/testFarmMap";
+import {
+  type IFarmData,
+  readFarmData,
+  toSavedFarmData,
+} from "../state/farmData";
+import { type IPlan, readStoredPlan, toStoredPlan } from "../state/plan";
 import { decodeFarmMap } from "./farmMap";
+import { planRegionErase } from "./regionErase";
 import { getShownDays } from "./shownDays";
+import { getTreeSchedule } from "./treeGrowth";
 import {
   checkTreesToPlant,
   previewTreesToPlant,
@@ -75,6 +88,7 @@ function lastDayWith(
     {
       currentCrops: { 0: { 0: [plantedTree, ...plantedItems] } },
       currentEquipment: { 0: { 0: equipment } },
+      farmMap: testFarmMap,
     },
     plantedTree,
   ).lastDay;
@@ -102,11 +116,12 @@ function plantDrag(
   from: [number, number],
   to: [number, number],
   currentCrops: IFarmCrops = {},
+  date = 0,
 ) {
   const region = { x1: to[0], x2: from[0], y1: to[1], y2: from[1] };
 
   return checkTreesToPlant(
-    treesForRegion(treeId, region, 0),
+    treesForRegion(treeId, region, date),
     { currentCrops, currentEquipment: {} },
     testFarmMap,
   );
@@ -262,6 +277,7 @@ describe("the fruit tree spacing", () => {
         {
           currentCrops: { 10: { 10: [earlierTree] }, 11: { 11: [laterTree] } },
           currentEquipment: {},
+          farmMap: testFarmMap,
         },
         earlierTree,
       ),
@@ -572,6 +588,7 @@ describe("trees on a planned building tile", () => {
           currentBuildings: [barn],
           currentCrops: { 0: { 0: [sapling] } },
           currentEquipment: {},
+          farmMap: testFarmMap,
         },
         sapling,
       ),
@@ -619,6 +636,7 @@ describe("trees below the door of a planned building", () => {
             currentBuildings: [barn],
             currentCrops: { 34: { 11: [sapling] } },
             currentEquipment: {},
+            farmMap: testFarmMap,
           },
           sapling,
         ),
@@ -635,5 +653,686 @@ describe("trees below the door of a planned building", () => {
 
   it("plants a tea bush there after the order day, because the game checks the tile only on that day (U5)", () => {
     expect(canPlantWith(belowDoor(12, "tea_bush"), [barn])).toBe(true);
+  });
+});
+
+const oak = (datePlanted: number, overrides: Partial<IPlantedTree> = {}) =>
+  tree(datePlanted, { treeId: "oak_tree", ...overrides });
+
+// plane 1 "4" is the wildTreeSeed flag, and "0" is no flag.
+function mapWithWildTile(rule: string, wildRule: string, sapling: string) {
+  const file = makeTestFarmMapFile(3, 1);
+  file.farm.rules.planes = [[`z${rule}z`], [`4${wildRule}4`]];
+  file.farm.saplingRows = [`1${sapling}1`];
+
+  return decodeFarmMap("tile", file);
+}
+
+const canPlantOnBush = (datePlanted: number, bush: IPlantedBush) =>
+  checkTreesToPlant(
+    [oak(datePlanted, { x: 5, y: 5 })],
+    { currentCrops: { 5: { 5: [bush] } }, currentEquipment: {} },
+    testFarmMap,
+  ).plantableTrees.length === 1;
+
+describe("the wild tree tiles", () => {
+  // z: tillable + buildable + floorable, N: tillable + blocked + floorable
+  it.each([
+    ["a wild tree seed tile", "z", "4", "1", true],
+    [
+      "a wild tree seed tile that takes no floor and no sapling",
+      "0",
+      "4",
+      "0",
+      true,
+    ],
+    ["a sapling tile that is not a wild tree seed tile", "z", "0", "1", false],
+    ["a blocked wild tree seed tile", "N", "4", "1", false],
+  ])("on %s, plants a wild tree: %s", (_, rule, wildRule, sapling, can) => {
+    const map = mapWithWildTile(rule, wildRule, sapling);
+
+    expect(
+      ["oak_tree", "mushroom_tree", "green_rain_tree_fern"].map((treeId) =>
+        canPlantOn(map, treeId),
+      ),
+    ).toEqual([can, can, can]);
+  });
+
+  it.each([
+    ["the greenhouse", 25, 10],
+    ["the farmhouse porch", 60, 15],
+    ["the shipping bin", 72, 14],
+    ["the mailbox", 68, 16],
+  ])("does not plant on %s", (_, x, y) => {
+    expect(canPlantTree(oak(0, { x, y }))).toBe(false);
+  });
+
+  it("plants beside the greenhouse", () => {
+    expect(canPlantTree(oak(0, { x: 24, y: 10 }))).toBe(true);
+  });
+
+  it("does not plant on a planned building, and plants on its tiles after it is gone", () => {
+    const barn: IPlannedBuilding = {
+      buildingId: "barn",
+      dateDestroyed: 30,
+      datePlaced: 10,
+      x: 0,
+      y: 0,
+    };
+
+    expect(canPlantWith(oak(12), [barn])).toBe(false);
+    expect(canPlantWith(oak(30), [barn])).toBe(true);
+  });
+
+  it("does not plant on a bush of the farm map until an erase ends the bush", () => {
+    const bush = planBush("small", { x: 5, y: 5 });
+
+    expect(canPlantOnBush(5, bush)).toBe(false);
+    expect(canPlantOnBush(10, { ...bush, dateDestroyed: 10 })).toBe(true);
+  });
+
+  it("does not plant where a crop grows, and plants on the soil once the crop is gone", () => {
+    expect(canPlantTree(oak(3), [parsnip(0)])).toBe(false);
+    expect(canPlantTree(oak(4), [parsnip(0)])).toBe(true);
+  });
+
+  it("does not plant on a floor or on an item, and plants on a rug", () => {
+    const floor = {
+      ...scarecrow(0),
+      equipmentId: "flooring",
+      skin: "wood_floor",
+    };
+
+    expect(canPlantTree(oak(5), [], [floor])).toBe(false);
+    expect(canPlantTree(oak(5), [], [scarecrow(0)])).toBe(false);
+    expect(canPlantTree(oak(5), [], [wrapper(0)])).toBe(true);
+  });
+
+  it("does not plant on another tree", () => {
+    expect(canPlantTree(oak(5), [tree(0, { treeId: "maple_tree" })])).toBe(
+      false,
+    );
+  });
+
+  it("plants a wild tree beside a wild tree of the plan", () => {
+    expect(
+      canPlantNear(oak(5, { x: 10, y: 10 }), oak(0, { x: 11, y: 10 })),
+    ).toBe(true);
+  });
+});
+
+function cropsOf(plantedTrees: readonly IPlantedTree[]) {
+  const currentCrops: IFarmCrops = {};
+
+  plantedTrees.forEach((plantedTree) => {
+    currentCrops[plantedTree.y] = {
+      ...currentCrops[plantedTree.y],
+      [plantedTree.x]: [plantedTree],
+    };
+  });
+
+  return currentCrops;
+}
+
+// The first day that each tree is full-grown once the trees are in the plan.
+function grownDaysOf(
+  plantedTrees: readonly IPlantedTree[],
+  planTrees: readonly IPlantedTree[] = [],
+) {
+  const plan = {
+    currentCrops: cropsOf([...planTrees, ...plantedTrees]),
+    currentEquipment: {},
+    farmMap: testFarmMap,
+  };
+
+  return plantedTrees.map(
+    (plantedTree) => getTreeSchedule(plan, plantedTree).matureDate,
+  );
+}
+
+const mapOak = (x: number, y: number) => oak(0, { startsGrown: true, x, y });
+
+describe("a drag of wild trees", () => {
+  it.each<[string, [number, number], [number, number], number[][]]>([
+    [
+      "down and to the right",
+      [10, 10],
+      [12, 13],
+      [
+        [10, 10],
+        [12, 10],
+        [10, 12],
+        [12, 12],
+      ],
+    ],
+    [
+      "up and to the left",
+      [12, 13],
+      [10, 10],
+      [
+        [12, 13],
+        [10, 13],
+        [12, 11],
+        [10, 11],
+      ],
+    ],
+    [
+      "down and to the left",
+      [12, 10],
+      [10, 13],
+      [
+        [12, 10],
+        [10, 10],
+        [12, 12],
+        [10, 12],
+      ],
+    ],
+  ])(
+    "keeps 1 empty tile between the trees of a 3 × 4 drag %s from the press tile, so that each tree is full-grown",
+    (_, from, to, tiles) => {
+      const { plantableTrees, skippedTrees, unplantableTrees } = plantDrag(
+        "oak_tree",
+        from,
+        to,
+      );
+
+      expect(tilesOf(plantableTrees)).toEqual(tiles);
+      expect(skippedTrees).toHaveLength(3 * 4 - 4);
+      expect(unplantableTrees).toEqual([]);
+      expect(grownDaysOf(plantableTrees)).toEqual([0, 0, 0, 0]);
+    },
+  );
+
+  it.each([
+    ["a wild tree of the plan", oak(0, { x: 13, y: 10 })],
+    ["a tree of the farm map", mapOak(13, 10)],
+  ])(
+    "skips the tiles beside a full-grown %s, and keeps the other trees in line with the press tile",
+    (_, grownTree) => {
+      const { plantableTrees, skippedTrees, unplantableTrees } = plantDrag(
+        "maple_tree",
+        [10, 10],
+        [18, 10],
+        cropsOf([grownTree]),
+        5,
+      );
+
+      expect(tilesOf(plantableTrees)).toEqual([
+        [10, 10],
+        [16, 10],
+        [18, 10],
+      ]);
+      expect(tilesOf(skippedTrees)).toEqual(
+        [11, 12, 13, 14, 15, 17].map((x) => [x, 10]),
+      );
+      expect(unplantableTrees).toEqual([]);
+      expect(grownDaysOf([grownTree, ...plantableTrees])).toEqual([0, 5, 5, 5]);
+    },
+  );
+
+  it.each([
+    ["is small", [oak(0, { x: 13, y: 8 }), oak(3, { x: 13, y: 9 })]],
+    ["is gone", [oak(0, { dateDestroyed: 5, x: 13, y: 10 })]],
+    ["goes down later", [oak(9, { x: 13, y: 10 })]],
+  ])(
+    "does not skip the tiles beside a wild tree that %s on the day of the drag",
+    (_, planTrees) => {
+      const { plantableTrees } = plantDrag(
+        "maple_tree",
+        [10, 10],
+        [18, 10],
+        cropsOf(planTrees),
+        5,
+      );
+
+      expect(tilesOf(plantableTrees)).toEqual(
+        [10, 12, 14, 16, 18].map((x) => [x, 10]),
+      );
+    },
+  );
+
+  it("plants a tree with a click beside a full-grown tree, where it stays small", () => {
+    const grownTree = oak(0, { x: 11, y: 10 });
+    const click = plantDrag(
+      "maple_tree",
+      [12, 10],
+      [12, 10],
+      cropsOf([grownTree]),
+      5,
+    );
+
+    expect(tilesOf(click.plantableTrees)).toEqual([[12, 10]]);
+    expect(grownDaysOf(click.plantableTrees, [grownTree])).toEqual([undefined]);
+  });
+
+  it("keeps a full-grown tree of the same day full-grown, and plants no tree beside it", () => {
+    const sameDayTree = oak(5, { x: 13, y: 10 });
+    const { plantableTrees, unplantableTrees } = plantDrag(
+      "maple_tree",
+      [10, 9],
+      [16, 11],
+      cropsOf([sameDayTree]),
+      5,
+    );
+    const isBeside = ({ x, y }: IPlantedTree) =>
+      Math.abs(x - sameDayTree.x) <= 1 && Math.abs(y - sameDayTree.y) <= 1;
+
+    expect(plantableTrees.filter(isBeside)).toEqual([]);
+    expect(unplantableTrees).toEqual([]);
+    expect(grownDaysOf([sameDayTree], plantableTrees)).toEqual([5]);
+  });
+});
+
+// Full-grown oaks on 10, 12 and 14 of rows 10 and 12, with 1 empty tile
+// between them, from a drag on the same day as the drags of the tests.
+const plantGrid = () =>
+  plantDrag("oak_tree", [10, 10], [14, 12]).plantableTrees;
+
+const smallTrees = (plantedTrees: readonly IPlantedTree[]) =>
+  plantedTrees.map(() => undefined);
+
+describe("a drag of wild trees from a tile beside a full-grown tree", () => {
+  it("fills each free tile between the full-grown trees with a small tree, and keeps the full-grown trees full-grown", () => {
+    const grid = plantGrid();
+    const { plantableTrees, skippedTrees, unplantableTrees } = plantDrag(
+      "maple_tree",
+      [11, 10],
+      [13, 12],
+      cropsOf(grid),
+    );
+
+    expect(tilesOf(plantableTrees)).toEqual([
+      [11, 10],
+      [13, 10],
+      [11, 11],
+      [12, 11],
+      [13, 11],
+      [11, 12],
+      [13, 12],
+    ]);
+    expect(tilesOf(unplantableTrees)).toEqual([
+      [12, 10],
+      [12, 12],
+    ]);
+    expect(skippedTrees).toEqual([]);
+    expect(grownDaysOf(plantableTrees, grid)).toEqual(
+      smallTrees(plantableTrees),
+    );
+    expect(grownDaysOf(grid, plantableTrees)).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
+  it("puts a tree on each free tile past the full-grown trees, where every other tree is full-grown in the order of the drag", () => {
+    const grid = plantGrid();
+    const { plantableTrees } = plantDrag(
+      "maple_tree",
+      [11, 10],
+      [18, 10],
+      cropsOf(grid),
+    );
+
+    expect(tilesOf(plantableTrees)).toEqual(
+      [11, 13, 15, 16, 17, 18].map((x) => [x, 10]),
+    );
+    expect(grownDaysOf(plantableTrees, grid)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      0,
+      undefined,
+      0,
+    ]);
+    expect(grownDaysOf(grid, plantableTrees)).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
+  it("shows in the preview the same full-grown and small trees as the plan once they are placed", () => {
+    const grid = plantGrid();
+    const plan = { currentCrops: cropsOf(grid), currentEquipment: {} };
+    const treesToPlant = treesForRegion(
+      "maple_tree",
+      { x1: 18, x2: 11, y1: 12, y2: 10 },
+      0,
+    );
+    const { blockedTrees, freeTrees } = previewTreesToPlant(
+      treesToPlant,
+      plan,
+      testFarmMap,
+    );
+    const { plantableTrees } = checkTreesToPlant(
+      treesToPlant,
+      plan,
+      testFarmMap,
+    );
+    const grownDays = grownDaysOf(plantableTrees, grid);
+    const placedWhere = (isGrown: boolean) =>
+      tilesOf(
+        plantableTrees.filter(
+          (_, index) => (grownDays[index] === 0) === isGrown,
+        ),
+      );
+
+    expect(tilesOf(freeTrees)).toEqual([
+      [16, 10],
+      [18, 10],
+      [16, 12],
+      [18, 12],
+    ]);
+    expect(tilesOf(freeTrees)).toEqual(placedWhere(true));
+    expect(tilesOf(blockedTrees)).toEqual(placedWhere(false));
+    expect(blockedTrees).toHaveLength(16);
+  });
+
+  it("keeps the gap of a drag from a tile where the tree grows, over the same tiles", () => {
+    const grid = plantGrid();
+    const spaced = plantDrag("maple_tree", [17, 11], [11, 11], cropsOf(grid));
+    const filled = plantDrag("maple_tree", [11, 11], [17, 11], cropsOf(grid));
+
+    expect(tilesOf(spaced.plantableTrees)).toEqual([[17, 11]]);
+    expect(tilesOf(spaced.skippedTrees)).toEqual(
+      [16, 15, 14, 13, 12, 11].map((x) => [x, 11]),
+    );
+    expect(tilesOf(filled.plantableTrees)).toEqual(
+      [11, 12, 13, 14, 15, 16, 17].map((x) => [x, 11]),
+    );
+    expect(grownDaysOf(filled.plantableTrees, grid)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      0,
+      undefined,
+    ]);
+  });
+});
+
+function plantBeside(
+  treeToPlant: IPlantedTree,
+  planTrees: readonly IPlantedTree[],
+) {
+  return checkTreesToPlant(
+    [treeToPlant],
+    { currentCrops: cropsOf(planTrees), currentEquipment: {} },
+    testFarmMap,
+  ).plantableTrees;
+}
+
+describe("a wild tree beside a full-grown wild tree", () => {
+  const grownTree = oak(5, { x: 11, y: 10 });
+
+  it.each([
+    ["on its left", 10, 10],
+    ["above it", 11, 9],
+    ["on the corner above it", 12, 9],
+    ["on its right", 12, 10],
+    ["below it", 11, 11],
+    ["on the corner below it", 10, 11],
+  ])(
+    "plants a new tree of the same day %s, which stays small, because a tree of the plan goes before a new tree",
+    (_, x, y) => {
+      const planted = plantBeside(oak(5, { x, y }), [grownTree]);
+
+      expect(tilesOf(planted)).toEqual([[x, y]]);
+      expect(grownDaysOf([grownTree, ...planted])).toEqual([5, undefined]);
+    },
+  );
+
+  it("keeps small a new tree above and on the left of a tree that the planner put down on the same day", () => {
+    const [planned] = plantBeside(oak(5, { x: 11, y: 10 }), []);
+    const planted = plantBeside(oak(5, { x: 10, y: 9 }), [planned]);
+
+    expect(grownDaysOf([planned, ...planted])).toEqual([5, undefined]);
+  });
+
+  it.each([
+    ["an earlier day, and makes the later tree small", 4, [4, undefined]],
+    ["a later day, and stays small", 6, [undefined, 5]],
+  ])("plants a new tree on its left on %s", (_, datePlanted, grownDays) => {
+    const newTree = oak(datePlanted, { x: 10, y: 10 });
+
+    expect(canPlantNear(newTree, grownTree)).toBe(true);
+    expect(grownDaysOf([newTree, grownTree])).toEqual(grownDays);
+  });
+
+  it.each([
+    ["a random tree of the farm map", oak(0, { x: 11, y: 10 })],
+    ["a tree of the farm map that starts grown", mapOak(11, 10)],
+  ])(
+    "plants a tree on day 0 on the left of %s, and keeps the new tree small",
+    (_, mapTree) => {
+      const planted = plantBeside(oak(0, { x: 10, y: 10 }), [mapTree]);
+
+      expect(grownDaysOf([mapTree, ...planted])).toEqual([0, undefined]);
+    },
+  );
+});
+
+const noPlanParts: Omit<IFarmData, "crops"> = {
+  buildings: [],
+  date: 0,
+  equipment: {},
+  farm: "standard",
+  houseUpgrades: [],
+  petBowlPaints: [],
+};
+
+function reloadFromFile(crops: IFarmCrops) {
+  const saved: unknown = JSON.parse(toSavedFarmData({ ...noPlanParts, crops }));
+
+  return readFarmData(saved)?.data.crops;
+}
+
+function reloadFromStorage(crops: IFarmCrops) {
+  const plan: IPlan = { ...noPlanParts, crops, id: "a", name: "Trees" };
+  const stored: unknown = JSON.parse(JSON.stringify(toStoredPlan(plan)));
+
+  return readStoredPlan(stored)?.plan.crops;
+}
+
+function grownDaysAt(
+  currentCrops: IFarmCrops,
+  tiles: readonly (readonly [number, number])[],
+) {
+  const plan = { currentCrops, currentEquipment: {}, farmMap: testFarmMap };
+
+  return tiles.map(([x, y]) => {
+    const plantedTree = currentCrops[y]?.[x]?.find(
+      (plantedItem) => plantedItem.type === "tree",
+    );
+
+    if (plantedTree?.type !== "tree") {
+      throw new Error(`There is no tree on ${x}, ${y}`);
+    }
+
+    return getTreeSchedule(plan, plantedTree).matureDate;
+  });
+}
+
+describe("the order of the wild trees of a plan", () => {
+  it.each([
+    ["a plan file", reloadFromFile],
+    ["the saved plan", reloadFromStorage],
+  ])(
+    "keeps the same trees full-grown after a read of %s, also once the full-grown tree goes",
+    (_, reload) => {
+      // Each tree goes down after the tree before it, and the row order would
+      // put the last tree first.
+      const tiles = [
+        [12, 10],
+        [11, 11],
+        [11, 10],
+      ] as const;
+      const planted: IPlantedTree[] = [];
+
+      tiles.forEach(([x, y]) => {
+        planted.push(...plantBeside(oak(0, { x, y }), planted));
+      });
+
+      const crops = cropsOf(planted);
+      const erased = planRegionErase(
+        { currentCrops: crops, currentEquipment: {} },
+        testFarmMap,
+        { x1: 12, x2: 12, y1: 10, y2: 10 },
+        10,
+      ).crops;
+
+      expect(grownDaysAt(crops, tiles)).toEqual([0, undefined, undefined]);
+      expect(grownDaysAt(erased, tiles)).toEqual([0, 10, undefined]);
+      expect(grownDaysAt(reload(crops) ?? {}, tiles)).toEqual(
+        grownDaysAt(crops, tiles),
+      );
+      expect(grownDaysAt(reload(erased) ?? {}, tiles)).toEqual(
+        grownDaysAt(erased, tiles),
+      );
+    },
+  );
+});
+
+// "c" in plane 1 is the wildTreeSeed flag and the treeGrowthBlocked flag.
+function mapWithGrowthBlockedAt({ x, y }: IFarmTile) {
+  const file = makeTestFarmMapFile();
+  const [ground, upper] = file.farm.rules.planes;
+
+  file.farm.rules = {
+    flags: { ...testRuleFlags, treeGrowthBlocked: 512 },
+    planes: [
+      ground,
+      upper.map((row, rowY) =>
+        rowY === y ? `${row.slice(0, x)}c${row.slice(x + 1)}` : row,
+      ),
+    ],
+  };
+
+  return decodeFarmMap("blocked", file);
+}
+
+describe("the preview of a wild tree", () => {
+  it("shows a wild tree with no tree beside it as green", () => {
+    expect(preview(oak(0, { x: 10, y: 10 }))).toEqual({
+      amber: [],
+      blockers: [],
+      green: [[10, 10]],
+      red: [],
+    });
+  });
+
+  it("shows a wild tree with things beside it as green, because only a full-grown wild tree keeps it small", () => {
+    expect(
+      preview(
+        oak(0, { x: 10, y: 10 }),
+        [parsnipOn(11, 11)],
+        [scarecrowOn(9, 9)],
+      ),
+    ).toEqual({ amber: [], blockers: [], green: [[10, 10]], red: [] });
+  });
+
+  it.each([
+    ["a wild tree of the plan", oak(0, { x: 11, y: 10 }), 5],
+    ["a tree of the farm map that starts grown", mapOak(11, 11), 0],
+  ])(
+    "shows a wild tree beside a full-grown %s as amber, and gives the tile of that tree as a blocker",
+    (_, grownTree, datePlanted) => {
+      expect(preview(oak(datePlanted, { x: 10, y: 10 }), [grownTree])).toEqual({
+        amber: [[10, 10]],
+        blockers: [[grownTree.x, grownTree.y]],
+        green: [],
+        red: [],
+      });
+    },
+  );
+
+  it.each([
+    ["is small", [oak(0, { x: 10, y: 8 }), oak(3, { x: 10, y: 9 })]],
+    ["is gone", [oak(0, { dateDestroyed: 5, x: 11, y: 10 })]],
+    ["goes down later", [oak(9, { x: 11, y: 10 })]],
+  ])(
+    "shows a wild tree beside a wild tree that %s on its planting day as green",
+    (_, planTrees) => {
+      expect(preview(oak(5, { x: 10, y: 10 }), planTrees)).toEqual({
+        amber: [],
+        blockers: [],
+        green: [[10, 10]],
+        red: [],
+      });
+    },
+  );
+
+  it("shows a new wild tree on the left of a full-grown tree of the same day as amber, and gives the tile of that tree as a blocker", () => {
+    const sameDayTree = oak(5, { x: 11, y: 10 });
+
+    expect(preview(oak(5, { x: 10, y: 10 }), [sameDayTree])).toEqual({
+      amber: [[10, 10]],
+      blockers: [[11, 10]],
+      green: [],
+      red: [],
+    });
+  });
+
+  it("shows each tree of a drag as green", () => {
+    const { blockedTrees, freeTrees } = previewTreesToPlant(
+      treesForRegion("oak_tree", { x1: 12, x2: 10, y1: 13, y2: 10 }, 0),
+      { currentCrops: {}, currentEquipment: {} },
+      testFarmMap,
+    );
+
+    expect([blockedTrees, freeTrees.length]).toEqual([[], 4]);
+  });
+
+  it("shows a wild tree on a tile that stops tree growth as amber, with no blocker", () => {
+    const { blockedTrees, blockerTiles } = previewTreesToPlant(
+      [oak(0, { x: 10, y: 10 })],
+      { currentCrops: {}, currentEquipment: {} },
+      mapWithGrowthBlockedAt({ x: 10, y: 10 }),
+    );
+
+    expect([tilesOf(blockedTrees), blockerTiles]).toEqual([[[10, 10]], []]);
+  });
+});
+
+describe("a wild tree and the fruit tree spacing", () => {
+  const center = { x: 10, y: 10 };
+
+  it.each([
+    [11, 11],
+    [12, 8],
+  ])("does not plant a fruit tree near a wild tree at %i, %i", (x, y) => {
+    expect(canPlantNear(tree(0, center), oak(0, { x, y }))).toBe(false);
+  });
+
+  it("plants a fruit tree 3 tiles from a wild tree", () => {
+    expect(canPlantNear(tree(0, center), oak(0, { x: 13, y: 10 }))).toBe(true);
+  });
+
+  it("plants a wild tree beside a fruit tree, and the wild tree does not end the fruit tree", () => {
+    const apple = tree(0, center);
+    const laterOak = oak(20, { x: 11, y: 11 });
+
+    expect(canPlantNear(laterOak, apple)).toBe(true);
+    expect(
+      getShownDays(
+        {
+          currentCrops: { 10: { 10: [apple] }, 11: { 11: [laterOak] } },
+          currentEquipment: {},
+          farmMap: testFarmMap,
+        },
+        apple,
+      ),
+    ).toEqual({ firstDay: 0, lastDay: undefined });
+  });
+
+  it("ends a wild tree on the planting day of a later fruit tree near it", () => {
+    const earlierOak = oak(0, center);
+    const laterApple = tree(50, { x: 12, y: 12 });
+
+    expect(canPlantNear(earlierOak, laterApple)).toBe(true);
+    expect(
+      getShownDays(
+        {
+          currentCrops: { 10: { 10: [earlierOak] }, 12: { 12: [laterApple] } },
+          currentEquipment: {},
+          farmMap: testFarmMap,
+        },
+        earlierOak,
+      ),
+    ).toEqual({ firstDay: 0, lastDay: 49 });
   });
 });

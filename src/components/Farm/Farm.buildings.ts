@@ -48,6 +48,7 @@ export interface IPlanBuildings {
   crops: IFarmCrops;
   date: number;
   equipment: IFarmEquipment;
+  farmMap: IFarmMap;
   greenhouseRepair?: IPlannedRepair;
   houseColorPaints?: readonly IPlannedColorPaint[];
   houseUpgrades?: readonly IPlannedHouseUpgrade[];
@@ -80,7 +81,7 @@ export function getFixedLooks(
 // have the upgrade or the paint of the preview, and not the new building in
 // hand.
 export function getPlanBuildingsShown(
-  { buildings, crops, date, equipment }: IPlanBuildings,
+  { buildings, crops, date, equipment, farmMap }: IPlanBuildings,
   buildingPreview: IBuildingPreview | undefined,
   buildScene: IBuildScene,
 ) {
@@ -90,6 +91,7 @@ export function getPlanBuildingsShown(
       currentBuildings: buildings,
       currentCrops: crops,
       currentEquipment: equipment,
+      farmMap,
     });
 
   return getDrawnBuildingsOn(shown, date, buildScene);
@@ -118,7 +120,7 @@ function getShownBuildings(
 const noBuilds: IBuildScene = { built: new Set(), sites: [], upgrading: [] };
 
 function toPlanBuildings(
-  { currentItems, date }: IPreviewState,
+  { currentItems, date, farmMap }: IPreviewState,
   buildingPreview: IBuildingPreview | undefined,
 ): IPlanBuildings {
   return {
@@ -127,6 +129,7 @@ function toPlanBuildings(
     crops: currentItems.currentCrops,
     date,
     equipment: currentItems.currentEquipment,
+    farmMap,
     greenhouseRepair: currentItems.currentGreenhouseRepair,
     houseColorPaints: currentItems.currentHouseColorPaints,
     houseUpgrades: currentItems.currentHouseUpgrades,
@@ -174,6 +177,7 @@ function getMovingInHand({
 
 function getMotionNextChange(state: IPreviewState) {
   const { currentItems, date, farmMap } = state;
+  const plan = { ...currentItems, farmMap };
   const inHand = getMovingInHand(state);
   const flames = inHand.flatMap((thing) => getThingFlame(thing) ?? []);
   const pots = inHand
@@ -181,16 +185,16 @@ function getMotionNextChange(state: IPreviewState) {
     .map((pot) => toBobbingPot(pot, farmMap.water));
 
   return earliestChange([
-    getFlamesNextChange([...getShownFlames(currentItems, date), ...flames]),
+    getFlamesNextChange([...getShownFlames(plan, date), ...flames]),
     getCrabPotsNextChange([
-      ...getShownBobbingPots(currentItems, date, farmMap.water),
+      ...getShownBobbingPots(plan, date, farmMap.water),
       ...pots,
     ]),
     getPrismaticNextChange(
-      inHand.some(isPrismatic) || hasShownPrismatic(currentItems, date),
+      inHand.some(isPrismatic) || hasShownPrismatic(plan, date),
     ),
     getCursesNextChange([
-      ...getShownCursedMannequins(currentItems, date),
+      ...getShownCursedMannequins(plan, date),
       ...inHand.filter(isCursedMannequin).map(toClockMannequin),
     ]),
   ]);

@@ -1,9 +1,12 @@
 import { getPerDay, getPlanYearEnd, getShopCost, type IIncome } from "./income";
 import { isTreeHarvestDay } from "./tree";
 
-type TTreeIncome = Pick<ITree, "daysToMature" | "harvest" | "seasons" | "sell">;
+type TTreeIncome = Pick<
+  IFruitTree,
+  "daysToMature" | "harvest" | "seasons" | "sell"
+>;
 
-export function getSaplingCost(tree: Pick<ITree, "saplingPrices">) {
+export function getSaplingCost(tree: Pick<IFruitTree, "saplingPrices">) {
   return getShopCost(tree.saplingPrices);
 }
 

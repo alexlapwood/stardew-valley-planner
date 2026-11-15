@@ -314,6 +314,75 @@ describe("placement on planned buildings", () => {
   });
 });
 
+describe("placement of grass", () => {
+  const starter = { equipmentId: "grass_starter", skin: "grass_starter" };
+  const blueStarter = {
+    equipmentId: "blue_grass_starter",
+    skin: "blue_grass_starter",
+  };
+
+  // z: tillable + buildable + floorable, N: tillable + blocked + floorable,
+  // M: blocked + floorable, w: floorable, 1: tillable, g: blocked
+  it.each([
+    ["tillable, buildable and floorable", 0, true],
+    ["tillable, blocked and floorable", 1, true],
+    ["blocked and floorable", 2, true],
+    ["floorable", 3, true],
+    ["tillable", 4, false],
+    ["blocked", 5, false],
+  ] as const)("on a tile that is %s, allows grass: %j", (_, x, isAllowed) => {
+    const map = mapWithRow("zNMw1g");
+
+    expect([
+      canInstallAt(map, starter, x, 0),
+      canInstallAt(map, blueStarter, x, 0),
+    ]).toEqual([isAllowed, isAllowed]);
+  });
+
+  // The farmhouse at 59, 12 walks over 60-66, 15 and 63-65, 16, and the pet
+  // bowl at 53, 7 is solid only at 54, 7.
+  it.each([
+    ["the farmhouse porch", 60, 15, true],
+    ["the farmhouse steps", 64, 16, true],
+    ["the open tile of the pet bowl", 53, 7, true],
+    ["the farmhouse wall", 59, 12, false],
+    ["the solid tile of the pet bowl", 54, 7, false],
+    ["the greenhouse", 28, 12, false],
+    ["the shipping bin", 72, 14, false],
+  ] as const)("on %s, allows grass: %j", (_, x, y, isAllowed) => {
+    expect(canInstallAt(testFarmMap, starter, x, y)).toBe(isAllowed);
+  });
+
+  // The Cabin at 10, 30 has a solid tile at 11, 31 and a porch at 11, 32.
+  it("allows grass on the porch of a planned Cabin while it is there, and on a solid tile only before it comes or after it goes", () => {
+    const cabin: IPlannedBuilding = {
+      buildingId: "cabin",
+      dateDestroyed: 30,
+      datePlaced: 10,
+      x: 10,
+      y: 30,
+    };
+    const grassOn = (
+      x: number,
+      y: number,
+      firstDay: number,
+      lastDay?: number,
+    ) =>
+      canInstallAt(testFarmMap, starter, x, y, {
+        buildings: [cabin],
+        firstDay,
+        lastDay,
+      });
+
+    expect([
+      grassOn(11, 32, 10),
+      grassOn(11, 31, 10, 20),
+      grassOn(11, 31, 0, 9),
+      grassOn(11, 31, 30),
+    ]).toEqual([true, false, true, true]);
+  });
+});
+
 // The second plane holds the noFurniture flag of the export: 1.
 function mapWithPlanes(row: string, furnitureRow: string) {
   const file = makeTestFarmMapFile(row.length, 1);

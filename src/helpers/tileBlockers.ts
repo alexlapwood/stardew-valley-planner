@@ -1,4 +1,3 @@
-import { findBushOver } from "./bushes";
 import { type IDaySpan, isOverlapping } from "./daySpan";
 import { getDefaultBuildings, isInSpot } from "./defaultBuildings";
 import { getFarmItemDays } from "./farm";
@@ -48,18 +47,6 @@ export function findGroundBlocker(
     isOnPlannedBuilding(otherBuildings, x, y, buildingDays);
 
   return isUnderBuilding ? { type: "building" } : { type: "ground" };
-}
-
-// The game needs the bushes cut before it builds on their tiles
-// (GameLocation.isBuildable).
-export function findBushBlocker(
-  farmMap: IFarmMap,
-  tile: IFarmTile,
-  days: IPlacementDays,
-): TTileBlocker | undefined {
-  return findBushOver(farmMap, tile, days, days.cutBushes) === undefined
-    ? undefined
-    : { type: "thing" };
 }
 
 export function findThingBlocker(

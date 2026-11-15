@@ -1,7 +1,7 @@
 import { buildings } from "../data/game/buildings.json";
 import { drawSprite } from "./atlas";
 import { getPaintJob } from "./buildingColors";
-import { getBuildingFadeArea, getBuildingRow } from "./buildingDepth";
+import { getBuildingDepth, getBuildingFadeArea } from "./buildingDepth";
 import { getBuildingLayerDraws } from "./buildingLayers";
 import { drawPaintedSprite } from "./paintedSprites";
 import { getFishPondDraw, type IWaterLook } from "./renderFishPond";
@@ -211,7 +211,7 @@ function getBuildingDraw(
   const sign = getUpgradeSign(placedBuilding);
   const paintJob = getPaintJob(building, lookKey, colors, offset);
   const { fishPond } = building;
-  const row = getBuildingRow(placedBuilding);
+  const depth = getBuildingDepth(placedBuilding);
   const tall: ITallSprite = {
     base: spot,
     drawn: getBuildingFadeArea(spot, height),
@@ -222,13 +222,14 @@ function getBuildingDraw(
 
     return {
       ...getFishPondDraw(context, images, fishPond, spot, time),
+      depth,
       layer: "building",
-      row,
       tall,
     };
   }
 
   return {
+    depth,
     draw: () => {
       const frame = getSpriteAt(rect, animation, time);
 
@@ -245,7 +246,6 @@ function getBuildingDraw(
       }
     },
     layer: "building",
-    row,
     tall,
   };
 }

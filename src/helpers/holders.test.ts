@@ -1,3 +1,4 @@
+import { sameItemImages } from "../__helpers__/itemImages";
 import { testFarmMap } from "../__mocks__/testFarmMap";
 import { items } from "../data/game/items.json";
 import { describeEarlyEnds } from "./earlyEndReasons";
@@ -11,7 +12,7 @@ import { previewErase } from "./renderErase";
 import { getItemDraws } from "./renderItems";
 import { getItemMarks } from "./renderSelection";
 import { sortDraws } from "./renderSorted";
-import { findEarlyEnd, getShownDays } from "./shownDays";
+import { findEarlyEnd, getShownDays, type IPlanThings } from "./shownDays";
 import { getTable } from "./tablePlaces";
 
 function thing(
@@ -54,11 +55,12 @@ function byTile(equipment: readonly IInstalledEquipment[]) {
   return byRow;
 }
 
-function planOf(...equipment: IInstalledEquipment[]): ICurrentItems {
+function planOf(...equipment: IInstalledEquipment[]): IPlanThings {
   return {
     currentBuildings: [],
     currentCrops: {},
     currentEquipment: byTile(equipment),
+    farmMap: testFarmMap,
   };
 }
 
@@ -97,7 +99,7 @@ function drawsOf(equipment: IInstalledEquipment[], date = 5) {
   const image = {} as CanvasImageSource;
   const draws = getItemDraws(
     context,
-    { crops: image, fences: image, items: image, trees: image },
+    sameItemImages(image),
     byTile(equipment),
     date,
     () => ({ matureDate: undefined, stageDates: [] }),
@@ -294,7 +296,7 @@ describe("a thing put in a table", () => {
     ).toEqual(
       boxOf(tableTile, 2, 2).map((tile) => ({
         colour: "green",
-        depth: { layer: "held", row: 21 },
+        depth: { depth: 22 * 16 + 0.25, layer: "held" },
         place: "under",
         tile,
       })),
@@ -461,15 +463,17 @@ describe("an erase on a table with a thing in it", () => {
 describe("drawing a thing in a table", () => {
   const shadow = getTable(tableOn(0))?.heldShadow;
 
-  it("sorts the thing in the bottom row of its table, over the table and the items of that row", () => {
+  // SV › Furniture.draw: the table sorts 8 pixels of the world over the
+  // bottom of its box, and the thing on it 1 pixel past it.
+  it("sorts the thing just past the bottom line of its table, over the table and the items of that row", () => {
     const keg = thing("keg", { x: 12, y: 21 }, 0);
     const { calls, draws } = drawsOf([tableOn(0), wineOn(3), keg]);
     const [sx, sy, width, height] = items.wine.skins.wine?.sprite ?? [];
 
-    expect(draws.map(({ layer, row }) => [layer, row])).toEqual([
-      ["item", 21],
-      ["held", 21],
-      ["item", 21],
+    expect(draws.map(({ depth, layer }) => [layer, depth])).toEqual([
+      ["item", 22 * 16 - 2],
+      ["held", 22 * 16 + 0.25],
+      ["item", 22 * 16 - 6 + 12 / 40],
     ]);
     expect(calls.slice(-2)).toEqual([
       [...(shadow ?? []), 170, 325, 12, 7],

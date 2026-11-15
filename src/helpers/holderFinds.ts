@@ -1,5 +1,6 @@
-import { isEquipmentHereToday } from "./farm";
-import { getEquipmentOn } from "./furniture";
+import { isOnDay } from "./daySpan";
+import { getFarmItemDays, isEquipmentHereToday } from "./farm";
+import { getFarmItemsOn, type ITileItems } from "./furniture";
 import { canHold, getHolderKind } from "./holders";
 
 type TBoxedItem = Pick<
@@ -7,12 +8,25 @@ type TBoxedItem = Pick<
   "equipmentId" | "skin" | "slot" | "turn"
 >;
 
+// A wild tree is a holder too, because the game keeps a tapper on the tile of
+// its tree (SV › Object.placementAction).
+export type THolder = IInstalledEquipment | IPlantedTree;
+
+const startOf = (farmItem: TFarmItem) => getFarmItemDays(farmItem).firstDay;
+
 // The game gives no way to reach a table that is on a table, so a held thing
 // is never a holder.
-export function isHolder(farmItem: TFarmItem): farmItem is IInstalledEquipment {
+export function isHolder(farmItem: TFarmItem): farmItem is THolder {
+  if (
+    farmItem.type === "crop" ||
+    farmItem.type === "giantCrop" ||
+    farmItem.type === "bush"
+  ) {
+    return false;
+  }
+
   return (
-    farmItem.type === "equipment" &&
-    farmItem.slot === undefined &&
+    (farmItem.type === "tree" || farmItem.slot === undefined) &&
     getHolderKind(farmItem) !== undefined
   );
 }
@@ -21,20 +35,20 @@ const isHolderOf = (
   farmItem: TFarmItem,
   thing: TBoxedItem,
   date: number,
-): farmItem is IInstalledEquipment =>
+): farmItem is THolder =>
   isHolder(farmItem) &&
-  isEquipmentHereToday(farmItem, date) &&
+  isOnDay(getFarmItemDays(farmItem), date) &&
   canHold(farmItem, thing);
 
 // The holder that shows under the thing on the date and takes it.
-// currentEquipment is the equipment as it shows.
+// currentItems are the things as they show.
 export function findHolderOn(
-  currentEquipment: IFarmEquipment,
+  currentItems: ITileItems,
   thing: IInstalledEquipment,
   date: number,
 ) {
-  return getEquipmentOn(currentEquipment, thing).find((installed) =>
-    isHolderOf(installed, thing, date),
+  return getFarmItemsOn(currentItems, thing).find(
+    (farmItem): farmItem is THolder => isHolderOf(farmItem, thing, date),
   );
 }
 
@@ -47,8 +61,20 @@ export function findHolderOf(
   date: number,
 ) {
   return (farmItems[held.y]?.[held.x] ?? []).find(
-    (farmItem): farmItem is IInstalledEquipment =>
-      isHolderOf(farmItem, held, date),
+    (farmItem): farmItem is THolder => isHolderOf(farmItem, held, date),
+  );
+}
+
+// The plan keeps a tree with the crops, and the other holders with the
+// equipment. currentItems are the things as they show.
+export function findTileHolder(
+  { currentCrops, currentEquipment }: ITileItems,
+  held: IInstalledEquipment,
+  date: number,
+) {
+  return (
+    findHolderOf(currentCrops, held, date) ??
+    findHolderOf(currentEquipment, held, date)
   );
 }
 
@@ -60,15 +86,15 @@ export function findStoredHolder(
   tileItems: readonly TFarmItem[],
   held: IInstalledEquipment,
 ) {
-  let found: IInstalledEquipment | undefined;
+  let found: THolder | undefined;
 
   tileItems.forEach((farmItem) => {
     if (
       isHolder(farmItem) &&
       farmItem.x === held.x &&
       farmItem.y === held.y &&
-      farmItem.dateInstalled <= held.dateInstalled &&
-      (found === undefined || farmItem.dateInstalled > found.dateInstalled)
+      startOf(farmItem) <= held.dateInstalled &&
+      (found === undefined || startOf(farmItem) > startOf(found))
     ) {
       found = farmItem;
     }
@@ -81,7 +107,7 @@ export function findStoredHolder(
 // the things as they show.
 export function findHeldIn(
   farmItems: IFarmItems<TFarmItem[]>,
-  holder: IInstalledEquipment,
+  holder: THolder,
   date: number,
 ) {
   return (farmItems[holder.y]?.[holder.x] ?? []).filter(

@@ -1,10 +1,15 @@
 import type { IDragRegion } from "./dragPlacement";
 import { checkEquipmentDrag, equipmentForRegion } from "./equipmentPlacement";
 import { forEachTileInRegion } from "./farm";
+import {
+  checkGiantCropsToPlant,
+  giantCropsForRegion,
+} from "./giantCropPlacement";
+import type { THolder } from "./holderFinds";
 import { checkCropsToPlant, type ICurrentItems } from "./itemPlacement";
 import { getThingTiles } from "./planThings";
 import type { TPickRandom } from "./randomPicker";
-import { findEarlyEnd, type IEarlyEnd } from "./shownDays";
+import { findEarlyEnd, type IEarlyEnd, type IPlanThings } from "./shownDays";
 import { previewTreesToPlant, treesForRegion } from "./treePlacement";
 
 // pickRandom gives the random look of a thing, which only the sprite of the
@@ -30,7 +35,7 @@ interface IItemCheck {
   blocked: TFarmItem[];
   blockerTiles: IFarmTile[];
   gapTiles: IFarmTile[];
-  holders?: ReadonlyMap<TFarmItem, IInstalledEquipment>;
+  holders?: ReadonlyMap<TFarmItem, THolder>;
   placed: TFarmItem[];
   placedTiles: IFarmTile[];
   refused: TFarmItem[];
@@ -82,6 +87,24 @@ function checkItems({
     };
   }
 
+  if (selectedItem.type === "giantCrop") {
+    const check = checkGiantCropsToPlant(
+      giantCropsForRegion(selectedItem.id, region, date),
+      currentItems,
+      farmMap,
+    );
+
+    return {
+      blocked: [],
+      blockerTiles: [],
+      gapTiles: check.gapTiles,
+      placed: check.placed,
+      placedTiles: check.freeTiles,
+      refused: check.refused,
+      refusedTiles: check.blockedTiles,
+    };
+  }
+
   if (selectedItem.type === "tree") {
     const {
       blockedTrees,
@@ -130,7 +153,7 @@ function checkItems({
   };
 }
 
-// crops has the seeds and the saplings in hand.
+// crops has the seeds, the saplings and the giant crops in hand.
 export interface IHandItems {
   crops: IFarmCrops;
   equipment: IFarmEquipment;
@@ -163,11 +186,11 @@ export function getHandItems(preview: IItemPreview | undefined): IHandItems {
 // A held thing that ends early has amber on all the tiles of its holder, as
 // its green tiles are.
 function findPreviewEnd(
-  currentItems: ICurrentItems,
+  plan: IPlanThings,
   thing: TFarmItem,
-  holder: IInstalledEquipment | undefined,
+  holder: THolder | undefined,
 ) {
-  const earlyEnd = findEarlyEnd(currentItems, thing);
+  const earlyEnd = findEarlyEnd(plan, thing);
 
   return earlyEnd === undefined || holder === undefined
     ? earlyEnd
@@ -178,6 +201,7 @@ function findPreviewEnd(
 // both come from this preview.
 export function previewItems(request: IItemRequest): IItemPreview | undefined {
   const check = checkItems(request);
+  const plan = { ...request.currentItems, farmMap: request.farmMap };
 
   return check === undefined
     ? undefined
@@ -185,7 +209,7 @@ export function previewItems(request: IItemRequest): IItemPreview | undefined {
         ...check,
         earlyEnds: check.placed.flatMap((thing) => {
           const earlyEnd = findPreviewEnd(
-            request.currentItems,
+            plan,
             thing,
             check.holders?.get(thing),
           );

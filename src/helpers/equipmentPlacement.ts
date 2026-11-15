@@ -96,12 +96,12 @@ export function checkEquipmentDrag(
   plan: ICurrentItems,
   farmMap: IFarmMap,
 ) {
-  const currentItems = getShownPlan(plan, farmMap);
+  const currentItems = getShownPlan({ ...plan, farmMap });
   const freeTiles = new Map<string, IFarmTile>();
   const blockedTiles = new Map<string, IFarmTile>();
   const { candidates, holders } = putInHolders(
     equipmentToInstallList,
-    currentItems.currentEquipment,
+    currentItems,
   );
   const [first] = candidates;
   const { placed, refused, skipped } = placeAlongDrag(candidates, {

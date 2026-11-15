@@ -72,14 +72,6 @@ interface IPlannedRepair {
   datePlaced: number;
 }
 
-// x and y are the first tile of a bush of the farm map, which is not on the
-// farm from dateCut.
-interface ICutBush {
-  dateCut: number;
-  x: number;
-  y: number;
-}
-
 interface IFarmItems<T> {
   [y: string]: {
     [x: string]: T;
@@ -99,18 +91,50 @@ interface IPlantedCrop {
   y: number;
 }
 
+// A tree that startsGrown is a wild tree of the farm map that the game makes
+// full-grown with the farm, also beside another full-grown tree. plantOrder
+// is the place of a wild tree in the order that the wild trees went down in
+// the plan, which the keys of the crops map do not keep. Of 2 wild trees side
+// by side on 1 day, the earlier one grows (wildTreeGrowth). A wild tree with
+// no plantOrder, such as a tree of the farm map, went down before the others.
 interface IPlantedTree {
   dateDestroyed?: number;
   datePlanted: number;
+  plantOrder?: number;
+  startsGrown?: true;
   treeId: string;
   type: "tree";
   x: number;
   y: number;
 }
 
-// A tree shares the crops map with the crops, so that a plan file keeps its
-// shape and version.
-type TPlantedItem = IPlantedCrop | IPlantedTree;
+// x and y are the top-left tile of the footprint, as the game keeps it
+// (SV › GiantCrop).
+interface IPlantedGiantCrop {
+  dateDestroyed?: number;
+  datePlanted: number;
+  giantCropId: string;
+  type: "giantCrop";
+  x: number;
+  y: number;
+}
+
+// A bush of the farm map, which the game makes with the farm, before the
+// first day. The plan has no way to put a bush down. The game cannot cut a
+// bush that is not destroyable (SV › Bush.isDestroyable), so no erase and no
+// later thing ends it.
+interface IPlantedBush extends IFarmBush {
+  dateDestroyed?: number;
+  datePlanted: number;
+  type: "bush";
+}
+
+// A tree, a giant crop and a bush share the crops map with the crops.
+type TPlantedItem =
+  | IPlantedBush
+  | IPlantedCrop
+  | IPlantedGiantCrop
+  | IPlantedTree;
 
 // dateDestroyed is the day of the erase that ends the thing. The plan stores
 // no other end, because a later thing on the tile ends it (shownDays).
@@ -128,8 +152,8 @@ interface IPlantPartIndexes {
 // The place of a thing in its holder. A table, a sign and an Item Pedestal
 // each have 1 place for any thing that they take, and Rarecrow #126 and a
 // mannequin have 1 place for a hat. A sprinkler has 1 place for a part and 1
-// for a torch, and a fence 1 for a torch.
-type THeldSlot = "hat" | "held" | "torch";
+// for a torch, a fence 1 for a torch, and a wild tree 1 for a tapper.
+type THeldSlot = "hat" | "held" | "tapper" | "torch";
 
 // turn is the place of the look of a thing, such as a piece of furniture or a
 // mannequin, in the turns of its skin. The plan keeps no turn for the front,
@@ -166,6 +190,7 @@ interface ISelectedItem {
     | "building"
     | "crop"
     | "equipment"
+    | "giantCrop"
     | "greenhouseRepair"
     | "houseUpgrade"
     | "paint"

@@ -1,8 +1,14 @@
 import { bushes } from "../data/game/bushes.json";
+import {
+  decodeFarmGrass,
+  decodeFarmTrees,
+  hasFarmPlants,
+} from "./farmMapPlants";
 import { isFarmWater } from "./farmWater";
 import {
   decodeRulePlanes,
   decodeRuleRows,
+  optionalRuleFlags,
   requiredRuleFlags,
 } from "./ruleRows";
 
@@ -73,15 +79,22 @@ function isSpots(value: unknown) {
   return isRecord(value) && spotNames.every((name) => isSpot(value[name]));
 }
 
+function isRuleFlags(flags: unknown) {
+  return (
+    isRecord(flags) &&
+    requiredRuleFlags.every((flag) => isSize(flags[flag])) &&
+    optionalRuleFlags.every(
+      (flag) => flags[flag] === undefined || isSize(flags[flag]),
+    )
+  );
+}
+
 function isRules(value: unknown) {
   return (
     isRecord(value) &&
     Array.isArray(value.planes) &&
     value.planes.every((plane) => Array.isArray(plane)) &&
-    isRecord(value.flags) &&
-    requiredRuleFlags.every(
-      (flag) => isRecord(value.flags) && isSize(value.flags[flag]),
-    )
+    isRuleFlags(value.flags)
   );
 }
 
@@ -149,7 +162,8 @@ function isFarmMapData(farm: unknown): farm is IFarmMapData {
     isFarmWater(farm.water) &&
     isStart(farm.start) &&
     Array.isArray(farm.bushes) &&
-    farm.bushes.every(isBush)
+    farm.bushes.every(isBush) &&
+    hasFarmPlants(farm)
   );
 }
 
@@ -224,6 +238,7 @@ export function decodeFarmMap(id: string, { farm }: IFarmMapFile): IFarmMap {
     ),
     bushes: farm.bushes,
     flags: decodeRulePlanes(farm.rules.planes, width, height),
+    grass: decodeFarmGrass(farm),
     greenhousePath: farm.greenhousePath,
     height,
     id,
@@ -234,6 +249,7 @@ export function decodeFarmMap(id: string, { farm }: IFarmMapFile): IFarmMap {
     spots: farm.spots,
     start: farm.start,
     tilesheets: farm.tilesheets.toSorted((a, b) => a.firstGid - b.firstGid),
+    trees: decodeFarmTrees(farm),
     water: farm.water,
     width,
   };

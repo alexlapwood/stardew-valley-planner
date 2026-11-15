@@ -1,2 +1,2 @@
 export const gameVersion: string;
-export const trees: Record<string, ITree>;
+export const trees: Record<string, TTree>;

@@ -1,5 +1,4 @@
 /* oxlint-disable max-lines -- 1 algorithm: each pass of cuts uses cutAt and the tile indexes of the passes before it */
-import { getBushTiles } from "./bushes";
 import {
   forEachTreeNear,
   isEndedAtDoor,
@@ -7,7 +6,7 @@ import {
   isTooClose,
 } from "./endRules";
 import { forEachFarmItem } from "./farm";
-import { findStoredHolder } from "./holderFinds";
+import { findStoredHolder, type THolder } from "./holderFinds";
 import { getDoorTile, getFootprintTiles } from "./plannedBuildings";
 import {
   getStartDay,
@@ -161,10 +160,7 @@ const earliest = (...days: (number | undefined)[]) =>
 
 // The day that a holder goes: its stored end, or a cut. A holder is never
 // held, so it has no holder cut.
-export function getHolderEnd(
-  found: IBuildingCuts,
-  holder: IInstalledEquipment,
-) {
+export function getHolderEnd(found: IBuildingCuts, holder: THolder) {
   return earliest(holder.dateDestroyed, getTileCut(found, holder));
 }
 
@@ -188,31 +184,4 @@ function findHolderCuts(found: IBuildingCuts) {
 
 export function getCut(found: IBuildingCuts, thing: TPlanThing) {
   return earliest(getTileCut(found, thing), found.holderCuts.get(thing));
-}
-
-// The game cannot take away a bush that is not destroyable
-// (Bush.isDestroyable), so only the other bushes end when a thing starts on
-// their tiles. A building needs the tile below its door too, because the
-// player cannot walk through a bush (Bush.isPassable).
-export function findBushCuts(
-  { buildings, doors, itemCuts }: IBuildingCuts,
-  bushes: readonly IFarmBush[],
-) {
-  const cuts: TCuts<IFarmBush> = new Map();
-
-  bushes
-    .filter(({ destroyable }) => destroyable)
-    .forEach((bush) => {
-      getBushTiles(bush).forEach((tile) => {
-        [
-          ...thingsAt(itemCuts.items, tile),
-          ...thingsAt(buildings, tile),
-          ...thingsAt(doors, tile),
-        ].forEach((thing) => {
-          cutAt(cuts, bush, getStartDay(thing));
-        });
-      });
-    });
-
-  return cuts;
 }

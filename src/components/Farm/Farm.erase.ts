@@ -7,7 +7,6 @@ import {
   houseUpgrades,
   setBuildings,
   setCrops,
-  setCutBushes,
   setEquipment,
   setGreenhouseRepair,
   setHouseColorPaints,
@@ -49,8 +48,4 @@ export function eraseRegion(
   setEquipment(erase.equipment);
   setBuildings(erase.buildings);
   eraseFixedBuildings(erase.fixed);
-
-  if (erase.bushes.cutBushes !== currentItems.currentCutBushes) {
-    setCutBushes(erase.bushes.cutBushes);
-  }
 }

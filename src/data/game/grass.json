@@ -1,0 +1,104 @@
+{
+  "gameVersion": "1.6.15",
+  "grass": {
+    "blades": {
+      "frontShift": -7,
+      "offset": [-2, 2],
+      "slots": [
+        {
+          "sortY": 9,
+          "x": -1,
+          "y": -7.5
+        },
+        {
+          "sortY": 9,
+          "x": 7,
+          "y": -7.5
+        },
+        {
+          "sortY": 17,
+          "x": -1,
+          "y": 0.5
+        },
+        {
+          "sortY": 17,
+          "x": 7,
+          "y": 0.5
+        }
+      ]
+    },
+    "placement": {
+      "onPassableBuildingTiles": true,
+      "onTilledSoil": false,
+      "tileBlockers": [
+        "bush",
+        "crop",
+        "floor",
+        "fruitTree",
+        "furniture",
+        "grass",
+        "object",
+        "resourceClump",
+        "teaBush",
+        "wildTree"
+      ],
+      "tileRule": "floorable"
+    },
+    "types": {
+      "blue_grass": {
+        "gameType": 7,
+        "name": "Blue Grass",
+        "seasons": {
+          "fall": [
+            [90, 0, 15, 20],
+            [105, 0, 15, 20],
+            [120, 0, 15, 20]
+          ],
+          "spring": [
+            [0, 0, 15, 20],
+            [15, 0, 15, 20],
+            [30, 0, 15, 20]
+          ],
+          "summer": [
+            [45, 0, 15, 20],
+            [60, 0, 15, 20],
+            [75, 0, 15, 20]
+          ],
+          "winter": [
+            [135, 0, 15, 20],
+            [150, 0, 15, 20],
+            [165, 0, 15, 20]
+          ]
+        },
+        "starterItemId": "(O)BlueGrassStarter"
+      },
+      "grass": {
+        "gameType": 1,
+        "name": "Grass",
+        "seasons": {
+          "fall": [
+            [90, 20, 15, 20],
+            [105, 20, 15, 20],
+            [120, 20, 15, 20]
+          ],
+          "spring": [
+            [0, 20, 15, 20],
+            [15, 20, 15, 20],
+            [30, 20, 15, 20]
+          ],
+          "summer": [
+            [45, 20, 15, 20],
+            [60, 20, 15, 20],
+            [75, 20, 15, 20]
+          ],
+          "winter": [
+            [135, 20, 15, 20],
+            [150, 20, 15, 20],
+            [165, 20, 15, 20]
+          ]
+        },
+        "starterItemId": "(O)297"
+      }
+    }
+  }
+}

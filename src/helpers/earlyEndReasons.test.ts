@@ -103,6 +103,7 @@ describe("describeEarlyEnds for 1 thing", () => {
     ["🪑", equipment("oak_chair", "oak_chair", 0, 0)],
     ["🪑", equipment("wrapper", "wrapper", 0, 0)],
     ["📦", equipment("scarecrow", "scarecrow", 0, 0)],
+    ["🌾", equipment("grass_starter", "grass_starter", 0, 0)],
     ["🏚️", building("well", 0, 0)],
   ])("gives the end with the icon %s of the new thing", (icon, newThing) => {
     const [endLine] = linesOf(
@@ -151,6 +152,26 @@ describe("describeEarlyEnds for 1 thing", () => {
     expect(linesOf([newThing], [endAt(newThing, later, 10, reason)])).toEqual([
       "🌱 Ends on Sp 11",
       line,
+    ]);
+  });
+
+  it("says that a later building cuts new grass, and names grass that is here", () => {
+    const grass = equipment("grass_starter", "grass_starter", 0, 0);
+    const blueGrass = equipment(
+      "blue_grass_starter",
+      "blue_grass_starter",
+      0,
+      0,
+      10,
+    );
+    const newCrop = crop(0, 0);
+
+    expect(
+      linesOf([grass], [endAt(grass, building("barn", 0, 0, 10), 10, "cut")]),
+    ).toEqual(["🌾 Ends on Sp 11", "🏡 A Barn cuts the grass"]);
+    expect(linesOf([newCrop], [endAt(newCrop, blueGrass, 10)])).toEqual([
+      "🌱 Ends on Sp 11",
+      "🌾 A Blue Grass Starter is here",
     ]);
   });
 });
@@ -223,6 +244,7 @@ describe("describeEarlyEnds for a drag", () => {
     ["floors", (x) => equipment("flooring", "wood_floor", x, 0)],
     ["pieces of furniture", (x) => equipment("oak_chair", "oak_chair", x, 0)],
     ["items", (x) => equipment("scarecrow", "scarecrow", x, 0)],
+    ["grass tiles", (x) => equipment("grass_starter", "grass_starter", x, 0)],
   ])("names the new things %s", (plural, thingAt) => {
     const newThings = [thingAt(0), thingAt(1), thingAt(2)];
     const coop = building("coop", 0, 0, 10);

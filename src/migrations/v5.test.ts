@@ -1,4 +1,5 @@
 import { migratePlanFile } from ".";
+import { testFarmMap } from "../__mocks__/testFarmMap";
 import { getFarmItemDays } from "../helpers/farm";
 import { getBuildingDays } from "../helpers/plannedBuildings";
 import { getShownDays } from "../helpers/shownDays";
@@ -79,7 +80,6 @@ function fileOf(
   return {
     buildings,
     crops: byTile(crops),
-    cutBushes: [],
     date: 0,
     equipment: byTile(installed),
     farm: "standard",
@@ -104,6 +104,7 @@ function planOf({ buildings, crops, equipment: installed }: IFarmData) {
     currentBuildings: buildings,
     currentCrops: crops,
     currentEquipment: installed,
+    farmMap: testFarmMap,
   };
 }
 
@@ -258,6 +259,6 @@ describe("the version 5 step", () => {
   it("saves the plan that it reads with the version of the planner", () => {
     const { data } = readV4(fileOf({ equipment: [chest(3, 3, 0, 10)] }));
 
-    expect(JSON.parse(toSavedFarmData(data))).toMatchObject({ version: 6 });
+    expect(JSON.parse(toSavedFarmData(data))).toMatchObject({ version: 7 });
   });
 });

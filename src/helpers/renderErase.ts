@@ -1,11 +1,12 @@
 import type { IDragRegion } from "./dragPlacement";
 import { forEachTileInRegion, getFenceMap } from "./farm";
-import { findHolderOf } from "./holderFinds";
+import { findTileHolder } from "./holderFinds";
 import type { ICurrentItems } from "./itemPlacement";
 import { getFootprintTiles } from "./plannedBuildings";
 import {
   getThingTiles,
   isFloorThing,
+  isGrassThing,
   isHeldThing,
   isRugThing,
 } from "./planThings";
@@ -21,16 +22,15 @@ import { getShownPlan } from "./shownDays";
 import { getRedTint } from "./silhouette";
 import type { THighlight, TTileMark } from "./tileMarks";
 
-// wholeTiles are the tiles of the buildings and the bushes that go as a
-// whole, also out of the region, and backTiles are the tiles of the bushes
-// that come back. goneTiles and emptyTiles are only the other tiles, with and
-// without a thing that goes, so that no tile gets 2 highlights. goneTiles have
-// the whole box of a piece of furniture that goes, also out of the region,
-// and of the holder of a held thing that goes, which stays.
-// goneItems are the crops, the trees and the items that go, but not the
-// floors and the rugs, which draw on the ground and only get the red tiles.
+// wholeTiles are the tiles of the buildings that go as a whole, also out of
+// the region. goneTiles and emptyTiles are only the other tiles, with and
+// without a thing that goes, so that no tile gets 2 highlights. goneTiles
+// have the whole box of a piece of furniture or a bush that goes, also out
+// of the region, and of the holder of a held thing that goes, which stays.
+// goneItems are the crops, the trees, the bushes and the items that go. The
+// floors and the rugs that go draw on the ground, so they only get the red
+// tiles, and so does the grass that goes.
 export interface IErasePreview {
-  backTiles: IFarmTile[];
   emptyTiles: IFarmTile[];
   goneItems: TFarmItem[];
   goneTiles: IFarmTile[];
@@ -51,11 +51,9 @@ type TItemAtlases = Record<keyof IItemImages, HTMLImageElement>;
 
 const tileKey = ({ x, y }: IFarmTile) => `${x},${y}`;
 
-const isOnGround = (farmItem: TFarmItem) =>
-  isFloorThing(farmItem) || isRugThing(farmItem);
+const hasNoRedSprite = (farmItem: TFarmItem) =>
+  isFloorThing(farmItem) || isGrassThing(farmItem) || isRugThing(farmItem);
 
-// The preview plans the whole erase, because whether a bush comes back
-// depends on the things that the same erase takes off its tiles.
 export function previewErase(
   currentItems: ICurrentItems,
   farmMap: IFarmMap,
@@ -71,7 +69,7 @@ export function previewErase(
     return undefined;
   }
 
-  const { bushes, erasedBuildings, erasedItems, fixed } = planRegionErase(
+  const { erasedBuildings, erasedItems, fixed } = planRegionErase(
     currentItems,
     farmMap,
     region,
@@ -80,15 +78,12 @@ export function previewErase(
   const wholeTiles = [
     ...erasedBuildings.flatMap(getFootprintTiles),
     ...fixed.tiles,
-    ...bushes.cutTiles,
   ];
-  const coveredTiles = new Set(
-    [...wholeTiles, ...bushes.backTiles].map(tileKey),
-  );
-  const shownEquipment = getShownPlan(currentItems, farmMap).currentEquipment;
+  const wholeKeys = new Set(wholeTiles.map(tileKey));
+  const shown = getShownPlan({ ...currentItems, farmMap });
   const getEraseTiles = (farmItem: TFarmItem) => {
     const holder = isHeldThing(farmItem)
-      ? findHolderOf(shownEquipment, farmItem, date)
+      ? findTileHolder(shown, farmItem, date)
       : undefined;
 
     return getThingTiles(holder ?? farmItem);
@@ -96,13 +91,12 @@ export function previewErase(
   const goneTiles = new Map(
     erasedItems
       .flatMap(getEraseTiles)
-      .filter((tile) => !coveredTiles.has(tileKey(tile)))
+      .filter((tile) => !wholeKeys.has(tileKey(tile)))
       .map((tile) => [tileKey(tile), tile]),
   );
   const preview: IErasePreview = {
-    backTiles: bushes.backTiles,
     emptyTiles: [],
-    goneItems: erasedItems.filter((farmItem) => !isOnGround(farmItem)),
+    goneItems: erasedItems.filter((farmItem) => !hasNoRedSprite(farmItem)),
     goneTiles: [...goneTiles.values()],
     wholeTiles,
   };
@@ -110,7 +104,7 @@ export function previewErase(
   forEachTileInRegion(region, (x, y) => {
     const key = tileKey({ x, y });
 
-    if (!coveredTiles.has(key) && !goneTiles.has(key)) {
+    if (!wholeKeys.has(key) && !goneTiles.has(key)) {
       preview.emptyTiles.push({ x, y });
     }
   });
@@ -119,17 +113,21 @@ export function previewErase(
 }
 
 function getRedImages(images: TItemAtlases): IItemImages | undefined {
+  const bushes = getRedTint(images.bushes);
   const crops = getRedTint(images.crops);
   const fences = getRedTint(images.fences);
+  const giantCrops = getRedTint(images.giantCrops);
   const items = getRedTint(images.items);
   const trees = getRedTint(images.trees);
 
-  return crops === undefined ||
+  return bushes === undefined ||
+    crops === undefined ||
     fences === undefined ||
+    giantCrops === undefined ||
     items === undefined ||
     trees === undefined
     ? undefined
-    : { crops, fences, items, trees };
+    : { bushes, crops, fences, giantCrops, items, trees };
 }
 
 // A thing that goes is red at its own depth, over its own sprite, so that an
@@ -176,12 +174,10 @@ const topMark =
   (tile: IFarmTile): TTileMark => ({ colour, depth: "top", tile });
 
 // All the tiles of an erase go over all the map, as the red tiles of a
-// placement do. A bush that comes back can be in the box of a building that
-// goes, so the red tiles go last, over the green tiles.
+// placement do.
 export function getEraseMarks(preview: IErasePreview): TTileMark[] {
   return [
     ...preview.emptyTiles.map(topMark("grey")),
-    ...preview.backTiles.map(topMark("green")),
     ...[...preview.goneTiles, ...preview.wholeTiles].map(topMark("red")),
   ];
 }

@@ -1,10 +1,30 @@
+import type { TFarmId } from "../../../helpers/farmMapLoader";
 import { getMapSlots } from "../../../helpers/mapSlots";
 import { createRandomPicker } from "../../../helpers/randomPicker";
+import type { IFarmData } from "../../../state/farmData";
+import { newFarmDataFrom } from "../../../state/plan";
 import { drawMap, drawPlan } from "../../Farm/Farm.canvas";
 
 const tileSize = 16;
 
 export const previewTileSize = 4;
+
+const newPlans = new WeakMap<IFarmMap, IFarmData>();
+
+// The draw caches keep a result for as long as the objects of the plan, so 1
+// plan for each map keeps them for the next time that the preview shows.
+export function getNewPlanData(farm: TFarmId, map: IFarmMap) {
+  const cached = newPlans.get(map);
+
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  const newPlan = newFarmDataFrom(farm, map);
+  newPlans.set(map, newPlan);
+
+  return newPlan;
+}
 
 function getContext(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("2d");
@@ -21,6 +41,7 @@ function getContext(canvas: HTMLCanvasElement) {
 export function drawFarmPreview(
   canvas: HTMLCanvasElement,
   scene: IFarmScene,
+  newPlan: IFarmData,
   images: HTMLImageElement[],
 ) {
   const { map } = scene;
@@ -41,10 +62,7 @@ export function drawFarmPreview(
   drawMap(fullSize, scene, 0, getMapSlots(scene, images));
   copyToPreview();
   drawPlan(fullSize, {
-    buildings: [],
-    crops: {},
-    date: 0,
-    equipment: {},
+    ...newPlan,
     images,
     pickRandom: createRandomPicker().pick,
     scene,

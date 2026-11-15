@@ -2,9 +2,10 @@ import { type IDaySpan, isOnDay } from "./daySpan";
 import { isInSpot } from "./defaultBuildings";
 import { getFarmItemDays } from "./farm";
 import { getFarmItemsOn } from "./furniture";
-import { findHolderOf } from "./holderFinds";
+import { findTileHolder } from "./holderFinds";
 import {
   canInstallAt,
+  canPlaceGiantCropAt,
   canPlantAt,
   type IPlacementDays,
 } from "./placementRules";
@@ -16,13 +17,14 @@ import {
   isHeldThing,
   type TPlanThing,
 } from "./planThings";
-import { getNewThingDays, getShownPlan } from "./shownDays";
+import { getNewThingDays, getShownPlan, type IPlanThings } from "./shownDays";
+import { canTapOn } from "./tapperTrees";
 import { isInTheWayOf } from "./tileSharing";
+import type { IGrowthPlan } from "./treeGrowth";
 
 export interface ICurrentItems {
   currentBuildings?: readonly IPlannedBuilding[];
   currentCrops: IFarmCrops;
-  currentCutBushes?: readonly ICutBush[];
   currentEquipment: IFarmEquipment;
   currentGreenhouseRepair?: IPlannedRepair;
   currentHouseColorPaints?: readonly IPlannedColorPaint[];
@@ -84,14 +86,13 @@ interface ITileFit {
 // currentItems are the things as they show.
 function fitNewItem<T extends TFarmItem>(
   newItem: T,
-  plan: ICurrentItems,
+  plan: IPlanThings,
   currentItems: ICurrentItems,
   fitsTile: TTileRule<T>,
 ): ITileFit[] {
   const days: IPlacementDays = {
     ...getNewThingDays(plan, newItem),
     buildings: currentItems.currentBuildings ?? [],
-    cutBushes: currentItems.currentCutBushes,
   };
 
   return getThingTiles(newItem).map((tile) => ({
@@ -105,11 +106,10 @@ function fitNewItem<T extends TFarmItem>(
 // A new thing goes down only when each tile of its box takes it.
 function checkNewItems<T extends TFarmItem>(
   newItems: readonly T[],
-  plan: ICurrentItems,
-  farmMap: IFarmMap,
+  plan: IPlanThings,
   fitsTile: TTileRule<T>,
 ) {
-  const currentItems = getShownPlan(plan, farmMap);
+  const currentItems = getShownPlan(plan);
   const placed: T[] = [];
   const refused: T[] = [];
 
@@ -123,25 +123,52 @@ function checkNewItems<T extends TFarmItem>(
 }
 
 // A held thing needs only its holder on its start day, because it ends when
-// its holder goes. currentItems are the things as they show.
+// its holder goes. A tree takes a tapper only on a day that it can be tapped
+// (tapperTrees). currentItems are the things as they show.
+function hasHolderFor(
+  held: IInstalledEquipment,
+  plan: IGrowthPlan,
+  currentItems: ICurrentItems,
+) {
+  const holder = findTileHolder(currentItems, held, held.dateInstalled);
+
+  return (
+    holder !== undefined &&
+    (holder.type !== "tree" || canTapOn(plan, holder, held.dateInstalled))
+  );
+}
+
 export function fitEquipment(
   equipmentToInstall: IInstalledEquipment,
   plan: ICurrentItems,
   currentItems: ICurrentItems,
   farmMap: IFarmMap,
 ) {
+  const mapPlan = { ...plan, farmMap };
+
   return fitNewItem(
     equipmentToInstall,
-    plan,
+    mapPlan,
     currentItems,
     (newItem, { x, y }, days) =>
       isHeldThing(newItem)
-        ? findHolderOf(
-            currentItems.currentEquipment,
-            newItem,
-            newItem.dateInstalled,
-          ) !== undefined
+        ? hasHolderFor(newItem, mapPlan, currentItems)
         : canInstallAt(farmMap, newItem, x, y, days),
+  );
+}
+
+export function fitGiantCrop(
+  giantCropToPlant: IPlantedGiantCrop,
+  plan: ICurrentItems,
+  currentItems: ICurrentItems,
+  farmMap: IFarmMap,
+) {
+  return fitNewItem(
+    giantCropToPlant,
+    { ...plan, farmMap },
+    currentItems,
+    ({ giantCropId }, tile, days) =>
+      canPlaceGiantCropAt(farmMap, giantCropId, tile, days),
   );
 }
 
@@ -152,8 +179,7 @@ export function checkCropsToPlant(
 ) {
   const { placed, refused } = checkNewItems(
     cropsToPlant,
-    plan,
-    farmMap,
+    { ...plan, farmMap },
     (_, { x, y }, days) => canPlantAt(farmMap, x, y, days),
   );
 

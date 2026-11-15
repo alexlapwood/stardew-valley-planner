@@ -1,9 +1,11 @@
 import type { IBuildingCheck } from "./buildingPlacement";
+import { getEquipmentDepth, getHeldDepth } from "./drawDepths";
 import { getBottomRow } from "./furniture";
 import type { IItemPreview } from "./itemPreview";
 import { getThingTiles, isFloorThing, isRugThing } from "./planThings";
 import type { IEarlyEnd } from "./shownDays";
 import {
+  getRowMarkDepth,
   highlightTiles,
   type IHighlightImages,
   type ISortDepth,
@@ -15,23 +17,31 @@ const tileKey = ({ x, y }: IFarmTile) => `${x},${y}`;
 
 type THolders = IItemPreview["holders"];
 
-// A thing sorts in the bottom row of its box (renderItems), and a floor and
-// a rug draw on the ground. A held thing sorts in the bottom row of its
-// holder, over the holder.
+// The tiles of a thing go in the bottom row of its box. An Item Pedestal and a
+// crab pot can sort at the top line of their row or above it, so their tiles
+// go at their own depth, under them.
+function getGroundMarkDepth(thing: TFarmItem): ISortDepth {
+  const rowMark = getRowMarkDepth(getBottomRow(thing));
+
+  return thing.type === "equipment"
+    ? { ...rowMark, depth: Math.min(rowMark.depth, getEquipmentDepth(thing)) }
+    : rowMark;
+}
+
+// A floor and a rug draw on the ground, and a held thing at its own depth,
+// over its holder.
 function getThingDepth(thing: TFarmItem, holders: THolders): TTileDepth {
   const holder = holders?.get(thing);
 
-  if (holder !== undefined) {
-    return { layer: "held", row: getBottomRow(holder) };
+  if (holder !== undefined && thing.type === "equipment") {
+    return { depth: getHeldDepth(thing, holder), layer: "held" };
   }
 
   if (isFloorThing(thing)) {
     return "floor";
   }
 
-  return isRugThing(thing)
-    ? "rug"
-    : { layer: "item", row: getBottomRow(thing) };
+  return isRugThing(thing) ? "rug" : getGroundMarkDepth(thing);
 }
 
 function getDepthByTile(things: readonly TFarmItem[], holders: THolders) {
@@ -75,7 +85,7 @@ function getPlacedMark(
 // tile with no thing on it does.
 const gapMark = (tile: IFarmTile): TTileMark => ({
   colour: "grey",
-  depth: { layer: "item", row: tile.y },
+  depth: getRowMarkDepth(tile.y),
   place: "under",
   tile,
 });
@@ -92,7 +102,7 @@ export function getItemMarks(preview: IItemPreview | undefined): TTileMark[] {
     preview.holders,
   );
   const depthAt = (tile: IFarmTile): TTileDepth =>
-    depths.get(tileKey(tile)) ?? { layer: "item", row: tile.y };
+    depths.get(tileKey(tile)) ?? getRowMarkDepth(tile.y);
   const amber = new Set(
     [...preview.blocked, ...getEndTiles(preview.earlyEnds)].map(tileKey),
   );

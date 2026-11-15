@@ -199,6 +199,7 @@ describe("a Well on floors", () => {
     const after = {
       ...wellRequest.currentItems,
       currentBuildings: order.after,
+      farmMap: wellRequest.farmMap,
     };
 
     expect(order.refusal).toBeUndefined();

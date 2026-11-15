@@ -1,7 +1,9 @@
+import { sortDraws, type TSortedLayer } from "./renderSorted";
 import { inRegion } from "./tallSprites";
 import {
   getFadeTiles,
   getMarkDraws,
+  getRowMarkDepth,
   type IDepthMark,
   type IHighlightImages,
   type ITopMark,
@@ -36,7 +38,7 @@ function mockContext() {
 
 const greenOn = (x: number, y: number): IDepthMark => ({
   colour: "green",
-  depth: { layer: "item", row: y },
+  depth: getRowMarkDepth(y),
   place: "under",
   tile: { x, y },
 });
@@ -58,11 +60,11 @@ describe("getMarkDraws", () => {
     ]);
 
     expect(
-      sorted.map(({ layer, place, row }) => ({ layer, place, row })),
+      sorted.map(({ depth, layer, place }) => ({ depth, layer, place })),
     ).toEqual([
-      { layer: "item", place: "under", row: 5 },
-      { layer: "item", place: "under", row: 6 },
-      { layer: "item", place: "over", row: 5 },
+      { ...getRowMarkDepth(5), place: "under" },
+      { ...getRowMarkDepth(6), place: "under" },
+      { ...getRowMarkDepth(5), place: "over" },
     ]);
 
     sorted[0].draw();
@@ -117,11 +119,44 @@ describe("getMarkDraws", () => {
     draws.drawOverGround();
 
     expect(drawn).toEqual([]);
-    expect(draws.sorted.map(({ row }) => row)).toEqual([1]);
+    expect(draws.sorted.map(({ depth }) => depth)).toEqual([
+      getRowMarkDepth(1).depth,
+    ]);
 
     draws.drawOverAll();
 
     expect(drawn).toEqual(["red 1,1", "amber 2,1", "grey 4,1"]);
+  });
+});
+
+const named = (name: string, depth: number, layer: TSortedLayer) => ({
+  depth,
+  draw: () => undefined,
+  layer,
+  name,
+});
+
+describe("getRowMarkDepth", () => {
+  it("puts a mark of a row over the things that sort on the top line of the row, and under the things of the row", () => {
+    const sorted = sortDraws([
+      named("blade of row 5", 5 * 16 + 0.0045, "item"),
+      { ...named("mark of row 5", 0, "item"), ...getRowMarkDepth(5) },
+      named("front of row 4", 5 * 16, "front"),
+      named("farmhouse", 5 * 16, "building"),
+      named("small tree of row 4", 5 * 16, "item"),
+    ]);
+
+    expect(
+      sorted.map((sortedDraw) =>
+        "name" in sortedDraw ? sortedDraw.name : undefined,
+      ),
+    ).toEqual([
+      "small tree of row 4",
+      "farmhouse",
+      "front of row 4",
+      "mark of row 5",
+      "blade of row 5",
+    ]);
   });
 });
 

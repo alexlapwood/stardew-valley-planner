@@ -1,6 +1,7 @@
 import mockImages from "../../__helpers__/images";
 import { makeTestFarmMapFile } from "../../__mocks__/testFarmMap";
 import { buildings as buildingData } from "../../data/game/buildings.json";
+import { grass } from "../../data/game/grass.json";
 import { items } from "../../data/game/items.json";
 import { robin } from "../../data/game/robin.json";
 import { atlasUrls, findAtlas } from "../../helpers/atlas";
@@ -13,6 +14,7 @@ import {
 } from "../../helpers/buildAnimation";
 import { checkBuildingToPlace } from "../../helpers/buildingPlacement";
 import { decodeFarmMap } from "../../helpers/farmMap";
+import { getGrassBlades } from "../../helpers/grassLook";
 import { getPassCanvas, type TMapPass } from "../../helpers/renderFarmMap";
 import { getRedTint } from "../../helpers/silhouette";
 import { drawMap, drawPlan } from "./Farm.canvas";
@@ -949,9 +951,9 @@ const woodFloorOn = (x: number, y: number) =>
   installed("flooring", "wood_floor", x, y);
 
 describe("drawPlan with an erase", () => {
-  const atlases = (["crops", "fences", "items", "trees"] as const).map(
-    (atlas) => findAtlas(mockImages, atlas),
-  );
+  const atlases = (
+    ["bushes", "crops", "fences", "giantCrops", "items", "trees"] as const
+  ).map((atlas) => findAtlas(mockImages, atlas));
 
   beforeEach(() => {
     atlases.forEach((image) => {
@@ -2371,4 +2373,188 @@ describe("drawPlan with animated buildings", () => {
       ).toEqual(pondPieces(netting));
     },
   );
+});
+
+const grassCellOn = (x: number, y: number) =>
+  installed("grass_starter", "grass_starter", x, y);
+
+interface IGrassScene {
+  date?: number;
+  highlightedRegion?: { x1: number; x2: number; y1: number; y2: number };
+  selectedItem?: ISelectedItem;
+}
+
+// A blade has the place of its frame in the grass atlas, and a highlight has
+// only its place.
+function drawGrass(equipment: IFarmEquipment, scene: IGrassScene = {}) {
+  const canvas = document.createElement("canvas");
+
+  drawPlan(canvas, {
+    buildings: [],
+    crops: {},
+    date: scene.date ?? 0,
+    equipment,
+    highlightedRegion: scene.highlightedRegion,
+    images: mockImages,
+    pickRandom: () => 0,
+    scene: makeScene(),
+    selectedItem: scene.selectedItem,
+  });
+
+  return contextOf(canvas).drawImage.mock.calls.flatMap(([image, ...args]) => {
+    if (!(image instanceof HTMLImageElement)) {
+      return [];
+    }
+
+    if (image.src.includes(atlasUrls.grass)) {
+      return [`blade ${args[0]},${args[1]}`];
+    }
+
+    if (image.src.includes(atlasUrls.items)) {
+      return ["item"];
+    }
+
+    const highlight = /highlight-(\w+)\.png/u.exec(image.src)?.[1];
+
+    return highlight === undefined
+      ? []
+      : [`${highlight} ${args[0] / 16},${args[1] / 16}`];
+  });
+}
+
+const bladesOf = (names: readonly string[]) =>
+  names.filter((name) => name.startsWith("blade"));
+
+const itemsOf = (names: readonly string[]) =>
+  names.filter((name) => name === "item");
+
+const framesOf = (season: string) =>
+  (grass.types.grass.seasons[season] ?? []).map(([x, y]) => `blade ${x},${y}`);
+
+describe("drawPlan with grass", () => {
+  it("draws 4 blades for each grass of the plan, in the frames of the season, and the frost look in winter", () => {
+    const equipment = {
+      5: { 8: [grassCellOn(8, 5)], 9: [grassCellOn(9, 5)] },
+    };
+    const spring = bladesOf(drawGrass(equipment));
+    const winter = bladesOf(drawGrass(equipment, { date: 84 }));
+
+    expect([spring.length, winter.length]).toEqual([8, 8]);
+    expect(spring.filter((name) => !framesOf("spring").includes(name))).toEqual(
+      [],
+    );
+    expect(winter.filter((name) => !framesOf("winter").includes(name))).toEqual(
+      [],
+    );
+  });
+
+  it("draws the grass in hand over its green tile, with no item sprite", () => {
+    const names = drawGrass(
+      {},
+      {
+        highlightedRegion: cursorOn(8, 5),
+        selectedItem: { id: "grass_starter", type: "equipment" },
+      },
+    );
+
+    expect(bladesOf(names)).toHaveLength(4);
+    expect(names.indexOf("green 8,5")).toBeGreaterThan(-1);
+    expect(names.indexOf("green 8,5")).toBeLessThan(
+      names.findIndex((name) => name.startsWith("blade")),
+    );
+    expect(names).not.toContain("item");
+  });
+
+  // SV › Grass.draw sorts each blade by its own depth: a low blade from 1
+  // pixel over the bottom of its tile to 3 pixels past it, and Furniture.draw
+  // a chair 2 pixels over the bottom.
+  it("draws both low blades of a tile over a chair on it, and the top blades under it", () => {
+    const names = drawGrass({
+      5: {
+        8: [grassCellOn(8, 5), installed("birch_chair", "birch_chair", 8, 5)],
+      },
+    });
+
+    expect(names.map((name) => (name === "item" ? name : "blade"))).toEqual([
+      "blade",
+      "blade",
+      "item",
+      "blade",
+      "blade",
+    ]);
+  });
+
+  // A Keg sorts 6 pixels over the bottom of its tile, plus x ÷ 40
+  // (SV › Object.draw), and a top blade with the most offset 5 pixels over it.
+  it("draws a top blade with the most offset over a Keg on its tile, and the other top blade under it", () => {
+    const x = Array.from({ length: 16 }, (_, index) => index + 2).find(
+      (candidate) =>
+        getGrassBlades({ grass: "grass", x: candidate, y: 5 }, "spring", false)
+          .slice(0, 2)
+          .filter(({ sortY }) => sortY === 11).length === 1,
+    );
+
+    if (x === undefined) {
+      throw new Error("No tile of the row has 1 top blade of the most offset");
+    }
+
+    const names = drawGrass({
+      5: { [x]: [grassCellOn(x, 5), installed("keg", "keg", x, 5)] },
+    });
+
+    expect(names.map((name) => (name === "item" ? name : "blade"))).toEqual([
+      "blade",
+      "item",
+      "blade",
+      "blade",
+      "blade",
+    ]);
+  });
+
+  it("draws the floors and the rugs on the ground, under all the blades and the sprites", () => {
+    const canvas = document.createElement("canvas");
+
+    drawPlan(canvas, {
+      buildings: [],
+      crops: {},
+      date: 0,
+      equipment: {
+        5: {
+          6: [
+            installed("flooring", "wood_floor", 6, 5),
+            installed("birch_chair", "birch_chair", 6, 5),
+          ],
+          7: [installed("wrapper", "wrapper", 7, 5)],
+          8: [grassCellOn(8, 5)],
+        },
+      },
+      images: mockImages,
+      pickRandom: () => 0,
+      scene: makeScene(),
+    });
+
+    const kinds = contextOf(canvas)
+      .drawImage.mock.calls.map(([image, sx, sy]) =>
+        image instanceof HTMLImageElement && image.src.includes(atlasUrls.grass)
+          ? "blade"
+          : drawKindOf(image, sx, sy),
+      )
+      .filter(
+        (kind) => kind === "blade" || kind === "floor" || kind === "item",
+      );
+    const runs = kinds.filter((kind, index) => kind !== kinds[index - 1]);
+
+    expect(runs).toEqual(["floor", "item", "blade", "item", "blade"]);
+  });
+
+  it("draws a starter on a table as an item on the table, and no grass", () => {
+    const table = installed("oak_table", "oak_table", 8, 5);
+    const held: IInstalledEquipment = { ...grassCellOn(8, 5), slot: "held" };
+    const withStarter = drawGrass({ 5: { 8: [table, held] } });
+
+    expect(bladesOf(withStarter)).toEqual([]);
+    expect(itemsOf(withStarter).length).toBeGreaterThan(
+      itemsOf(drawGrass({ 5: { 8: [table] } })).length,
+    );
+  });
 });

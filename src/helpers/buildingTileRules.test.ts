@@ -22,6 +22,15 @@ function mapWithRows(rows: string[]) {
   return decodeFarmMap("rules", file);
 }
 
+// The test farm with only its first plane, so that a tile has only the flags
+// that the tests name.
+function firstPlaneMap() {
+  const file = makeTestFarmMapFile();
+  file.farm.rules.planes = file.farm.rules.planes.slice(0, 1);
+
+  return decodeFarmMap("farm", file);
+}
+
 function ruledBuilding(
   x: number,
   y: number,
@@ -158,7 +167,7 @@ describe("getPlacementFlags", () => {
   const openTile = tillable | buildable | floorable;
 
   it("applies the rules of the default buildings at their spots", () => {
-    const map = decodeFarmMap("farm", makeTestFarmMapFile());
+    const map = firstPlaneMap();
     const flags = getPlacementFlags(map);
 
     expect([flags[10 * map.width + 25], flags[10 * map.width + 22]]).toEqual([
@@ -168,7 +177,7 @@ describe("getPlacementFlags", () => {
   });
 
   it("works the flags out one time for each farm and its spots", () => {
-    const map = decodeFarmMap("farm", makeTestFarmMapFile());
+    const map = firstPlaneMap();
     const flags = getPlacementFlags(map);
 
     expect(getPlacementFlags(map)).toBe(flags);
@@ -188,7 +197,7 @@ describe("getPlacementFlags", () => {
 });
 
 describe("getPlacementFlagsOn", () => {
-  const map = decodeFarmMap("farm", makeTestFarmMapFile());
+  const map = firstPlaneMap();
   const openTile = tillable | buildable | floorable;
   const barnTile = blocked | floorable;
   const cellOf = (x: number, y: number) => y * map.width + x;
@@ -264,7 +273,7 @@ describe("getPlacementFlagsOn", () => {
 });
 
 describe("getTileFlagsOverDays", () => {
-  const map = decodeFarmMap("farm", makeTestFarmMapFile());
+  const map = firstPlaneMap();
   const openTile = tillable | buildable | floorable;
   const barn: IPlannedBuilding = {
     buildingId: "barn",

@@ -1,5 +1,5 @@
 import { buildings } from "../../data/game/buildings.json";
-import { getBuildingRow } from "../../helpers/buildingDepth";
+import { getBuildingDepth } from "../../helpers/buildingDepth";
 import type { IBuildingCheck } from "../../helpers/buildingPlacement";
 import { type IPlacedBuilding, isInSpot } from "../../helpers/defaultBuildings";
 import type { ICurrentItems } from "../../helpers/itemPlacement";
@@ -21,6 +21,7 @@ import { inRegion, type TIsPreviewTile } from "../../helpers/tallSprites";
 import {
   getFadeTiles,
   getMarkDraws,
+  getRowMarkDepth,
   type IMarkDraws,
   type ISortDepth,
 } from "../../helpers/tileMarks";
@@ -56,7 +57,7 @@ export interface IPreviewTiles extends Omit<IMarkDraws, "drawOverAll"> {
 }
 
 function toDepth(placedBuilding: IPlacedBuilding): ISortDepth {
-  return { layer: "building", row: getBuildingRow(placedBuilding) };
+  return { depth: getBuildingDepth(placedBuilding), layer: "building" };
 }
 
 function findBuildingAt(
@@ -94,7 +95,7 @@ function getCheckDepth(
     findBuildingAt(placedBuildings, origin);
 
   return building === undefined
-    ? { layer: "item", row: Math.max(...tiles.map(({ y }) => y)) }
+    ? getRowMarkDepth(Math.max(...tiles.map(({ y }) => y)))
     : toDepth(building);
 }
 

@@ -1,6 +1,5 @@
-import { makeTestFarmMapFile, testFarmMap } from "../__mocks__/testFarmMap";
-import { decodeFarmMap } from "./farmMap";
-import type { ICurrentItems } from "./itemPlacement";
+import { planBush } from "../__helpers__/bushes";
+import { testFarmMap } from "../__mocks__/testFarmMap";
 import { planRegionErase } from "./regionErase";
 import {
   findEarlyEnd,
@@ -8,6 +7,7 @@ import {
   getShownDays,
   getShownPlan,
   getShownPlanBuildings,
+  type IPlanThings,
   toStoredBuilding,
 } from "./shownDays";
 import { canShareTile } from "./tileSharing";
@@ -41,6 +41,8 @@ const chair = (x: number, y: number, date: number) =>
   equipment("oak_chair", "oak_chair", x, y, date);
 const wrapper = (x: number, y: number, date: number) =>
   equipment("wrapper", "wrapper", x, y, date);
+const grass = (x: number, y: number, date: number) =>
+  equipment("grass_starter", "grass_starter", x, y, date);
 
 function parsnip(x: number, y: number, datePlanted: number): IPlantedCrop {
   return { cropId: "parsnip", datePlanted, type: "crop", x, y };
@@ -81,25 +83,23 @@ function byTile<T extends IFarmTile>(farmItems: readonly T[]) {
 interface IThings {
   buildings?: IPlannedBuilding[];
   crops?: TPlantedItem[];
-  cutBushes?: ICutBush[];
   equipment?: IInstalledEquipment[];
 }
 
 function planOf({
   buildings = [],
   crops = [],
-  cutBushes = [],
   equipment: installed = [],
-}: IThings): ICurrentItems {
+}: IThings): IPlanThings {
   return {
     currentBuildings: buildings,
     currentCrops: byTile(crops),
-    currentCutBushes: cutBushes,
     currentEquipment: byTile(installed),
+    farmMap: testFarmMap,
   };
 }
 
-const lastDayIn = (plan: ICurrentItems, thing: IPlannedBuilding | TFarmItem) =>
+const lastDayIn = (plan: IPlanThings, thing: IPlannedBuilding | TFarmItem) =>
   getShownDays(plan, thing).lastDay;
 
 // The barn at 10, 30 covers x 10-16 and y 30-33, and the Well at 10, 30
@@ -194,6 +194,49 @@ describe("canShareTile", () => {
       canShareTile(wrapper(at.x, at.y, 0), other, at),
       canShareTile(other, wrapper(at.x, at.y, 9), at),
     ]).toEqual([true, true]);
+  });
+
+  it.each<[string, TFarmItem]>([
+    ["an item", chest(1, 1, 5)],
+    ["a piece of furniture", chair(1, 1, 5)],
+    ["a rug", wrapper(1, 1, 5)],
+    ["a held thing", equipment("wine", "wine", 1, 1, 5, { slot: "held" })],
+  ])("keeps grass under %s, in both orders", (_, other) => {
+    expect([
+      canShareTile(grass(1, 1, 0), other, tile),
+      canShareTile(other, grass(1, 1, 9), tile),
+    ]).toEqual([true, true]);
+  });
+
+  it.each<[string, TFarmItem]>([
+    ["a floor", woodFloor(1, 1, 5)],
+    ["grass", grass(1, 1, 5)],
+    [
+      "blue grass",
+      equipment("blue_grass_starter", "blue_grass_starter", 1, 1, 5),
+    ],
+    ["a crop", parsnip(1, 1, 5)],
+    ["a fruit tree", tree("apple", 1, 1, 5)],
+    ["a tea bush", tree("tea_bush", 1, 1, 5)],
+    ["a wild tree", tree("oak_tree", 1, 1, 5)],
+  ])("does not let grass share a tile with %s, in either order", (_, other) => {
+    expect([
+      canShareTile(grass(1, 1, 0), other, tile),
+      canShareTile(other, grass(1, 1, 9), tile),
+    ]).toEqual([false, false]);
+  });
+
+  // The Cabin at 10, 30 has a porch at 11, 32 that the player walks over.
+  it("lets grass share the tiles of a building that the player walks over, and not a solid tile", () => {
+    const cabin = building("cabin", 10, 30, 5);
+    const porch = { x: 11, y: 32 };
+
+    expect([
+      canShareTile(cabin, grass(11, 32, 9), porch),
+      canShareTile(grass(11, 32, 9), cabin, porch),
+      canShareTile(cabin, grass(11, 31, 9), { x: 11, y: 31 }),
+      canShareTile(building("barn", 10, 30, 5), grass(11, 31, 9), tile),
+    ]).toEqual([true, true, false, false]);
   });
 
   it("does not let 2 rugs share a tile, in either order", () => {
@@ -297,6 +340,63 @@ describe("getShownDays", () => {
     });
 
     expect([lastDayIn(plan, item), lastDayIn(plan, barn)]).toEqual([9, 29]);
+  });
+
+  // The Cabin at 10, 30 has a solid tile at 11, 31 and a porch at 11, 32.
+  it("cuts the grass on all the tiles of a building on its order day, also grass of that day and on its porch, and keeps the grass beside it", () => {
+    const cut = [grass(11, 31, 0), grass(11, 32, 0), grass(12, 32, 10)];
+    const beside = grass(11, 33, 0);
+    const plan = planOf({
+      buildings: [building("cabin", 10, 30, 10)],
+      equipment: [...cut, beside],
+    });
+
+    expect(cut.map((cell) => getShownDays(plan, cell))).toEqual([
+      { firstDay: 0, lastDay: 9 },
+      { firstDay: 0, lastDay: 9 },
+      { firstDay: 10, lastDay: 9 },
+    ]);
+    expect(lastDayIn(plan, beside)).toBeUndefined();
+  });
+
+  it("keeps grass on the porch of a building after its order day, and ends the building at grass on a solid tile", () => {
+    const cabin = building("cabin", 10, 30, 0);
+    const porchGrass = grass(11, 32, 5);
+    const plan = planOf({
+      buildings: [cabin],
+      equipment: [porchGrass],
+    });
+
+    expect([lastDayIn(plan, porchGrass), lastDayIn(plan, cabin)]).toEqual([
+      undefined,
+      undefined,
+    ]);
+    expect(
+      lastDayIn(
+        planOf({ buildings: [cabin], equipment: [grass(11, 31, 5)] }),
+        cabin,
+      ),
+    ).toBe(4);
+  });
+
+  it("does not end grass at a later item, and ends grass at a later floor or crop", () => {
+    const underChest = grass(3, 3, 0);
+    const underFloor = grass(4, 3, 0);
+    const underCrop = grass(5, 3, 0);
+    const plan = planOf({
+      crops: [parsnip(5, 3, 7)],
+      equipment: [
+        underChest,
+        chest(3, 3, 5),
+        underFloor,
+        woodFloor(4, 3, 6),
+        underCrop,
+      ],
+    });
+
+    expect(
+      [underChest, underFloor, underCrop].map((cell) => lastDayIn(plan, cell)),
+    ).toEqual([undefined, 5, 6]);
   });
 
   it("ends the floors under a Well on its order day, also a floor of that day, and keeps them under a barn", () => {
@@ -548,29 +648,14 @@ describe("findEarlyEnd", () => {
 });
 
 describe("getShownPlan", () => {
-  // The medium bush covers 20, 40 and 21, 40.
-  const medium: IFarmBush = { destroyable: true, size: "medium", x: 20, y: 40 };
-  const fixedBush: IFarmBush = {
-    destroyable: false,
-    size: "small",
-    x: 25,
-    y: 40,
-  };
-  const file = makeTestFarmMapFile();
-  file.farm.bushes = [medium, fixedBush];
-  const farmMap = decodeFarmMap("bushes", file);
-
   it("keeps the objects of the plan when nothing ends early, and gives the same objects each time", () => {
     const plan = planOf({ equipment: [chest(3, 3, 0)] });
-    const shown = getShownPlan(plan, testFarmMap);
+    const shown = getShownPlan(plan);
 
     expect(shown.currentCrops).toBe(plan.currentCrops);
     expect(shown.currentEquipment).toBe(plan.currentEquipment);
     expect(shown.currentBuildings).toBe(plan.currentBuildings);
-    expect(shown.currentCutBushes).toBe(plan.currentCutBushes);
-    expect(getShownPlan(plan, testFarmMap).currentEquipment).toBe(
-      shown.currentEquipment,
-    );
+    expect(getShownPlan(plan).currentEquipment).toBe(shown.currentEquipment);
   });
 
   it("has a copy with the shown end of each thing that ends early, and leaves the plan as it is", () => {
@@ -583,27 +668,9 @@ describe("getShownPlan", () => {
     );
     expect(plan.currentEquipment).toEqual(byTile([chest(3, 3, 0), later]));
   });
-
-  it("cuts a bush of the farm map on the day that a thing starts on its tiles, but not a bush that the game cannot cut", () => {
-    const plan = planOf({
-      buildings: [building("barn", 18, 37, 30)],
-      crops: [parsnip(21, 40, 15), parsnip(25, 40, 15)],
-    });
-
-    expect(getShownPlan(plan, farmMap).currentCutBushes).toEqual([
-      { dateCut: 15, x: 20, y: 40 },
-    ]);
-    expect(
-      getShownPlan(
-        { ...plan, currentCutBushes: [{ dateCut: 10, x: 20, y: 40 }] },
-        farmMap,
-      ).currentCutBushes,
-    ).toEqual([{ dateCut: 10, x: 20, y: 40 }]);
-    expect(getShownPlan(plan).currentCutBushes).toBe(plan.currentCutBushes);
-  });
 });
 
-function erase(plan: ICurrentItems, { x, y }: IFarmTile, date: number) {
+function erase(plan: IPlanThings, { x, y }: IFarmTile, date: number) {
   const {
     buildings,
     crops,
@@ -705,5 +772,48 @@ describe("an erase and the shown days", () => {
     expect(after.currentBuildings).toEqual([{ ...well, dateDestroyed: 12 }]);
     expect(after.currentEquipment).toEqual(byTile([floor]));
     expect(lastDayIn(after, floor)).toBe(9);
+  });
+});
+
+// A bush of the farm map starts on day 0, and only a plan from before the
+// bushes were things of the plan has a later thing on its tiles.
+describe("the days of a bush of the farm map", () => {
+  const bush = planBush("medium", { x: 20, y: 40 });
+  const fixedBush = planBush("small", { x: 25, y: 40 }, { destroyable: false });
+
+  it("ends a destroyable bush on the first day of a later thing on any of its tiles, or below a door there", () => {
+    // A barn at 20, 36 has the tile below its door at 21, 40.
+    const barn = building("barn", 20, 36, 7);
+
+    expect(lastDayIn(planOf({ crops: [bush, parsnip(21, 40, 5)] }), bush)).toBe(
+      4,
+    );
+    expect(lastDayIn(planOf({ buildings: [barn], crops: [bush] }), bush)).toBe(
+      6,
+    );
+  });
+
+  it("never ends a bush that the game cannot cut, and does not end the later thing on it", () => {
+    const crop = parsnip(25, 40, 5);
+    const barn = building("barn", 24, 36, 7);
+    const plan = planOf({ buildings: [barn], crops: [fixedBush, crop] });
+
+    expect(getShownDays(plan, fixedBush)).toEqual({ firstDay: 0 });
+    expect(getShownDays(plan, crop)).toEqual(
+      getShownDays(planOf({ crops: [crop] }), crop),
+    );
+  });
+
+  it("shares no tile, also not with a rug or a held thing", () => {
+    const tile = { x: 20, y: 40 };
+
+    expect(
+      [wrapper(20, 40, 0), grass(20, 40, 0), woodFloor(20, 40, 0)].map(
+        (thing) => canShareTile(bush, thing, tile),
+      ),
+    ).toEqual([false, false, false]);
+    expect(
+      canShareTile(bush, { ...chest(20, 40, 0), slot: "held" }, tile),
+    ).toBe(false);
   });
 });

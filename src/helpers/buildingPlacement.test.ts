@@ -178,6 +178,7 @@ describe("checkBuildingToPlace", () => {
         currentBuildings: [...(things.buildings ?? []), early],
         currentCrops: byTile(things.crops ?? []),
         currentEquipment: byTile(things.equipment ?? []),
+        farmMap: testFarmMap,
       };
 
       expect(check(early, things).fits).toBe(true);
@@ -231,6 +232,7 @@ describe("checkBuildingToPlace", () => {
       currentBuildings: [barn],
       currentCrops: {},
       currentEquipment: byTile(floors),
+      farmMap: testFarmMap,
     };
 
     expect(check(barn, { equipment: floors }).fits).toBe(true);
@@ -247,6 +249,7 @@ describe("checkBuildingToPlace", () => {
       currentBuildings: [cabin],
       currentCrops: {},
       currentEquipment: byTile([chest]),
+      farmMap: testFarmMap,
     };
 
     expect(check(cabin, { equipment: [chest] }).fits).toBe(true);
@@ -272,6 +275,7 @@ describe("checkBuildingToPlace", () => {
         currentBuildings: [well],
         currentCrops: {},
         currentEquipment: byTile(floors),
+        farmMap: testFarmMap,
       };
 
       expect(check(well, { equipment: floors }).fits).toBe(true);
@@ -287,6 +291,7 @@ describe("checkBuildingToPlace", () => {
         currentBuildings: [well],
         currentCrops: {},
         currentEquipment: byTile([floor]),
+        farmMap: testFarmMap,
       };
 
       expect(check(well, { equipment: [floor] }).fits).toBe(true);
@@ -336,6 +341,7 @@ describe("checkBuildingToPlace", () => {
           currentBuildings: [barn, silo],
           currentCrops: {},
           currentEquipment: {},
+          farmMap: testFarmMap,
         },
         barn,
       ).lastDay,
@@ -504,6 +510,7 @@ describe("checkBuildingToPlace", () => {
           currentBuildings: [...(things.buildings ?? []), barn],
           currentCrops: byTile(things.crops ?? []),
           currentEquipment: byTile(things.equipment ?? []),
+          farmMap: testFarmMap,
         };
 
         expect(check(barn, things).fits).toBe(true);
@@ -523,6 +530,7 @@ describe("checkBuildingToPlace", () => {
             currentBuildings: [barn, bin],
             currentCrops: {},
             currentEquipment: {},
+            farmMap: testFarmMap,
           },
           bin,
         ),
@@ -740,6 +748,7 @@ describe("a building and a piece of furniture", () => {
       currentBuildings: [cabin],
       currentCrops: {},
       currentEquipment: byTile([chair]),
+      farmMap: testFarmMap,
     };
 
     expect(check(cabin, { equipment: [chair] }).fits).toBe(true);
@@ -783,6 +792,7 @@ describe("a building and a piece of furniture", () => {
           currentBuildings: [cabin],
           currentCrops: {},
           currentEquipment: byTile([chair]),
+          farmMap: testFarmMap,
         },
         cabin,
       ).lastDay,
@@ -799,6 +809,7 @@ describe("a building and a piece of furniture", () => {
           currentBuildings: [barn],
           currentCrops: {},
           currentEquipment: byTile([table]),
+          farmMap: testFarmMap,
         },
         barn,
       ).lastDay,
@@ -827,6 +838,7 @@ describe("a building and a rug", () => {
         currentBuildings: [barn],
         currentCrops: {},
         currentEquipment: byTile(rugs),
+        farmMap: testFarmMap,
       };
 
       expect(check(barn, { equipment: rugs }).fits).toBe(true);
@@ -847,6 +859,7 @@ describe("a building and a rug", () => {
           currentBuildings: [well],
           currentCrops: {},
           currentEquipment: byTile([rug]),
+          farmMap: testFarmMap,
         },
         rug,
       ).lastDay,

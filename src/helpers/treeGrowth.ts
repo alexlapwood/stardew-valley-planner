@@ -1,5 +1,4 @@
 import { trees } from "../data/game/trees.json";
-import { findBushAt, getBushDays } from "./bushes";
 import { type IDaySpan, isOnDay } from "./daySpan";
 import { isInSpot, isOnDefaultBuilding } from "./defaultBuildings";
 import { squareAround } from "./dragPlacement";
@@ -7,13 +6,14 @@ import { forEachTileInRegion, getFarmItemDays } from "./farm";
 import { getFarmItemsOn, isFurnitureItem } from "./furniture";
 import { isFloorItem } from "./items";
 import { getBuildingDays, getFootprint } from "./plannedBuildings";
+import { isGrassThing } from "./planThings";
 import { getShownPlan } from "./shownDays";
 import type { ITreeSchedule } from "./tree";
+import { getWildTreeSchedule } from "./wildTreeGrowth";
 
 export interface IGrowthPlan {
   currentBuildings?: readonly IPlannedBuilding[];
   currentCrops: IFarmCrops;
-  currentCutBushes?: readonly ICutBush[];
   currentEquipment: IFarmEquipment;
   farmMap: IFarmMap;
 }
@@ -23,10 +23,15 @@ interface IBlockerSpan extends IDaySpan, IFarmTile {}
 const alwaysThere: IDaySpan = { firstDay: Number.NEGATIVE_INFINITY };
 
 // The game keeps every item that is not a floor or a piece of furniture as an
-// object.
-function getBlockerKind(farmItem: TFarmItem): TTreeGrowthBlocker {
-  if (farmItem.type === "crop") {
-    return "crop";
+// object, a giant crop as a resource clump, and grass is a terrain feature
+// that does not stop a tree (FruitTree.IsGrowthBlocked).
+function getBlockerKind(farmItem: TFarmItem): TTreeGrowthBlocker | "grass" {
+  if (farmItem.type === "crop" || farmItem.type === "bush") {
+    return farmItem.type;
+  }
+
+  if (farmItem.type === "giantCrop") {
+    return "resourceClump";
   }
 
   if (farmItem.type === "tree") {
@@ -35,6 +40,10 @@ function getBlockerKind(farmItem: TFarmItem): TTreeGrowthBlocker {
 
   if (isFurnitureItem(farmItem.equipmentId)) {
     return "furniture";
+  }
+
+  if (isGrassThing(farmItem)) {
+    return "grass";
   }
 
   return isFloorItem(farmItem.equipmentId) ? "floor" : "object";
@@ -54,28 +63,24 @@ function getBuildingSpans(
     : plannedSpans;
 }
 
-function getBushSpans(
-  { currentCutBushes, farmMap }: IGrowthPlan,
-  x: number,
-  y: number,
-): IDaySpan[] {
-  const bush = findBushAt(farmMap, x, y);
-
-  return bush === undefined ? [] : [getBushDays(bush, currentCutBushes)];
-}
-
 // Each tile of the box of a thing is a blocker, so a big piece of furniture
-// stops a tree beside any of its tiles.
+// stops a tree beside any of its tiles. Only a full-grown wild tree keeps a
+// wild tree small (wildTreeGrowth).
 function getGrowthBlockerSpans(plan: IGrowthPlan, plantedTree: IPlantedTree) {
-  const { growthBlockers, growthClearance } =
-    trees[plantedTree.treeId].placement;
+  const tree = trees[plantedTree.treeId];
   const spans: IBlockerSpan[] = [];
+
+  if (tree.type === "wildTree") {
+    return spans;
+  }
+
+  const { growthBlockers, growthClearance } = tree.placement;
 
   if (growthBlockers === undefined || growthClearance === undefined) {
     return spans;
   }
 
-  const blockers = new Set(growthBlockers);
+  const blockers: ReadonlySet<string> = new Set(growthBlockers);
 
   forEachTileInRegion(squareAround(plantedTree, growthClearance), (x, y) => {
     if (x === plantedTree.x && y === plantedTree.y) {
@@ -84,12 +89,6 @@ function getGrowthBlockerSpans(plan: IGrowthPlan, plantedTree: IPlantedTree) {
 
     if (blockers.has("building")) {
       getBuildingSpans(plan, x, y).forEach((span) => {
-        spans.push({ x, y, ...span });
-      });
-    }
-
-    if (blockers.has("bush")) {
-      getBushSpans(plan, x, y).forEach((span) => {
         spans.push({ x, y, ...span });
       });
     }
@@ -111,7 +110,7 @@ export function getGrowthBlockersOn(
 ) {
   const tiles = new Map<string, IFarmTile>();
 
-  getGrowthBlockerSpans(getShownPlan(plan, plan.farmMap), plantedTree)
+  getGrowthBlockerSpans(getShownPlan(plan), plantedTree)
     .filter((span) => isOnDay(span, date))
     .forEach(({ x, y }) => {
       tiles.set(`${x},${y}`, { x, y });
@@ -183,8 +182,8 @@ function getDateOfGrowth(
 function makeTreeSchedule(
   plan: IGrowthPlan,
   plantedTree: IPlantedTree,
+  { daysToMature, stages }: IFruitTree,
 ): ITreeSchedule {
-  const { daysToMature, stages } = trees[plantedTree.treeId];
   const blockedSpans = getBlockedSpans(
     getGrowthBlockerSpans(plan, plantedTree),
     plantedTree.datePlanted,
@@ -206,13 +205,12 @@ function isSamePlan(a: IGrowthPlan | undefined, b: IGrowthPlan) {
     a !== undefined &&
     a.currentBuildings === b.currentBuildings &&
     a.currentCrops === b.currentCrops &&
-    a.currentCutBushes === b.currentCutBushes &&
     a.currentEquipment === b.currentEquipment &&
     a.farmMap === b.farmMap
   );
 }
 
-// A plan change sets new buildings, crops, cuts or equipment objects and never
+// A plan change sets new buildings, crops or equipment objects and never
 // changes the old ones, so the schedules stay good until one of the objects is
 // new.
 function getPlanSchedules(plan: IGrowthPlan) {
@@ -224,12 +222,26 @@ function getPlanSchedules(plan: IGrowthPlan) {
   return cachedSchedules;
 }
 
-// The blockers are there on the days that they show.
+// The blockers are there on the days that they show. handCrops are the trees
+// in hand, as they are when placed, which only a wild tree needs, because a
+// wild tree in hand can keep a wild tree of the plan small.
 export function getTreeSchedule(
   storedPlan: IGrowthPlan,
   plantedTree: IPlantedTree,
-) {
-  const plan = getShownPlan(storedPlan, storedPlan.farmMap);
+  handCrops?: IFarmCrops,
+): ITreeSchedule {
+  const plan = getShownPlan(storedPlan);
+  const tree = trees[plantedTree.treeId];
+
+  if (tree.type === "wildTree") {
+    return getWildTreeSchedule(
+      plan.farmMap,
+      plan.currentCrops,
+      plantedTree,
+      handCrops,
+    );
+  }
+
   const schedules = getPlanSchedules(plan);
   const { datePlanted, treeId, x, y } = plantedTree;
   const key = `${x},${y},${datePlanted},${treeId}`;
@@ -239,7 +251,7 @@ export function getTreeSchedule(
     return cached;
   }
 
-  const schedule = makeTreeSchedule(plan, plantedTree);
+  const schedule = makeTreeSchedule(plan, plantedTree, tree);
   schedules.set(key, schedule);
 
   return schedule;

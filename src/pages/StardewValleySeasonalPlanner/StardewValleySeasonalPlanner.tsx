@@ -14,9 +14,8 @@ import Farm from "../../components/Farm/Farm";
 import Header from "../../components/Header/Header";
 import PlanView from "../../components/PlanView/PlanView";
 import SideMenu from "../../components/SideMenu/SideMenu";
+import { isInSeasonInHand } from "../../components/SideMenu/sideMenuItems";
 import Toolbar from "../../components/Toolbar/Toolbar";
-import { crops } from "../../data/game/crops.json";
-import { getSeasonName } from "../../helpers/date";
 import {
   hasDevFarmSwitch,
   parseDevFarmSwitch,
@@ -83,18 +82,9 @@ export const StardewValleySeasonalPlanner: Component<Props> = ({
   function changeDate(date: number) {
     const currentItem = selectedItem();
 
-    if (currentItem === undefined || currentItem.type !== "crop") {
-      setDate(date);
-      return;
-    }
-
-    const isInSeason =
-      Object.hasOwn(crops, currentItem.id) &&
-      crops[currentItem.id].seasons.includes(getSeasonName(date));
-
     setDate(date);
 
-    if (!isInSeason) {
+    if (currentItem !== undefined && !isInSeasonInHand(currentItem, date)) {
       setSelectedItem(undefined);
     }
   }

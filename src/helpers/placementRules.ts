@@ -1,9 +1,10 @@
+import { giantCrops } from "../data/game/giantCrops.json";
+import { grass } from "../data/game/grass.json";
 import {
   getPlacementFlags,
   getTileFlagsOverDays,
   type ITileFlagsOverDays,
 } from "./buildingTileRules";
-import { findBushAt, findBushOver } from "./bushes";
 import { isCrabPot } from "./crabPots";
 import type { IDaySpan } from "./daySpan";
 import {
@@ -14,8 +15,8 @@ import {
 import { flagsAt, isOnMap } from "./farmMap";
 import { isFurnitureItem } from "./furniture";
 import { canPlaceFurnitureOn } from "./furnitureTileRules";
-import { isHeldOnlyItem } from "./holders";
-import { getItemSkin, isFloorItem } from "./items";
+import { isHeldOnlyItem, isTapper } from "./holders";
+import { getItemSkin, isFloorItem, isGrassItem } from "./items";
 import {
   getPlacedBuildingsOver,
   isOnPlannedBuilding,
@@ -27,11 +28,9 @@ type TPlacedEquipment = Pick<IInstalledEquipment, "equipmentId" | "skin">;
 
 // A thing stays on its tile for some days, and the planned buildings change
 // the tiles from day to day, so a thing fits only a tile that takes it on each
-// of its days. With no days, only the fixed buildings change the tiles, and no
-// bush is cut.
+// of its days. With no days, only the fixed buildings change the tiles.
 export interface IPlacementDays extends IDaySpan {
   buildings: readonly IPlannedBuilding[];
-  cutBushes?: readonly ICutBush[];
 }
 
 function getTileFlags(
@@ -73,18 +72,19 @@ function isOnBuilding(
   );
 }
 
-// A bush is a terrain feature that the player cannot walk through, so the game
-// does not hoe its tiles or put an item, a floor or a sapling on them
-// (GameLocation.IsTileOccupiedBy, Bush.isPassable).
-function isBushInTheWay(
+// A building stops the player only on the solid tiles of its collision map
+// (Building.isTilePassable), not on all of its footprint, such as the open
+// tile of the Pet Bowl. With no days, only the fixed buildings stand.
+function isOnSolidBuildingTile(
   map: IFarmMap,
   x: number,
   y: number,
   days?: IPlacementDays,
 ) {
-  return days === undefined
-    ? findBushAt(map, x, y) !== undefined
-    : findBushOver(map, { x, y }, days, days.cutBushes) !== undefined;
+  return [
+    ...getDefaultBuildings(map),
+    ...(days === undefined ? [] : getPlacedBuildingsOver(days.buildings, days)),
+  ].some((placedBuilding) => isSolidBuildingTile(placedBuilding, x, y));
 }
 
 // The game plants a seed like a floor, as an item that the player can walk
@@ -99,9 +99,26 @@ export function canPlantAt(
   const { floorable, tillable } = map.ruleFlags;
 
   return (
+    flags !== undefined && hasFlags(flags.onEveryDay, tillable | floorable)
+  );
+}
+
+// The game makes a giant crop from the crops on each tile of its footprint
+// (Crop.TryGrowGiantCrop), so each tile takes a seed, and the export marks
+// the tiles of its rule.
+export function canPlaceGiantCropAt(
+  map: IFarmMap,
+  giantCropId: string,
+  { x, y }: IFarmTile,
+  days?: IPlacementDays,
+) {
+  const flags = getTileFlags(map, x, y, days);
+  const wanted = map.ruleFlags[giantCrops[giantCropId].tileRule];
+
+  return (
     flags !== undefined &&
-    hasFlags(flags.onEveryDay, tillable | floorable) &&
-    !isBushInTheWay(map, x, y, days)
+    hasFlags(flags.onEveryDay, wanted) &&
+    canPlantAt(map, x, y, days)
   );
 }
 
@@ -123,8 +140,28 @@ export function canPlantSaplingAt(
     hasFlags(flags.onEveryDay, floorable) &&
     !hasFlags(flags.onSomeDay, blocked) &&
     map.saplings[y * map.width + x] === saplingTile &&
-    !isOnBuilding(map, x, y, days) &&
-    !isBushInTheWay(map, x, y, days)
+    !isOnBuilding(map, x, y, days)
+  );
+}
+
+// The export writes the tiles that take a wild tree seed on the bare map
+// (Object.canPlaceWildTreeSeed), so the rule still needs the buildings, as for
+// a sapling. The seed also goes on tilled soil, which the plan has only under
+// a crop, and a crop is in the way.
+export function canPlantWildTreeAt(
+  map: IFarmMap,
+  x: number,
+  y: number,
+  days?: IPlacementDays,
+) {
+  const flags = getTileFlags(map, x, y, days);
+  const { blocked, wildTreeSeed } = map.ruleFlags;
+
+  return (
+    flags !== undefined &&
+    hasFlags(flags.onEveryDay, wildTreeSeed) &&
+    !hasFlags(flags.onSomeDay, blocked) &&
+    !isOnBuilding(map, x, y, days)
   );
 }
 
@@ -143,8 +180,30 @@ export function canWaterAt(
   );
 }
 
-// x and y are 1 tile of the box of the equipment. A held-only object goes
-// only in a holder (holders), and a crab pot only on water (crabPots).
+// The game puts grass on ground that the player walks over, as a floor, and on
+// the tiles of a building that the player walks over. The plan has tilled
+// soil only under a crop, and a crop does not share its tile with grass
+// (tileSharing), so the soil rule needs no check here.
+function canGrowGrassAt(
+  map: IFarmMap,
+  x: number,
+  y: number,
+  flags: ITileFlagsOverDays,
+  days?: IPlacementDays,
+) {
+  const { onPassableBuildingTiles, tileRule } = grass.placement;
+  const isOnBuildingInTheWay = onPassableBuildingTiles
+    ? isOnSolidBuildingTile(map, x, y, days)
+    : isOnBuilding(map, x, y, days);
+
+  return (
+    hasFlags(flags.onEveryDay, map.ruleFlags[tileRule]) && !isOnBuildingInTheWay
+  );
+}
+
+// x and y are 1 tile of the box of the equipment. A held-only object and a
+// tapper go only in a holder (holders), and a crab pot only on water
+// (crabPots).
 export function canInstallAt(
   map: IFarmMap,
   equipment: TPlacedEquipment,
@@ -157,7 +216,7 @@ export function canInstallAt(
   if (
     flags === undefined ||
     isHeldOnlyItem(equipment.equipmentId) ||
-    isBushInTheWay(map, x, y, days)
+    isTapper(equipment)
   ) {
     return false;
   }
@@ -174,6 +233,10 @@ export function canInstallAt(
 
   if (isFloorItem(equipment.equipmentId)) {
     return hasFlags(flags.onEveryDay, floorable);
+  }
+
+  if (isGrassItem(equipment.equipmentId)) {
+    return canGrowGrassAt(map, x, y, flags, days);
   }
 
   if (hasFlags(flags.onSomeDay, blocked)) {
@@ -196,21 +259,6 @@ export function canBuildAt(
   );
 }
 
-// A building stops the player only on the solid tiles of its collision map
-// (Building.isTilePassable), not on all of its footprint, such as the open
-// tile of the Pet Bowl.
-function isOnSolidBuildingTile(
-  map: IFarmMap,
-  x: number,
-  y: number,
-  days: IPlacementDays,
-) {
-  return [
-    ...getDefaultBuildings(map),
-    ...getPlacedBuildingsOver(days.buildings, days),
-  ].some((placedBuilding) => isSolidBuildingTile(placedBuilding, x, y));
-}
-
 // The flags have no walkable flag, and the blocked flag is no help, because
 // NoFurniture stops solid items but not the player. The export reads the floor
 // rule of the bare map with the game's passable check (isTilePassable), so a
@@ -224,7 +272,6 @@ export function canWalkAt(
 ) {
   return (
     hasFlags(flagsAt(map, x, y), map.ruleFlags.floorable) &&
-    !isOnSolidBuildingTile(map, x, y, days) &&
-    !isBushInTheWay(map, x, y, days)
+    !isOnSolidBuildingTile(map, x, y, days)
   );
 }

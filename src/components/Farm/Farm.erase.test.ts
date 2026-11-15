@@ -1,17 +1,14 @@
-import { makeTestFarmMapFile } from "../../__mocks__/testFarmMap";
-import { decodeFarmMap } from "../../helpers/farmMap";
+import { planBush } from "../../__helpers__/bushes";
+import { testFarmMap as farmMap } from "../../__mocks__/testFarmMap";
 import type { ICurrentItems } from "../../helpers/itemPlacement";
-import { planRegionErase } from "../../helpers/regionErase";
 import {
   buildings,
   crops,
-  cutBushes,
   equipment,
   houseColorPaints,
   houseUpgrades,
   setBuildings,
   setCrops,
-  setCutBushes,
   setEquipment,
   setHouseColorPaints,
   setHouseUpgrades,
@@ -21,17 +18,8 @@ import { eraseRegion } from "./Farm.erase";
 import { getPlanNotice } from "./Farm.notice";
 
 // The medium bush covers 10, 20 and 11, 20.
-const medium: IFarmBush = { destroyable: true, size: "medium", x: 10, y: 20 };
-const fixedSmall: IFarmBush = {
-  destroyable: false,
-  size: "small",
-  x: 15,
-  y: 20,
-};
-
-const file = makeTestFarmMapFile();
-file.farm.bushes = [medium, fixedSmall];
-const farmMap = decodeFarmMap("bushes", file);
+const medium = planBush("medium", { x: 10, y: 20 });
+const fixedSmall = planBush("small", { x: 15, y: 20 }, { destroyable: false });
 
 function parsnip(x: number, y: number, datePlanted: number): IPlantedCrop {
   return { cropId: "parsnip", datePlanted, type: "crop", x, y };
@@ -59,7 +47,6 @@ function currentItems(): ICurrentItems {
   return {
     currentBuildings: buildings(),
     currentCrops: crops(),
-    currentCutBushes: cutBushes(),
     currentEquipment: equipment(),
     currentHouseColorPaints: houseColorPaints(),
     currentHouseUpgrades: houseUpgrades(),
@@ -80,7 +67,6 @@ function erase(highlightedRegion: ReturnType<typeof region>, date: number) {
 beforeEach(() => {
   setBuildings([]);
   setCrops({});
-  setCutBushes([]);
   setEquipment({});
   setHouseColorPaints([]);
   setHouseUpgrades([]);
@@ -211,56 +197,70 @@ describe("eraseRegion on the farmhouse", () => {
   });
 });
 
+const bushesOn = (x: number) => crops()[20][x];
+
 describe("eraseRegion with the bushes of the farm map", () => {
-  it("cuts a destroyable bush and erases the crops of the same drag in one action", () => {
-    setCrops({ 18: { 9: [parsnip(9, 18, 9)] } });
+  beforeEach(() => {
+    setCrops({ 20: { 10: [medium], 15: [fixedSmall] } });
+  });
+
+  it("ends a destroyable bush and erases the crops of the same drag in one action", () => {
+    setCrops({ ...crops(), 18: { 9: [parsnip(9, 18, 9)] } });
 
     erase(region(9, 10, 18, 20), 10);
 
-    expect(cutBushes()).toEqual([{ dateCut: 10, x: 10, y: 20 }]);
+    expect(bushesOn(10)).toEqual([{ ...medium, dateDestroyed: 10 }]);
     expect(crops()[18][9][0].dateDestroyed).toBe(10);
   });
 
-  it("gives the bush back with an erase on the date of its cut, and takes the crop planted there on that date out of the plan", () => {
-    setCutBushes([{ dateCut: 10, x: 10, y: 20 }]);
-    setCrops({ 20: { 11: [parsnip(11, 20, 10)] } });
+  it("takes the bush out of the plan with an erase on day 0", () => {
+    erase(region(11, 11, 20, 20), 0);
+
+    expect(bushesOn(10)).toEqual([]);
+    expect(bushesOn(15)).toEqual([fixedSmall]);
+  });
+
+  it.each([10, 15])(
+    "does not bring the bush back with a 2nd erase on day %i, on or after its end",
+    (date) => {
+      const onBush = region(10, 10, 20, 20);
+
+      erase(onBush, 10);
+      const ended = crops();
+      erase(onBush, date);
+
+      expect(bushesOn(10)).toEqual([{ ...medium, dateDestroyed: 10 }]);
+      expect(crops()).toBe(ended);
+    },
+  );
+
+  it("takes the crop that was planted on the tile of the bush on the day of its end, and keeps the bush ended", () => {
+    const ended = { ...medium, dateDestroyed: 10 };
+    setCrops({ 20: { 10: [ended], 11: [parsnip(11, 20, 10)] } });
 
     erase(region(11, 11, 20, 20), 10);
 
-    expect(cutBushes()).toEqual([]);
+    expect(bushesOn(10)).toEqual([ended]);
     expect(crops()[20][11]).toEqual([]);
   });
 
-  it("moves a later cut to the earlier date of the erase, and shows it as a cut", () => {
+  it("moves a later end to the earlier day of the erase", () => {
     const summer1 = 28;
     const spring5 = 4;
-    const highlightedRegion = region(11, 11, 20, 20);
-    setCutBushes([{ dateCut: summer1, x: 10, y: 20 }]);
+    setCrops({ 20: { 10: [{ ...medium, dateDestroyed: summer1 }] } });
 
-    expect(
-      planRegionErase(currentItems(), farmMap, highlightedRegion, spring5)
-        .bushes,
-    ).toEqual({
-      backTiles: [],
-      cutBushes: [{ dateCut: spring5, x: 10, y: 20 }],
-      cutTiles: [
-        { x: 10, y: 20 },
-        { x: 11, y: 20 },
-      ],
-    });
+    erase(region(11, 11, 20, 20), spring5);
 
-    erase(highlightedRegion, spring5);
-
-    expect(cutBushes()).toEqual([{ dateCut: spring5, x: 10, y: 20 }]);
+    expect(bushesOn(10)).toEqual([{ ...medium, dateDestroyed: spring5 }]);
   });
 
   it("leaves a bush that the game cannot cut, and shows no notice for it", () => {
-    const before = cutBushes();
+    const before = crops();
     const highlightedRegion = region(15, 15, 20, 20);
 
     erase(highlightedRegion, 10);
 
-    expect(cutBushes()).toBe(before);
+    expect(crops()).toBe(before);
     expect(
       getPlanNotice({
         currentItems: currentItems(),

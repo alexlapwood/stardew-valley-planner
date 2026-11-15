@@ -1,32 +1,23 @@
-import { makeTestFarmMapFile } from "../__mocks__/testFarmMap";
+import { byTile, planBush } from "../__helpers__/bushes";
 import { bushes as bushKinds } from "../data/game/bushes.json";
 import {
-  findBushAt,
-  findBushOver,
-  getBushDays,
-  getBushesOn,
+  findBushOn,
   getBushFootprint,
   getBushSprite,
   getBushTiles,
   isBushFlipped,
-  isBushHereOn,
+  isBushHereToday,
+  toPlanBush,
 } from "./bushes";
-import { decodeFarmMap } from "./farmMap";
+import { getFarmItemDays } from "./farm";
 
 const exportedFarms = import.meta.glob<IFarmMapFile>(
   "../../public/data/game/farms/*.json",
   { eager: true, import: "default" },
 );
 
-const medium: IFarmBush = { destroyable: true, size: "medium", x: 10, y: 30 };
-const small: IFarmBush = { destroyable: false, size: "small", x: 20, y: 30 };
-
-function mapWithBushes(bushes: IFarmBush[]) {
-  const file = makeTestFarmMapFile();
-  file.farm.bushes = bushes;
-
-  return decodeFarmMap("bushes", file);
-}
+const medium = planBush("medium", { x: 10, y: 30 });
+const small = planBush("small", { x: 20, y: 30 }, { destroyable: false });
 
 describe("bush footprints", () => {
   it.each<[TBushSize, number]>([
@@ -35,7 +26,7 @@ describe("bush footprints", () => {
     ["large", 3],
     ["walnut", 2],
   ])("gives a %s bush 1 row of %i tiles from its first tile", (size, width) => {
-    const bush: IFarmBush = { destroyable: true, size, x: 4, y: 9 };
+    const bush = planBush(size, { x: 4, y: 9 });
 
     expect(getBushFootprint(bush)).toEqual({ height: 1, width, x: 4, y: 9 });
     expect(getBushTiles(bush)).toEqual(
@@ -44,54 +35,87 @@ describe("bush footprints", () => {
   });
 
   it("finds the bush on each tile of its footprint, and not on the rows that its sprite covers", () => {
-    const map = mapWithBushes([medium, small]);
+    const crops = byTile<TPlantedItem>([medium, small]);
+    const findOn = (x: number, y: number) => findBushOn(crops, { x, y }, 5);
 
-    expect(findBushAt(map, 10, 30)).toBe(medium);
-    expect(findBushAt(map, 11, 30)).toBe(medium);
-    expect(findBushAt(map, 20, 30)).toBe(small);
+    expect(findOn(10, 30)).toBe(medium);
+    expect(findOn(11, 30)).toBe(medium);
+    expect(findOn(20, 30)).toBe(small);
     expect(
       [
         [12, 30],
         [10, 29],
         [10, 28],
         [10, 31],
-        [-1, 30],
-      ].map(([x, y]) => findBushAt(map, x, y)),
+        [9, 30],
+      ].map(([x, y]) => findOn(x, y)),
     ).toEqual([undefined, undefined, undefined, undefined, undefined]);
+  });
+
+  it("finds no bush in the other things of a tile", () => {
+    const parsnip: IPlantedCrop = {
+      cropId: "parsnip",
+      datePlanted: 0,
+      type: "crop",
+      x: 11,
+      y: 30,
+    };
+
+    expect(findBushOn(byTile([parsnip]), { x: 11, y: 30 }, 5)).toBeUndefined();
   });
 });
 
 describe("bush days", () => {
-  const cut: ICutBush = { dateCut: 12, x: 10, y: 30 };
+  const cut = { ...medium, dateDestroyed: 12 };
 
-  it("keeps a bush with no cut on the farm on every day", () => {
-    expect(getBushDays(medium)).toEqual({
-      firstDay: Number.NEGATIVE_INFINITY,
+  it("keeps a bush with no end on the farm from day 0 on every day", () => {
+    expect(getFarmItemDays(medium)).toEqual({
+      firstDay: 0,
       lastDay: undefined,
     });
-    expect(isBushHereOn(medium, [], 400)).toBe(true);
+    expect(isBushHereToday(medium, 400)).toBe(true);
   });
 
-  it("takes a cut bush off the farm from the date of the cut", () => {
-    expect(getBushDays(medium, [cut])).toEqual({
-      firstDay: Number.NEGATIVE_INFINITY,
-      lastDay: 11,
-    });
-    expect(
-      [11, 12, 13].map((date) => isBushHereOn(medium, [cut], date)),
-    ).toEqual([true, false, false]);
-    expect(getBushesOn(mapWithBushes([medium, small]), [cut], 12)).toEqual([
-      small,
+  it("takes an erased bush off the farm from the day of the erase", () => {
+    expect(getFarmItemDays(cut)).toEqual({ firstDay: 0, lastDay: 11 });
+    expect([11, 12, 13].map((date) => isBushHereToday(cut, date))).toEqual([
+      true,
+      false,
+      false,
     ]);
+    expect(findBushOn(byTile([cut]), { x: 11, y: 30 }, 11)).toBe(cut);
+    expect(findBushOn(byTile([cut]), { x: 11, y: 30 }, 12)).toBeUndefined();
   });
+});
 
-  it("finds the bush over some of the days of a thing", () => {
-    const map = mapWithBushes([medium]);
-    const tile = { x: 11, y: 30 };
+describe("toPlanBush", () => {
+  it("keeps the size, the tile, the destroyable flag and the noShadow flag of the map bush, from day 0", () => {
+    const mapBush: IFarmBush = {
+      destroyable: false,
+      noShadow: true,
+      size: "large",
+      x: 3,
+      y: 4,
+    };
 
-    expect(findBushOver(map, tile, { firstDay: 5 }, [cut])).toBe(medium);
-    expect(findBushOver(map, tile, { firstDay: 12 }, [cut])).toBeUndefined();
-    expect(findBushOver(map, tile, { firstDay: 400 })).toBe(medium);
+    expect(toPlanBush(mapBush)).toEqual({
+      datePlanted: 0,
+      destroyable: false,
+      noShadow: true,
+      size: "large",
+      type: "bush",
+      x: 3,
+      y: 4,
+    });
+    expect(toPlanBush({ ...mapBush, noShadow: undefined }, 7)).toEqual({
+      dateDestroyed: 7,
+      datePlanted: 0,
+      destroyable: false,
+      size: "large",
+      type: "bush",
+      x: 3,
+      y: 4,
+    });
   });
 });
 

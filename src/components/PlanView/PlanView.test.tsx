@@ -5,7 +5,7 @@ import {
   createMemoryPlanStorage,
   type IMemoryPlanStorage,
 } from "../../__mocks__/memoryPlanStorage";
-import { type IPlan, newFarmData } from "../../state/plan";
+import { type IPlan, newFarmData, noFarmPlants } from "../../state/plan";
 import { createPlanStore, type TPlanStore } from "../../state/planStore";
 import Header from "../Header/Header";
 import PlanView from "./PlanView";
@@ -160,7 +160,9 @@ describe("<PlanView />", () => {
       buildings: [{ building: "coop", x: 54, y: 9 }],
       items: [{ item: "fence", skin: "gate", x: 62, y: 13 }],
     };
-    const loadStart = vi.fn((_farm: string) => Promise.resolve(start));
+    const loadStart = vi.fn((_farm: string) =>
+      Promise.resolve({ ...noFarmPlants, start }),
+    );
     const store = createPlanStore(storage, undefined, loadStart);
     await store.start();
     renderPlanView(store);

@@ -1,22 +1,117 @@
-import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { fireEvent, render, screen, within } from "@solidjs/testing-library";
+import { type ComponentProps, createSignal } from "solid-js";
 
 import { readTooltip } from "../../../__helpers__/tooltip";
-import { trees } from "../../../data/game/trees.json";
+import { wildTree } from "../../../__helpers__/trees";
+import { treeRowKeys } from "../sideMenuItems";
 import TreeMenu from "./TreeMenu";
+
+type TMenuProps = ComponentProps<typeof TreeMenu>;
 
 const spring = 0;
 const fall = 56;
+const winter = 84;
 
-function tooltip(treeId: string, date: number) {
-  render(() => (
+const fontCharacterWidth = 8;
+const fontFirstCode = 32;
+
+const greenRainLooks = [
+  "green_rain_tree_bushy",
+  "green_rain_tree_leafy",
+  "green_rain_tree_fern",
+];
+
+// The hand changes as the page changes it.
+function renderTreeMenu(props: Partial<TMenuProps> = {}) {
+  const [openDropdownId, setOpenDropdownId] = createSignal<string>();
+  const [selectedItem, setSelectedItem] = createSignal<ISelectedItem>();
+  const selectTree = vitest.fn((treeId: string) => {
+    setSelectedItem({ id: treeId, type: "tree" });
+  });
+
+  const result = render(() => (
     <TreeMenu
-      date={date}
-      selectTree={vitest.fn()}
-      treeIds={Object.keys(trees)}
+      date={spring}
+      openDropdownId={openDropdownId()}
+      selectTree={selectTree}
+      selectedItem={selectedItem()}
+      setOpenDropdownId={setOpenDropdownId}
+      {...props}
     />
   ));
 
+  return { ...result, selectedItem, selectTree };
+}
+
+function tooltip(treeId: string, date: number) {
+  renderTreeMenu({ date });
+
   return readTooltip(screen.getByTestId(`tree--${treeId}`));
+}
+
+function rows() {
+  return Array.from(
+    document.querySelectorAll<HTMLElement>(".TreeMenu > div > .sdv-list-item"),
+  );
+}
+
+function greenRainRow() {
+  const row = rows().find(
+    (candidate) =>
+      candidate.dataset.testid?.startsWith("tree--green_rain_tree_") === true,
+  );
+
+  if (row === undefined) {
+    throw new Error("There is no Green Rain Tree row.");
+  }
+
+  return row;
+}
+
+function openLooks() {
+  fireEvent.click(within(greenRainRow()).getByTestId("tree-dropdown--trigger"));
+}
+
+function lookRows() {
+  return Array.from(
+    document.querySelectorAll<HTMLElement>(
+      ".TreeMenu .margin-left > .sdv-list-item",
+    ),
+  );
+}
+
+function lookRow(treeId: string) {
+  const row = lookRows().find(
+    (candidate) => candidate.dataset.testid === `tree--${treeId}`,
+  );
+
+  if (row === undefined) {
+    throw new Error(`The ▾ has no ${treeId} look.`);
+  }
+
+  return row;
+}
+
+// BigText draws each character as a sprite of the font, in code order.
+function readName(row: HTMLElement) {
+  return Array.from(
+    row.querySelectorAll<HTMLElement>(".BigText .sprite"),
+    (sprite) =>
+      String.fromCodePoint(
+        Math.abs(Number(sprite.style.backgroundPosition.split("px")[0])) /
+          fontCharacterWidth +
+          fontFirstCode,
+      ),
+  ).join("");
+}
+
+function iconPosition(row: HTMLElement) {
+  return row.querySelector<HTMLElement>(".sdv-list-item-icon .sprite")?.style
+    .backgroundPosition;
+}
+
+function spritePosition([x, y]: TSpriteRect) {
+  return `${-x}px ${-y}px`;
 }
 
 describe("<TreeMenu />", () => {
@@ -45,9 +140,7 @@ describe("<TreeMenu />", () => {
   });
 
   it("draws the game icon of the trade item on the cost line", () => {
-    render(() => (
-      <TreeMenu date={spring} selectTree={vitest.fn()} treeIds={["banana"]} />
-    ));
+    renderTreeMenu();
 
     fireEvent.focusIn(screen.getByTestId("tree--banana"));
 
@@ -61,22 +154,196 @@ describe("<TreeMenu />", () => {
     ]);
   });
 
+  it("lists the fruit trees, the tea bush and the wild trees as 1 A-Z list, with no heading", () => {
+    renderTreeMenu();
+
+    const names = rows().map(readName);
+
+    expect(names).toEqual([
+      "Apple",
+      "Apricot",
+      "Banana",
+      "Cherry",
+      "Green Rain Tree",
+      "Mahogany Tree",
+      "Mango",
+      "Maple Tree",
+      "Mushroom Tree",
+      "Mystic Tree",
+      "Oak Tree",
+      "Orange",
+      "Peach",
+      "Pine Tree",
+      "Pomegranate",
+      "Tea Bush",
+    ]);
+    expect(rows()).toHaveLength(treeRowKeys.length);
+    expect(screen.queryAllByRole("heading", { hidden: true })).toEqual([]);
+  });
+
+  it.each(["oak_tree", "green_rain_tree_bushy"])(
+    "shows the %s row with the icon of its seed and no tooltip",
+    (treeId) => {
+      renderTreeMenu();
+
+      const row = screen.getByTestId(`tree--${treeId}`);
+
+      expect(iconPosition(row)).toBe(
+        spritePosition(wildTree(treeId).sprites.seed),
+      );
+      expect(readTooltip(row)).toBeNull();
+    },
+  );
+
   it("never shows profit", () => {
-    render(() => (
-      <TreeMenu
-        date={spring}
-        selectTree={vitest.fn()}
-        treeIds={Object.keys(trees)}
-      />
-    ));
+    renderTreeMenu();
+    openLooks();
 
     expect(
-      Object.keys(trees).filter(
-        (treeId) =>
-          readTooltip(screen.getByTestId(`tree--${treeId}`))?.includes(
-            "Profit",
-          ) === true,
+      [...rows(), ...lookRows()].filter(
+        (row) => readTooltip(row)?.includes("Profit") === true,
       ),
     ).toEqual([]);
+  });
+
+  describe("Green Rain Tree", () => {
+    it("has the ▾ only on its row, which opens the Bushy, Leafy and Fern looks", () => {
+      renderTreeMenu();
+
+      expect(
+        rows()
+          .filter(
+            (row) =>
+              within(row).queryByTestId("tree-dropdown--trigger") !== null,
+          )
+          .map(readName),
+      ).toEqual(["Green Rain Tree"]);
+      expect(lookRows()).toEqual([]);
+
+      openLooks();
+
+      expect(lookRows().map((row) => row.dataset.testid)).toEqual(
+        greenRainLooks.map((treeId) => `tree--${treeId}`),
+      );
+      expect(lookRows().map(readName)).toEqual(["Bushy", "Leafy", "Fern"]);
+    });
+
+    it("shows each look as its full-grown tree in the season, shrunk to fit, or its stump in a season that it is a stump", () => {
+      renderTreeMenu({ date: winter });
+      openLooks();
+
+      const fern = wildTree("green_rain_tree_fern").sprites.seasons.winter;
+      const bushy = wildTree("green_rain_tree_bushy").sprites.seasons.winter;
+
+      expect(fern?.stump).toBeDefined();
+      expect(bushy?.mature).toBeDefined();
+      expect(iconPosition(lookRow("green_rain_tree_fern"))).toBe(
+        spritePosition(fern?.stump ?? [0, 0, 0, 0]),
+      );
+      expect(iconPosition(lookRow("green_rain_tree_bushy"))).toBe(
+        spritePosition(bushy?.mature ?? [0, 0, 0, 0]),
+      );
+      expect(
+        lookRows().map(
+          (row) =>
+            row.querySelector<HTMLElement>(".sdv-list-item-icon > .FitSprite")
+              ?.style.width,
+        ),
+      ).toEqual(["16px", "16px", "16px"]);
+    });
+
+    it("picks the first look with its row before a look is picked", () => {
+      const { selectTree, selectedItem } = renderTreeMenu();
+
+      fireEvent.click(greenRainRow());
+
+      expect(selectTree).toHaveBeenCalledExactlyOnceWith(
+        "green_rain_tree_bushy",
+      );
+      expect(selectedItem()).toEqual({
+        id: "green_rain_tree_bushy",
+        type: "tree",
+      });
+      expect(greenRainRow().classList).toContain("selected");
+    });
+
+    it("puts the picked look in hand, closes the ▾, and picks that look again with its row", () => {
+      const { selectTree } = renderTreeMenu();
+
+      openLooks();
+      fireEvent.click(lookRow("green_rain_tree_fern"));
+
+      expect(lookRows()).toEqual([]);
+      expect(greenRainRow().dataset.testid).toBe("tree--green_rain_tree_fern");
+      expect(greenRainRow().classList).toContain("selected");
+
+      openLooks();
+
+      expect(
+        lookRows()
+          .filter((row) => row.classList.contains("selected"))
+          .map((row) => row.dataset.testid),
+      ).toEqual(["tree--green_rain_tree_fern"]);
+
+      fireEvent.click(greenRainRow());
+
+      expect(selectTree.mock.calls).toEqual([
+        ["green_rain_tree_fern"],
+        ["green_rain_tree_fern"],
+      ]);
+    });
+
+    it("closes the ▾ with Esc", () => {
+      renderTreeMenu();
+
+      openLooks();
+      fireEvent.keyDown(document, { key: "Escape" });
+
+      expect(lookRows()).toEqual([]);
+    });
+
+    it("shows only the looks whose name matches, and all the looks when the name of the row matches", () => {
+      const [search, setSearch] = createSignal("FERN");
+
+      renderTreeMenu({
+        get search() {
+          return search();
+        },
+      });
+      openLooks();
+
+      expect(greenRainRow().dataset.testid).toBe("tree--green_rain_tree_fern");
+      expect(lookRows().map((row) => row.dataset.testid)).toEqual([
+        "tree--green_rain_tree_fern",
+      ]);
+
+      setSearch("green rain");
+
+      expect(lookRows().map((row) => row.dataset.testid)).toEqual(
+        greenRainLooks.map((treeId) => `tree--${treeId}`),
+      );
+    });
+
+    it("hides its row and keeps the picked look when the search does not find it", () => {
+      const [shownRowKeys, setShownRowKeys] = createSignal<ReadonlySet<string>>(
+        new Set(treeRowKeys),
+      );
+
+      renderTreeMenu({
+        get shownRowKeys() {
+          return shownRowKeys();
+        },
+      });
+      openLooks();
+      fireEvent.click(lookRow("green_rain_tree_leafy"));
+      setShownRowKeys(new Set(["apple"]));
+
+      expect(greenRainRow().parentElement?.classList).toContain("hidden");
+
+      setShownRowKeys(new Set(treeRowKeys));
+
+      expect(greenRainRow().parentElement?.classList).not.toContain("hidden");
+      expect(greenRainRow().dataset.testid).toBe("tree--green_rain_tree_leafy");
+    });
   });
 });

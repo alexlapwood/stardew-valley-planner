@@ -1,3 +1,4 @@
+import { findBushOn } from "./bushes";
 import { type IPlacedBuilding, isInSpot } from "./defaultBuildings";
 import {
   canPlantAt,
@@ -43,18 +44,18 @@ function canGrowHarvestAt(
 
 // shownBuildings are the buildings that stand on the date, with the building
 // of the preview. The preview building is not in the plan, so the tile rules
-// of the plan do not take its tiles off.
+// of the plan do not take its tiles off. farmItems are the things as they
+// show, and nothing grows on a bush.
 export function getJunimoAreaMap(
   shownBuildings: readonly TAreaBuilding[],
   farmMap: IFarmMap,
   date: number,
   plannedBuildings: readonly IPlannedBuilding[],
-  cutBushes?: readonly ICutBush[],
+  farmItems: IFarmItems<readonly TFarmItem[]> = {},
 ) {
   const areaMap: number[][] = [];
   const days: IPlacementDays = {
     buildings: plannedBuildings,
-    cutBushes,
     firstDay: date,
     lastDay: date,
   };
@@ -65,7 +66,8 @@ export function getJunimoAreaMap(
     if (
       areaMap[x]?.[y] !== undefined ||
       isOnShownBuilding(x, y) ||
-      !canGrowHarvestAt(farmMap, x, y, days)
+      !canGrowHarvestAt(farmMap, x, y, days) ||
+      findBushOn(farmItems, { x, y }, date) !== undefined
     ) {
       return;
     }

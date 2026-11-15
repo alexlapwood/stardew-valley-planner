@@ -1,3 +1,4 @@
+import { sameItemImages } from "../__helpers__/itemImages";
 import { testFarmMap } from "../__mocks__/testFarmMap";
 import {
   testFlame,
@@ -21,7 +22,7 @@ vi.mock("../data/game/items.json", async (importOriginal) => {
 });
 
 const image = {} as CanvasImageSource;
-const images = { crops: image, fences: image, items: image, trees: image };
+const images = sameItemImages(image);
 const noSchedule = () => ({ matureDate: undefined, stageDates: [] });
 
 function drawsOf(farmItems: IFarmEquipment, time?: number) {
@@ -83,11 +84,17 @@ describe("getItemDraws with a piece of furniture", () => {
     ]);
   });
 
-  it("sorts the piece by the bottom row of its box, and a 1 by 1 thing by its own row", () => {
+  // SV › Furniture.draw sorts a piece 8 pixels of the world over the bottom
+  // of its box, and Object.draw a big craftable 24 over the bottom of its
+  // tile, plus x ÷ 10^5.
+  it("sorts the piece by the bottom of its box, and a 1 by 1 thing by its own tile", () => {
     const keg = installed("keg", 11, 20);
     const { draws } = drawsOf({ 20: { 10: [table], 11: [keg] } });
 
-    expect(draws.map(({ row }) => row)).toEqual([21, 20]);
+    expect(draws.map(({ depth }) => depth)).toEqual([
+      22 * 16 - 2,
+      expect.closeTo(21 * 16 - 6 + 11 / 40),
+    ]);
   });
 
   it("gives no sorted draw for a rug, which draws on the ground", () => {
@@ -156,7 +163,7 @@ describe("getItemDraws with a turned piece of furniture", () => {
       [image, x, y, width, height, 10 * 16, 22 * 16 - height, width, height],
     ]);
     expect(22 * 16 - height).toBe(19 * 16);
-    expect(draws.map(({ row }) => row)).toEqual([21]);
+    expect(draws.map(({ depth }) => depth)).toEqual([22 * 16 - 2]);
   });
 
   it("draws a long table in its turn at the bottom of its 4 rows, and sorts it there", () => {
@@ -167,7 +174,7 @@ describe("getItemDraws with a turned piece of furniture", () => {
     expect(calls).toEqual([
       [image, x, y, width, height, 10 * 16, 24 * 16 - height, width, height],
     ]);
-    expect(draws.map(({ row }) => row)).toEqual([23]);
+    expect(draws.map(({ depth }) => depth)).toEqual([24 * 16 - 2]);
   });
 
   it("draws a flipped look as its sprite mirrored in the same place", () => {
@@ -212,7 +219,7 @@ const flameAt = (time: number) =>
 describe("getItemDraws with a cactus", () => {
   const { bottom, middle, top } = testPlantParts;
 
-  it("draws the bottom, the middle and the top of its parts, each at its offset from the tile, in 1 draw at its row", () => {
+  it("draws the bottom, the middle and the top of its parts, each at its offset from the tile, in 1 draw at the depth of a piece of furniture", () => {
     const { calls, draws } = drawsOf({
       20: { 10: [cactusAt({ bottom: 2, middle: 5, top: 7 })] },
     });
@@ -222,7 +229,7 @@ describe("getItemDraws with a cactus", () => {
       [middle[5], [159, 312]],
       [top[7], [159, 296]],
     ]);
-    expect(draws.map(({ row }) => row)).toEqual([20]);
+    expect(draws.map(({ depth }) => depth)).toEqual([21 * 16 - 2]);
   });
 
   it.each([
@@ -250,7 +257,6 @@ describe("getItemDraws with a cactus", () => {
         toSavedFarmData({
           buildings: [],
           crops: {},
-          cutBushes: [],
           date: 0,
           equipment: cacti,
           farm: "beach",
@@ -406,8 +412,8 @@ describe("the things on the deck of the farmhouse", () => {
     ).toEqual([
       "item at 58,14",
       "farmhouse",
-      "item at 60,15",
       "item at 61,15",
+      "item at 60,15",
       "mailbox",
     ]);
   });
@@ -429,5 +435,51 @@ describe("the things on the deck of the farmhouse", () => {
         17: { 68: [installed("keg", 68, 17)] },
       }),
     ).toEqual(["farmhouse", "item at 68,15", "mailbox", "item at 68,17"]);
+  });
+});
+
+const grown = () => ({ matureDate: 0, stageDates: [] });
+
+describe("a full-grown tree and the chairs above and below it", () => {
+  const treesImage = {} as CanvasImageSource;
+  const oak: IPlantedTree = {
+    datePlanted: 0,
+    treeId: "oak_tree",
+    type: "tree",
+    x: 5,
+    y: 10,
+  };
+
+  it("draws the chair on the tile above the tree under it, and the chair on the tile below over it", () => {
+    const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
+    const context = {
+      drawImage,
+      restore: vi.fn(),
+      save: vi.fn(),
+      scale: vi.fn(),
+      translate: vi.fn(),
+    } as unknown as CanvasRenderingContext2D;
+
+    renderSortedDraws(
+      getItemDraws(
+        context,
+        { ...images, trees: treesImage },
+        {
+          9: { 5: [installed("oak_chair", 5, 9)] },
+          10: { 5: [oak] },
+          11: { 5: [installed("oak_chair", 5, 11)] },
+        },
+        0,
+        grown,
+      ),
+    );
+
+    expect(
+      drawImage.mock.calls.map(([source, , , , , , dy, , height]) =>
+        source === treesImage
+          ? "tree"
+          : `chair in row ${(dy + height) / 16 - 1}`,
+      ),
+    ).toEqual(["chair in row 9", "tree", "chair in row 11"]);
   });
 });

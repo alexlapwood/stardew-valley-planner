@@ -1880,17 +1880,17 @@
       }
     },
     "blue_grass_starter": {
-      "kind": "object",
+      "kind": "grass",
       "name": "Blue Grass Starter",
       "skinOrder": ["blue_grass_starter"],
       "skins": {
         "blue_grass_starter": {
-          "heldOnly": true,
+          "grass": "blue_grass",
           "icon": [972, 776, 16, 16],
           "itemId": "(O)BlueGrassStarter",
           "name": "Blue Grass Starter",
           "onPedestal": true,
-          "sprite": [972, 776, 16, 16]
+          "passable": true
         }
       }
     },
@@ -8753,17 +8753,25 @@
       }
     },
     "grass_starter": {
-      "kind": "object",
+      "kind": "grass",
       "name": "Grass Starter",
       "skinOrder": ["grass_starter"],
       "skins": {
         "grass_starter": {
-          "heldOnly": true,
+          "buy": {
+            "Joja": {
+              "price": 125
+            },
+            "SeedShop": {
+              "price": 100
+            }
+          },
+          "grass": "grass",
           "icon": [32, 840, 16, 16],
           "itemId": "(O)297",
           "name": "Grass Starter",
           "onPedestal": true,
-          "sprite": [32, 840, 16, 16]
+          "passable": true
         }
       }
     },
@@ -9329,6 +9337,23 @@
           "name": "Heavy Furnace",
           "onPedestal": true,
           "sprite": [464, 32, 16, 32]
+        }
+      }
+    },
+    "heavy_tapper": {
+      "kind": "bigCraftable",
+      "name": "Heavy Tapper",
+      "skinOrder": ["heavy_tapper"],
+      "skins": {
+        "heavy_tapper": {
+          "icon": [0, 1363, 16, 32],
+          "itemId": "(BC)264",
+          "name": "Heavy Tapper",
+          "onPedestal": true,
+          "sprite": [0, 1363, 16, 32],
+          "tapper": {
+            "daysMultiplier": 0.5
+          }
         }
       }
     },
@@ -19722,6 +19747,23 @@
           "name": "Tall Torch",
           "onPedestal": true,
           "sprite": [336, 96, 16, 32]
+        }
+      }
+    },
+    "tapper": {
+      "kind": "bigCraftable",
+      "name": "Tapper",
+      "skinOrder": ["tapper"],
+      "skins": {
+        "tapper": {
+          "icon": [16, 1363, 16, 32],
+          "itemId": "(BC)105",
+          "name": "Tapper",
+          "onPedestal": true,
+          "sprite": [16, 1363, 16, 32],
+          "tapper": {
+            "daysMultiplier": 1
+          }
         }
       }
     },

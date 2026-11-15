@@ -1,0 +1,99 @@
+{
+  "gameVersion": "1.6.15",
+  "giantCrops": {
+    "giant_cauliflower": {
+      "crop": "cauliflower",
+      "fromItemId": "(O)190",
+      "gameId": "Cauliflower",
+      "icon": [0, 0, 16, 16],
+      "name": "Giant Cauliflower",
+      "offset": {
+        "x": 0,
+        "y": -16
+      },
+      "seasons": ["spring"],
+      "size": {
+        "height": 3,
+        "width": 3
+      },
+      "sortY": 48,
+      "sprite": [16, 0, 48, 64],
+      "tileRule": "tillable"
+    },
+    "giant_melon": {
+      "crop": "melon",
+      "fromItemId": "(O)254",
+      "gameId": "Melon",
+      "icon": [0, 64, 16, 16],
+      "name": "Giant Melon",
+      "offset": {
+        "x": 0,
+        "y": -16
+      },
+      "seasons": ["summer"],
+      "size": {
+        "height": 3,
+        "width": 3
+      },
+      "sortY": 48,
+      "sprite": [16, 64, 48, 64],
+      "tileRule": "tillable"
+    },
+    "giant_powdermelon": {
+      "crop": "powdermelon",
+      "fromItemId": "(O)Powdermelon",
+      "gameId": "Powdermelon",
+      "icon": [0, 128, 16, 16],
+      "name": "Giant Powdermelon",
+      "offset": {
+        "x": 0,
+        "y": -16
+      },
+      "seasons": ["winter"],
+      "size": {
+        "height": 3,
+        "width": 3
+      },
+      "sortY": 48,
+      "sprite": [16, 128, 48, 64],
+      "tileRule": "tillable"
+    },
+    "giant_pumpkin": {
+      "crop": "pumpkin",
+      "fromItemId": "(O)276",
+      "gameId": "Pumpkin",
+      "icon": [0, 192, 16, 16],
+      "name": "Giant Pumpkin",
+      "offset": {
+        "x": 0,
+        "y": -16
+      },
+      "seasons": ["fall"],
+      "size": {
+        "height": 3,
+        "width": 3
+      },
+      "sortY": 48,
+      "sprite": [16, 192, 48, 64],
+      "tileRule": "tillable"
+    },
+    "giant_qi_fruit": {
+      "fromItemId": "(O)889",
+      "gameId": "QiFruit",
+      "icon": [0, 256, 16, 16],
+      "name": "Giant Qi Fruit",
+      "offset": {
+        "x": 0,
+        "y": -16
+      },
+      "seasons": ["spring", "summer", "fall", "winter"],
+      "size": {
+        "height": 3,
+        "width": 3
+      },
+      "sortY": 48,
+      "sprite": [16, 256, 48, 64],
+      "tileRule": "tillable"
+    }
+  }
+}

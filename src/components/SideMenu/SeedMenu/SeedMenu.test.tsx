@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 
 import { readTooltip } from "../../../__helpers__/tooltip";
-import { getCropIdsInSeason } from "../sideMenuItems";
+import { atlasUrls } from "../../../helpers/atlas";
+import { getCropIdsInSeason, getGiantCropIdsInSeason } from "../sideMenuItems";
 import SeedMenu from "./SeedMenu";
 
 const cropIds = getCropIdsInSeason(0);
@@ -12,6 +13,23 @@ function tooltip(cropId: string, date: number) {
   ));
 
   return readTooltip(screen.getByTestId(`seed--${cropId}`));
+}
+
+function rowIds(date: number) {
+  const { container } = render(() => (
+    <SeedMenu
+      cropIds={getCropIdsInSeason(date)}
+      date={date}
+      giantCropIds={getGiantCropIdsInSeason(date)}
+      selectCrop={vitest.fn()}
+      selectGiantCrop={vitest.fn()}
+    />
+  ));
+
+  return Array.from(
+    container.querySelectorAll<HTMLElement>(".sdv-list-item"),
+    (row) => row.dataset.testid,
+  );
 }
 
 describe("<SeedMenu />", () => {
@@ -33,6 +51,52 @@ describe("<SeedMenu />", () => {
     fireEvent.click(screen.getByTestId("seed--green_bean"));
 
     expect(selectCropMock).toHaveBeenCalledWith("green_bean");
+  });
+
+  describe("giant crops", () => {
+    const fall = 28 * 2;
+
+    it("shows the giant crops of the season A-Z with the seeds, with their icons", () => {
+      const ids = rowIds(fall);
+      const pumpkin = ids.indexOf("giant-crop--giant_pumpkin");
+      const giantIds = ids.filter((id) => id?.startsWith("giant-") === true);
+
+      expect(ids.slice(pumpkin - 1, pumpkin + 3)).toEqual([
+        "seed--fiber",
+        "giant-crop--giant_pumpkin",
+        "giant-crop--giant_qi_fruit",
+        "seed--grape",
+      ]);
+      expect(giantIds).toHaveLength(2);
+      expect(
+        screen
+          .getByTestId("giant-crop--giant_pumpkin")
+          .querySelector(".sdv-list-item-icon .sprite")
+          ?.getAttribute("style"),
+      ).toContain(atlasUrls.giantCrops);
+    });
+
+    it("picks the giant crop when its row is clicked, and marks it as picked", () => {
+      const selectGiantCrop = vitest.fn();
+
+      render(() => (
+        <SeedMenu
+          cropIds={[]}
+          date={fall}
+          giantCropIds={["giant_pumpkin"]}
+          selectCrop={vitest.fn()}
+          selectGiantCrop={selectGiantCrop}
+          selectedItem={{ id: "giant_pumpkin", type: "giantCrop" }}
+        />
+      ));
+
+      const row = screen.getByTestId("giant-crop--giant_pumpkin");
+
+      fireEvent.click(row);
+
+      expect(selectGiantCrop).toHaveBeenCalledExactlyOnceWith("giant_pumpkin");
+      expect(row.classList.contains("selected")).toBe(true);
+    });
   });
 
   describe("tooltip", () => {

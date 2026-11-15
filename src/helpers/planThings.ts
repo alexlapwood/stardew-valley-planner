@@ -1,7 +1,7 @@
 import { crops } from "../data/game/crops.json";
 import { isSolidBuildingTile } from "./defaultBuildings";
 import { getFarmItemTiles, isRugItem } from "./furniture";
-import { getItemSkin, isFloorItem } from "./items";
+import { getItemSkin, isFloorItem, isGrassItem } from "./items";
 import {
   getDoorTile,
   getFootprintTiles,
@@ -32,6 +32,30 @@ export function isFloorThing(thing: TPlanThing) {
   );
 }
 
+// A starter on a table is held, so it is an item there, not grass.
+export function isGrassThing(thing: TPlanThing) {
+  return (
+    !isBuilding(thing) &&
+    thing.type === "equipment" &&
+    !isHeldThing(thing) &&
+    isGrassItem(thing.equipmentId)
+  );
+}
+
+export function isGiantCropThing(
+  thing: TPlanThing,
+): thing is IPlantedGiantCrop {
+  return !isBuilding(thing) && thing.type === "giantCrop";
+}
+
+export function isBushThing(thing: TPlanThing): thing is IPlantedBush {
+  return !isBuilding(thing) && thing.type === "bush";
+}
+
+export function isFixedBushThing(thing: TPlanThing) {
+  return isBushThing(thing) && !thing.destroyable;
+}
+
 // A rug on a table is held, so it is not on the ground.
 export function isRugThing(thing: TPlanThing) {
   return (
@@ -55,15 +79,20 @@ export function getThingTiles(thing: TPlanThing): IFarmTile[] {
 }
 
 // The player walks over crops, but not over a crop on a trellis
-// (HoeDirt.isPassable), a fruit tree or a tea bush (FruitTree, Bush). The
-// export marks the items that the player walks over, such as floors and
-// torches, and the player can open a gate (Fence.isPassable).
+// (HoeDirt.isPassable), a fruit tree, a bush or a giant crop (FruitTree,
+// Bush, ResourceClump.isPassable). The export marks the items that the player
+// walks over, such as floors and torches, and the player can open a gate
+// (Fence.isPassable).
 export function letsPlayerPass(farmItem: TFarmItem) {
   if (farmItem.type === "crop") {
     return !crops[farmItem.cropId].trellis;
   }
 
-  if (farmItem.type === "tree") {
+  if (
+    farmItem.type === "tree" ||
+    farmItem.type === "giantCrop" ||
+    farmItem.type === "bush"
+  ) {
     return false;
   }
 

@@ -2,6 +2,7 @@ import cn from "clsx";
 import { For } from "solid-js";
 
 import { crops } from "../../../data/game/crops.json";
+import { giantCrops } from "../../../data/game/giantCrops.json";
 import { atlasSprite } from "../../../helpers/atlas";
 import { getSeedCost } from "../../../helpers/crop";
 import { getCropIncome, getCropProfit } from "../../../helpers/cropIncome";
@@ -9,11 +10,14 @@ import { getIncomeTooltip } from "../../../helpers/income";
 import BigText from "../../BigText/BigText";
 import Sprite from "../../Sprite/Sprite";
 import Tooltip from "../../Tooltip/Tooltip";
+import { getCropRows, type ICropRow } from "../sideMenuItems";
 
 interface IProps {
   cropIds: string[];
   date: number;
+  giantCropIds?: readonly string[];
   selectCrop: (cropId: string) => void;
+  selectGiantCrop?: (giantCropId: string) => void;
   selectedItem?: ISelectedItem;
 }
 
@@ -26,43 +30,61 @@ export default function SeedMenu(props: IProps) {
       sell: crop.sell,
     });
 
+  const rows = () => getCropRows(props.cropIds, props.giantCropIds ?? []);
+
+  const isSelected = ({ id, type }: ICropRow) =>
+    props.selectedItem !== undefined &&
+    props.selectedItem.type === type &&
+    props.selectedItem.id === id;
+
+  const renderSeed = (row: ICropRow) => {
+    let rowRef: HTMLDivElement | undefined;
+
+    return (
+      <>
+        <div
+          class={cn("sdv-list-item", { selected: isSelected(row) })}
+          data-testid={`seed--${row.id}`}
+          onClick={() => {
+            props.selectCrop(row.id);
+          }}
+          ref={rowRef}
+        >
+          <div class="sdv-list-item-icon">
+            <Sprite {...atlasSprite("crops", crops[row.id].sprites.seed)} />
+          </div>
+          <div>
+            <BigText>{crops[row.id].name}</BigText>
+          </div>
+        </div>
+        <Tooltip anchor={() => rowRef} lines={getTooltip(crops[row.id])} />
+      </>
+    );
+  };
+
+  const renderGiantCrop = (row: ICropRow) => (
+    <div
+      class={cn("sdv-list-item", { selected: isSelected(row) })}
+      data-testid={`giant-crop--${row.id}`}
+      onClick={() => {
+        props.selectGiantCrop?.(row.id);
+      }}
+    >
+      <div class="sdv-list-item-icon">
+        <Sprite {...atlasSprite("giantCrops", giantCrops[row.id].icon)} />
+      </div>
+      <div>
+        <BigText>{giantCrops[row.id].name}</BigText>
+      </div>
+    </div>
+  );
+
   return (
     <div class="SeedMenu">
-      <For each={props.cropIds}>
-        {(cropId) => {
-          let rowRef: HTMLDivElement | undefined;
-
-          return (
-            <>
-              <div
-                class={cn("sdv-list-item", {
-                  selected:
-                    props.selectedItem !== undefined &&
-                    props.selectedItem.type === "crop" &&
-                    props.selectedItem.id === cropId,
-                })}
-                data-testid={`seed--${cropId}`}
-                onClick={() => {
-                  props.selectCrop(cropId);
-                }}
-                ref={rowRef}
-              >
-                <div class="sdv-list-item-icon">
-                  <Sprite
-                    {...atlasSprite("crops", crops[cropId].sprites.seed)}
-                  />
-                </div>
-                <div>
-                  <BigText>{crops[cropId].name}</BigText>
-                </div>
-              </div>
-              <Tooltip
-                anchor={() => rowRef}
-                lines={getTooltip(crops[cropId])}
-              />
-            </>
-          );
-        }}
+      <For each={rows()}>
+        {(row) =>
+          row.type === "crop" ? renderSeed(row) : renderGiantCrop(row)
+        }
       </For>
     </div>
   );

@@ -14,14 +14,16 @@ import {
 } from "./planThings";
 import { getHolderEnd, type IBuildingCuts } from "./tileCuts";
 import { thingsAt } from "./tileIndex";
+import { isCutBy } from "./tileSharing";
 
 // A later thing that ends a thing which is not in the plan yet, on the start
 // day of the later thing. tile is the tile of the new thing that the later
 // thing needs, also for a later tree that is too close. A holder ends the
-// thing that it holds on the day that the holder goes.
+// thing that it holds on the day that the holder goes, and a building cuts
+// the grass on its tiles.
 export interface IEndCause {
   day: number;
-  reason: "door" | "holder" | "spacing" | "tile";
+  reason: "cut" | "door" | "holder" | "spacing" | "tile";
   thing: TPlanThing;
   tile: IFarmTile;
 }
@@ -54,7 +56,7 @@ export function findNewThingCauses(found: IBuildingCuts, thing: TPlanThing) {
         if (isEndedOnTile(thing, later, tile)) {
           causes.push({
             day: getStartDay(later),
-            reason: "tile",
+            reason: isCutBy(thing, later) ? "cut" : "tile",
             thing: later,
             tile,
           });

@@ -1,15 +1,40 @@
+import { trees } from "../data/game/trees.json";
 import { drawSprite, drawSpriteFlipped } from "./atlas";
+import {
+  fromGamePixels,
+  fromLayerDepth,
+  getBushDepth,
+  getRowBottom,
+  getTreeStep,
+} from "./drawDepths";
+import { forEachFarmItem } from "./farm";
 import type { ISortedDraw } from "./renderSorted";
 import { getTreeTallSprite, type ITallSprite } from "./tallSprites";
 import {
   getPlantedTreeLook,
+  isTreeHereToday,
   type ITreeLook,
   type ITreeSchedule,
   type ITreeSprite,
 } from "./tree";
+import { isWildTreeItem } from "./wildTreeGrowth";
+import { isWildTreeStumpOn } from "./wildTreeLook";
 
 function getTreeSpriteOrigin({ x, y }: IPlantedTree, { offset }: ITreeSprite) {
   return { x: x * 16 + offset.x, y: y * 16 + offset.y };
+}
+
+function drawTreeSprite(
+  context: CanvasRenderingContext2D,
+  treesImage: CanvasImageSource,
+  plantedTree: IPlantedTree,
+  sprite: ITreeSprite,
+  flipped: boolean,
+) {
+  const origin = getTreeSpriteOrigin(plantedTree, sprite);
+  const draw = flipped ? drawSpriteFlipped : drawSprite;
+
+  draw(context, treesImage, sprite.rect, origin.x, origin.y);
 }
 
 // A young tree is a small plant in a big frame, so only a mature tree fades,
@@ -31,13 +56,39 @@ function getMatureTreeTallSprite(
   });
 }
 
+// The planner draws a full-grown tree as 1 sprite, at the depth of its top,
+// which the game sorts over its trunk or stump (SV › Tree.draw,
+// FruitTree.draw). A small wild tree and a stump sort at the bottom line of
+// the tile, and the game draws a tea bush as a bush (Bush.draw).
+function getTreeDepth(
+  plantedTree: IPlantedTree,
+  { isMature }: ITreeLook,
+  date: number,
+) {
+  const tree = trees[plantedTree.treeId];
+  const bottom = getRowBottom(plantedTree.y);
+  const step = getTreeStep(plantedTree);
+
+  if (tree.type === "wildTree") {
+    return isMature && !isWildTreeStumpOn(tree, date)
+      ? bottom + fromGamePixels(2) + step
+      : bottom;
+  }
+
+  if (tree.type === "teaBush") {
+    return getBushDepth(plantedTree);
+  }
+
+  return bottom + (isMature ? fromLayerDepth(0.001) : 0) + step;
+}
+
 export function getTreeDraw(
   context: CanvasRenderingContext2D,
   treesImage: CanvasImageSource,
   plantedTree: IPlantedTree,
   schedule: ITreeSchedule,
   date: number,
-): Pick<ISortedDraw, "draw" | "tall"> | undefined {
+): Pick<ISortedDraw, "depth" | "draw" | "tall"> | undefined {
   const look = getPlantedTreeLook(plantedTree, schedule, date);
 
   if (look === undefined) {
@@ -45,6 +96,7 @@ export function getTreeDraw(
   }
 
   return {
+    depth: getTreeDepth(plantedTree, look, date),
     draw: () => {
       renderTreeToContext(context, treesImage, plantedTree, look);
     },
@@ -60,6 +112,10 @@ function renderFruitToContext(
   { x, y }: IPlantedTree,
   { fruit, fruitRect }: ITreeLook,
 ) {
+  if (fruitRect === undefined) {
+    return;
+  }
+
   fruit.forEach((spot) => {
     const drawFruit = spot.flipped ? drawSpriteFlipped : drawSprite;
 
@@ -79,8 +135,38 @@ export function renderTreeToContext(
   plantedTree: IPlantedTree,
   look: ITreeLook,
 ) {
-  const origin = getTreeSpriteOrigin(plantedTree, look.sprite);
-
-  drawSprite(context, treesImage, look.sprite.rect, origin.x, origin.y);
+  drawTreeSprite(context, treesImage, plantedTree, look.sprite, look.flipped);
   renderFruitToContext(context, treesImage, plantedTree, look);
+}
+
+function drawTreeShadow(
+  context: CanvasRenderingContext2D,
+  treesImage: CanvasImageSource,
+  plantedTree: IPlantedTree,
+  look: ITreeLook | undefined,
+) {
+  if (look?.shadow !== undefined) {
+    drawTreeSprite(context, treesImage, plantedTree, look.shadow, look.flipped);
+  }
+}
+
+// The game draws the shadow of a wild tree under all the sprites, so the
+// shadows draw on the ground, as the shadows of the bushes do.
+export function drawTreeShadows(
+  context: CanvasRenderingContext2D,
+  treesImage: CanvasImageSource,
+  farmItems: IFarmItems<TFarmItem[]>,
+  date: number,
+  getTreeSchedule: (plantedTree: IPlantedTree) => ITreeSchedule,
+) {
+  forEachFarmItem<TFarmItem>(farmItems, (farmItem) => {
+    if (isWildTreeItem(farmItem) && isTreeHereToday(farmItem, date)) {
+      drawTreeShadow(
+        context,
+        treesImage,
+        farmItem,
+        getPlantedTreeLook(farmItem, getTreeSchedule(farmItem), date),
+      );
+    }
+  });
 }

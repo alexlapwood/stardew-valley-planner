@@ -7,12 +7,13 @@ import {
   isBuildOn,
 } from "./buildAnimation";
 import type { IPlacedBuilding } from "./defaultBuildings";
+import { getSortDepth } from "./drawDepths";
 import {
   getFootprint,
   getPlacedBuildingsOn,
   toLookedBuildingOn,
 } from "./plannedBuildings";
-import { getSortRow, type ISortedDraw } from "./renderSorted";
+import type { ISortedDraw } from "./renderSorted";
 import { getRobinDraw } from "./robin";
 import { toStoredBuilding } from "./shownDays";
 import type { ITallSprite } from "./tallSprites";
@@ -254,9 +255,9 @@ export function getHouseRobinDraws(
 
   return [
     {
+      depth: getSortDepth(farmhouse.y, upgradeRobin.y),
       draw: robin.draw,
       layer: "item",
-      row: getSortRow(farmhouse.y, upgradeRobin.y),
       tall:
         robin.drawn === undefined
           ? undefined
@@ -279,9 +280,9 @@ export function getBuildingSiteDraws(
     ]
       .toSorted((a, b) => a.sortY - b.sortY)
       .map(({ draw, sortY, tall }): ISortedDraw => ({
+        depth: getSortDepth(buildSite.spot.y, sortY),
         draw,
         layer: "building",
-        row: getSortRow(buildSite.spot.y, sortY),
         tall,
       })),
   );

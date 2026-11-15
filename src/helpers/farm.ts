@@ -1,6 +1,8 @@
 import { crops } from "../data/game/crops.json";
+import { getBushesLastDay } from "./bushes";
 import { getCropsLastDay } from "./crop";
 import type { IDaySpan } from "./daySpan";
+import { getGiantCropsLastDay } from "./giantCrops";
 import { isFenceItem, isFloorItem } from "./items";
 import { getTreesLastDay } from "./tree";
 
@@ -57,8 +59,16 @@ export function isCropHereToday(plantedCrop: IPlantedCrop, date: number) {
 }
 
 export function getPlantedLastDay(plantedItem: TPlantedItem) {
-  return plantedItem.type === "tree"
-    ? getTreesLastDay(plantedItem)
+  if (plantedItem.type === "tree") {
+    return getTreesLastDay(plantedItem);
+  }
+
+  if (plantedItem.type === "bush") {
+    return getBushesLastDay(plantedItem);
+  }
+
+  return plantedItem.type === "giantCrop"
+    ? getGiantCropsLastDay(plantedItem)
     : getCropsLastDay(plantedItem, crops[plantedItem.cropId]);
 }
 

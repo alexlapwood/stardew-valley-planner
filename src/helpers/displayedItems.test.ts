@@ -1,3 +1,4 @@
+import { sameItemImages } from "../__helpers__/itemImages";
 import { testFarmMap } from "../__mocks__/testFarmMap";
 import { items } from "../data/game/items.json";
 import { getPedestalDisplay, getSignDisplay } from "./displayedItems";
@@ -10,7 +11,7 @@ import { planRegionErase } from "./regionErase";
 import { renderHeldToContext } from "./renderHeld";
 import { getItemDraws } from "./renderItems";
 import { sortDraws } from "./renderSorted";
-import { findEarlyEnd, getShownDays } from "./shownDays";
+import { findEarlyEnd, getShownDays, type IPlanThings } from "./shownDays";
 import { getScarecrowMap, getWateredSoilMap } from "./soilMaps";
 import { getTable } from "./tablePlaces";
 
@@ -59,11 +60,12 @@ function byTile(equipment: readonly IInstalledEquipment[]) {
   return byRow;
 }
 
-function planOf(...equipment: IInstalledEquipment[]): ICurrentItems {
+function planOf(...equipment: IInstalledEquipment[]): IPlanThings {
   return {
     currentBuildings: [],
     currentCrops: {},
     currentEquipment: byTile(equipment),
+    farmMap: testFarmMap,
   };
 }
 
@@ -106,7 +108,7 @@ function drawCallsOf(equipment: IInstalledEquipment[], date = 5) {
   sortDraws(
     getItemDraws(
       context,
-      { crops: image, fences: image, items: image, trees: image },
+      sameItemImages(image),
       byTile(equipment),
       date,
       () => ({ matureDate: undefined, stageDates: [] }),

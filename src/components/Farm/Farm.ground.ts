@@ -15,13 +15,17 @@ import {
 } from "../../helpers/renderBuildingSites";
 import { drawBushShadows } from "../../helpers/renderBushes";
 import { renderFloorsToContext } from "../../helpers/renderFloors";
-import { renderRugsToContext } from "../../helpers/renderItems";
+import {
+  renderRugsToContext,
+  type TGetTreeSchedule,
+} from "../../helpers/renderItems";
 import {
   type ICropAreaImages,
   renderCropAreasToContext,
   renderSoilToContext,
   renderWateredSoilToContext,
 } from "../../helpers/renderTileMaps";
+import { drawTreeShadows } from "../../helpers/renderTrees";
 import { getScarecrowMap } from "../../helpers/soilMaps";
 import type { IMarkDraws } from "../../helpers/tileMarks";
 import type { IHand } from "./Farm.hand";
@@ -35,6 +39,7 @@ interface IGroundImages {
   hoeDirt: HTMLImageElement;
   hoeDirtSnow: HTMLImageElement;
   items: HTMLImageElement;
+  trees: HTMLImageElement;
 }
 
 // equipment and plannedItems have the things in hand in them, as they are
@@ -43,9 +48,9 @@ interface IGroundImages {
 // in hand.
 export interface IGround {
   buildings: readonly IPlannedBuilding[];
-  cutBushes?: readonly ICutBush[];
   date: number;
   equipment: IFarmEquipment;
+  getTreeSchedule: TGetTreeSchedule;
   hand: IHand;
   looks: IFarmLooks;
   map: IFarmMap;
@@ -63,7 +68,7 @@ export function drawGround(
   images: IGroundImages,
   ground: IGround,
 ) {
-  const { buildings, cutBushes, date, equipment, hand, map } = ground;
+  const { buildings, date, equipment, hand, map } = ground;
   const { plannedItems, shownBuildings, tiles } = ground;
   const season = getSeasonName(date);
   const soilImage = season === "winter" ? images.hoeDirtSnow : images.hoeDirt;
@@ -83,15 +88,7 @@ export function drawGround(
   renderFloorsToContext(context, images, equipment, date, map);
   tiles.drawUnderRugs();
   renderRugsToContext(context, images.items, equipment, date);
-  renderSoilToContext(
-    context,
-    soilImage,
-    plannedItems,
-    map,
-    date,
-    buildings,
-    cutBushes,
-  );
+  renderSoilToContext(context, soilImage, plannedItems, map, date, buildings);
   renderWateredSoilToContext(
     context,
     soilImage,
@@ -99,17 +96,23 @@ export function drawGround(
     map,
     date,
     buildings,
-    cutBushes,
   );
 
   drawDefaultBuildingShadows(context, images.buildings, map, "overFloors");
   drawBuildingShadows(context, images.buildings, withHand, "overFloors");
-  drawBushShadows(context, images.bushes, { cutBushes, date, map });
+  drawBushShadows(context, images.bushes, plannedItems, date);
+  drawTreeShadows(
+    context,
+    images.trees,
+    plannedItems,
+    date,
+    ground.getTreeSchedule,
+  );
   drawBuildingSiteFloors(context, images.buildings, ground.sites);
 
   renderCropAreasToContext(context, images.highlight, {
-    junimo: getJunimoAreaMap(withHand, map, date, buildings, cutBushes),
-    scarecrow: getScarecrowMap(equipment, date, map, buildings, cutBushes),
+    junimo: getJunimoAreaMap(withHand, map, date, buildings, plannedItems),
+    scarecrow: getScarecrowMap(plannedItems, date, map, buildings),
   });
   tiles.drawOverGround();
 }

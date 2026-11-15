@@ -50,11 +50,12 @@ function findPaintTarget({
   }
 
   const tile = { x: region.x1, y: region.y1 };
+  const plan = { ...currentItems, farmMap };
   const plannedBuilding = findBuildingAt(
     currentItems.currentBuildings ?? [],
     tile,
     date,
-    (building) => getShownDays(currentItems, building),
+    (building) => getShownDays(plan, building),
   );
 
   if (plannedBuilding?.buildingId === buildingId) {

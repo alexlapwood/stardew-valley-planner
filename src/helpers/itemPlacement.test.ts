@@ -46,6 +46,7 @@ describe("items on a tree tile", () => {
         {
           currentCrops: { 0: { 0: [appleTree, beforeTree] } },
           currentEquipment: {},
+          farmMap: testFarmMap,
         },
         beforeTree,
       ),
@@ -113,6 +114,7 @@ describe("items on a planned building tile", () => {
           currentBuildings,
           currentCrops: { 0: { 0: [beforeBuilding] } },
           currentEquipment: {},
+          farmMap: testFarmMap,
         },
         beforeBuilding,
       ),
@@ -230,6 +232,7 @@ describe("checkCropsToPlant", () => {
         {
           currentCrops: { 0: { 0: [earlier, laterCrop] } },
           currentEquipment,
+          farmMap: testFarmMap,
         },
         earlier,
       ),
@@ -379,7 +382,11 @@ describe("checkCropsToPlant", () => {
     expect(unplantableCrops).toEqual(cropsToPlant.slice(5));
     expect(
       getShownDays(
-        { currentCrops: { 0: { 0: [earlier] } }, currentEquipment },
+        {
+          currentCrops: { 0: { 0: [earlier] } },
+          currentEquipment,
+          farmMap: testFarmMap,
+        },
         earlier,
       ),
     ).toEqual({ firstDay: 2, lastDay: 4 });
@@ -419,6 +426,7 @@ function planOf({ buildings = [], crops = [], equipment = [] }: IPlanParts) {
     currentBuildings: buildings,
     currentCrops: byTile(crops),
     currentEquipment: byTile(equipment),
+    farmMap: testFarmMap,
   };
 }
 

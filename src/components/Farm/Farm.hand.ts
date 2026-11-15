@@ -25,7 +25,8 @@ import type { IRegion } from "./Farm.region";
 // The thing in hand: itemPreview has the tiles of a crop, a tree or an item,
 // and the other fields are the things that the click puts down, as they
 // show when placed. The floors and the rugs of equipment draw on the ground,
-// with the floors and the rugs of the plan.
+// with the floors and the rugs of the plan, and its grass draws with the
+// grass of the plan.
 export interface IHand extends IHandItems {
   buildings: readonly IPlacedBuilding[];
   itemPreview?: IItemPreview;

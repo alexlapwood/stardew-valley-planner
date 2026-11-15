@@ -7,6 +7,7 @@ import {
   getDefaultBuildingDraws,
   getDefaultBuildings,
 } from "../../helpers/defaultBuildings";
+import { getRowBottom } from "../../helpers/drawDepths";
 import { getFenceMap } from "../../helpers/farm";
 import type { ICurrentItems } from "../../helpers/itemPlacement";
 import { earliestChange } from "../../helpers/mapFrames";
@@ -22,7 +23,6 @@ import {
   getHouseRobinDraws,
   type IBuildScene,
 } from "../../helpers/renderBuildingSites";
-import { getBushDraws } from "../../helpers/renderBushes";
 import {
   getPotWater,
   renderCrabPotSplashes,
@@ -33,6 +33,7 @@ import {
   getPassesNextChange,
   renderFrontRowToContext,
 } from "../../helpers/renderFarmMap";
+import { getGrassRun, getPlanGrassTiles } from "../../helpers/renderGrass";
 import { getItemDraws } from "../../helpers/renderItems";
 import {
   type ISortedDraw,
@@ -59,7 +60,6 @@ interface IFarmCanvasState {
   buildings: readonly IPlannedBuilding[];
   buildTime?: number;
   crops: IFarmCrops;
-  cutBushes?: readonly ICutBush[];
   date: number;
   equipment: IFarmEquipment;
   greenhouseRepair?: IPlannedRepair;
@@ -78,7 +78,6 @@ function getCurrentItems(state: IFarmCanvasState): ICurrentItems {
   return {
     currentBuildings: state.buildings,
     currentCrops: state.crops,
-    currentCutBushes: state.cutBushes,
     currentEquipment: state.equipment,
     currentGreenhouseRepair: state.greenhouseRepair,
     currentHouseColorPaints: state.houseColorPaints,
@@ -150,8 +149,8 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
 
   const images = findPlanImages(state.images);
   const currentItems = getCurrentItems(state);
-  const shown = getShownPlan(currentItems, map);
-  const bushScene = { cutBushes: shown.currentCutBushes, date, map };
+  const mapPlan = { ...currentItems, farmMap: map };
+  const shown = getShownPlan(mapPlan);
 
   context.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -177,16 +176,16 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
     { buildings, date, houseUpgrades: state.houseUpgrades ?? [] },
     state.buildTime ?? 0,
   );
+  const planBuildings = { ...state, farmMap: map };
   const shownBuildings = getPlanBuildingsShown(
-    state,
+    planBuildings,
     buildingPreview,
     buildScene,
   );
-  const looks = getFixedLooks(state, buildingPreview, buildScene);
+  const looks = getFixedLooks(planBuildings, buildingPreview, buildScene);
   const motion = { time, water: getPotWater(scene, images.water) };
-  const growthPlan = { ...currentItems, farmMap: map };
   const getScheduleOf = (plantedTree: IPlantedTree) =>
-    getTreeSchedule(growthPlan, plantedTree);
+    getTreeSchedule(mapPlan, plantedTree, hand.crops);
   const tiles = getPreviewTiles(context, images, {
     buildingPreview,
     currentItems,
@@ -208,9 +207,9 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
 
   drawGround(context, images, {
     buildings: shown.currentBuildings ?? [],
-    cutBushes: shown.currentCutBushes,
     date,
     equipment,
+    getTreeSchedule: getScheduleOf,
     hand,
     looks,
     map,
@@ -229,11 +228,11 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
 
   const front = getPassCanvas(scene, "front", time);
   const frontRowDraws = getFrontRows(map).map((row): ISortedDraw => ({
+    depth: getRowBottom(row),
     draw: () => {
       renderFrontRowToContext(context, front, row);
     },
     layer: "front",
-    row,
   }));
 
   renderSortedDraws(
@@ -266,7 +265,6 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
         ),
         ...getBuildingSiteDraws(context, images, buildScene.sites, season),
         ...getHouseRobinDrawsOn(context, images.robin, buildScene, state),
-        ...getBushDraws(context, images.bushes, bushScene),
         ...frontRowDraws,
         ...getHandDraws(context, images, hand, {
           date,
@@ -278,6 +276,13 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
         ...tiles.sorted,
       ],
       tiles.fadeTiles,
+    ),
+    getGrassRun(
+      context,
+      images.grass,
+      getPlanGrassTiles(equipment, date),
+      season,
+      map,
     ),
   );
 

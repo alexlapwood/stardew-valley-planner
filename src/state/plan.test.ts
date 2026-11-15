@@ -1,12 +1,15 @@
+import { planBush } from "../__helpers__/bushes";
 import {
   defaultPlanName,
   groupPlansByFarm,
   type IPlan,
   makePlanId,
   newFarmData,
+  noFarmStart,
   planFileName,
   planNameFromFileName,
   readStoredPlan,
+  type TFarmPlants,
   toStoredPlan,
 } from "./plan";
 
@@ -18,10 +21,13 @@ const parsnip: IPlantedCrop = {
   y: 3,
 };
 
+// The large bush at 40, 20 ends on day 9.
 const plan: IPlan = {
   ...newFarmData("beach"),
-  crops: { 3: { 5: [parsnip] } },
-  cutBushes: [{ dateCut: 9, x: 40, y: 20 }],
+  crops: {
+    3: { 5: [parsnip] },
+    20: { 40: [planBush("large", { x: 40, y: 20 }, { dateDestroyed: 9 })] },
+  },
   date: 30,
   greenhouseRepair: { datePlaced: 12 },
   houseUpgrades: [{ datePlaced: 4, level: 1 }],
@@ -38,6 +44,17 @@ function fence(skin: string, x: number, y: number): IInstalledEquipment {
     type: "equipment",
     x,
     y,
+  };
+}
+
+function grassOn(equipmentId: string, x: number): IInstalledEquipment {
+  return {
+    dateInstalled: 0,
+    equipmentId,
+    skin: equipmentId,
+    type: "equipment",
+    x,
+    y: 1,
   };
 }
 
@@ -59,7 +76,6 @@ describe("Plan", () => {
       expect(newFarmData("hilltop")).toStrictEqual({
         buildings: [],
         crops: {},
-        cutBushes: [],
         date: 0,
         equipment: {},
         farm: "hilltop",
@@ -83,7 +99,6 @@ describe("Plan", () => {
           { buildingId: "coop", datePlaced: 0, starter: true, x: 54, y: 9 },
         ],
         crops: {},
-        cutBushes: [],
         date: 0,
         equipment: {
           12: { 62: [fence("wood_fence", 62, 12)] },
@@ -94,6 +109,115 @@ describe("Plan", () => {
         houseUpgrades: [],
         petBowlPaints: [],
       });
+    });
+
+    it("puts the trees and the grass of the map on the plan from day 0, with a starts-grown mark on each tree that is not random", () => {
+      const plants: TFarmPlants = {
+        bushes: [],
+        grass: [
+          { grass: "grass", x: 3, y: 1 },
+          { grass: "blue_grass", x: 4, y: 1 },
+        ],
+        trees: [
+          { treeId: "oak_tree", x: 5, y: 2 },
+          { random: true, treeId: "pine_tree", x: 6, y: 2 },
+        ],
+      };
+
+      const { crops, equipment } = newFarmData("forest", noFarmStart, plants);
+
+      expect(crops).toStrictEqual({
+        2: {
+          5: [
+            {
+              datePlanted: 0,
+              startsGrown: true,
+              treeId: "oak_tree",
+              type: "tree",
+              x: 5,
+              y: 2,
+            },
+          ],
+          6: [
+            { datePlanted: 0, treeId: "pine_tree", type: "tree", x: 6, y: 2 },
+          ],
+        },
+      });
+      expect(equipment).toStrictEqual({
+        1: {
+          3: [grassOn("grass_starter", 3)],
+          4: [grassOn("blue_grass_starter", 4)],
+        },
+      });
+    });
+
+    it("puts the bushes of the map on the plan from day 0, with their sizes and flags, beside the trees", () => {
+      const bushes: IFarmBush[] = [
+        { destroyable: true, size: "medium", x: 10, y: 4 },
+        { destroyable: false, noShadow: true, size: "small", x: 12, y: 4 },
+      ];
+      const { crops } = newFarmData("forest", noFarmStart, {
+        bushes,
+        grass: [],
+        trees: [{ treeId: "oak_tree", x: 14, y: 4 }],
+      });
+
+      expect(crops).toStrictEqual({
+        4: {
+          10: [
+            {
+              datePlanted: 0,
+              destroyable: true,
+              size: "medium",
+              type: "bush",
+              x: 10,
+              y: 4,
+            },
+          ],
+          12: [
+            {
+              datePlanted: 0,
+              destroyable: false,
+              noShadow: true,
+              size: "small",
+              type: "bush",
+              x: 12,
+              y: 4,
+            },
+          ],
+          14: [
+            {
+              datePlanted: 0,
+              startsGrown: true,
+              treeId: "oak_tree",
+              type: "tree",
+              x: 14,
+              y: 4,
+            },
+          ],
+        },
+      });
+    });
+
+    it("reads back a plan with the bushes, the trees and the grass of the map as it was saved", () => {
+      const mapPlan: IPlan = {
+        ...newFarmData("forest", noFarmStart, {
+          bushes: [
+            { destroyable: true, size: "large", x: 8, y: 2 },
+            { destroyable: false, noShadow: true, size: "walnut", x: 1, y: 6 },
+          ],
+          grass: [{ grass: "grass", x: 3, y: 1 }],
+          trees: [
+            { treeId: "oak_tree", x: 5, y: 2 },
+            { random: true, treeId: "maple_tree", x: 6, y: 2 },
+          ],
+        }),
+        id: "plan-3",
+        name: "Woods",
+      };
+      const stored: unknown = JSON.parse(JSON.stringify(toStoredPlan(mapPlan)));
+
+      expect(readStoredPlan(stored)).toEqual({ badItems: [], plan: mapPlan });
     });
 
     it("reads back a plan with a starter building as it was saved", () => {

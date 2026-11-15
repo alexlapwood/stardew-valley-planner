@@ -52,9 +52,8 @@ export function renderSoilToContext(
   farmMap: IFarmMap,
   date: number,
   buildings: readonly IPlannedBuilding[],
-  cutBushes?: readonly ICutBush[],
 ) {
-  const soilMap = getSoilMap(farmItems, date, farmMap, buildings, cutBushes);
+  const soilMap = getSoilMap(farmItems, date, farmMap, buildings);
 
   forEachTileInMap(soilMap, (tileValue, neighbours, x, y) => {
     const tile = getSoilTile(neighbours);
@@ -80,15 +79,8 @@ export function renderWateredSoilToContext(
   farmMap: IFarmMap,
   date: number,
   buildings: readonly IPlannedBuilding[],
-  cutBushes?: readonly ICutBush[],
 ) {
-  const wateredSoilMap = getWateredSoilMap(
-    farmItems,
-    date,
-    farmMap,
-    buildings,
-    cutBushes,
-  );
+  const wateredSoilMap = getWateredSoilMap(farmItems, date, farmMap, buildings);
 
   const tileOffset = 4 * 16;
 

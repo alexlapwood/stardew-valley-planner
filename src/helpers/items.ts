@@ -12,6 +12,10 @@ export function isFloorItem(itemId: string) {
   return getItem(itemId)?.kind === "floor";
 }
 
+export function isGrassItem(itemId: string) {
+  return getItem(itemId)?.kind === "grass";
+}
+
 export function isFenceItem(itemId: string) {
   return getItem(itemId)?.kind === "fence";
 }

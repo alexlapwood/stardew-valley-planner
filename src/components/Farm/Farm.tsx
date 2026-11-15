@@ -22,7 +22,6 @@ import { createRandomPicker } from "../../helpers/randomPicker";
 import {
   buildings,
   crops,
-  cutBushes,
   equipment,
   greenhouseRepair,
   houseColorPaints,
@@ -189,7 +188,6 @@ export default function Farm(props: IProps) {
           currentItems: {
             currentBuildings: buildings(),
             currentCrops: crops(),
-            currentCutBushes: cutBushes(),
             currentEquipment: equipment(),
             currentGreenhouseRepair: greenhouseRepair(),
             currentHouseColorPaints: houseColorPaints(),
@@ -251,7 +249,6 @@ export default function Farm(props: IProps) {
         buildings: buildings(),
         buildTime: buildTime(),
         crops: crops(),
-        cutBushes: cutBushes(),
         date: props.date,
         equipment: equipment(),
         greenhouseRepair: greenhouseRepair(),

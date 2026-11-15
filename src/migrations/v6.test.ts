@@ -18,7 +18,6 @@ function fileOf(version: number, thing = chest) {
   return {
     buildings: [],
     crops: {},
-    cutBushes: [],
     date: 12,
     equipment: { 3: { 3: [thing] } },
     farm: "standard",

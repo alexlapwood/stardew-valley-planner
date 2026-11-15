@@ -7,6 +7,7 @@ import { atlasUrls } from "../../helpers/atlas";
 import { getCropSprites } from "../../helpers/crop";
 import { decodeFarmMap } from "../../helpers/farmMap";
 import { isFlippedOnPedestal } from "../../helpers/pedestalFlip";
+import { checkTreesToPlant, treesForRegion } from "../../helpers/treePlacement";
 import { drawPlan } from "./Farm.canvas";
 import { pickAxe } from "./Farm.drag";
 
@@ -279,6 +280,14 @@ const apple: IPlantedTree = {
   y: 6,
 };
 
+const oakAt = (x: number, y: number): IPlantedTree => ({
+  datePlanted: 0,
+  treeId: "oak_tree",
+  type: "tree",
+  x,
+  y,
+});
+
 beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
     () => mockContext as unknown as CanvasRenderingContext2D,
@@ -315,9 +324,9 @@ describe("drawPlan with a thing in hand", () => {
       "green 7,5",
       "green 5,5",
       "green 4,5",
-      "item 6,5",
       "item 4,5",
       "item 5,5",
+      "item 6,5",
       "item 7,5",
       "red 6,5",
     ]);
@@ -335,9 +344,9 @@ describe("drawPlan with a thing in hand", () => {
       "grey 6,5",
       "green 4,5",
       "green 9,5",
-      "item 6,5",
       "item 4,5",
       "item 9,5",
+      "item 6,5",
     ]);
   });
 
@@ -844,6 +853,71 @@ describe("drawPlan with a thing in hand", () => {
         selectedItem: { id: "apple", type: "tree" },
       }),
     ).toEqual(planted);
+  });
+
+  it("draws wild trees in hand as the plan draws them once they are planted, also a tree beside a full-grown tree of the plan that stays small", () => {
+    const planOak = oakAt(6, 6);
+    const handDrawsOf = (region: IDrawOptions["region"]) =>
+      treeDrawsOf({
+        crops: { 6: { 6: [planOak] } },
+        region,
+        selectedItem: { id: "oak_tree", type: "tree" },
+      });
+    const placedDrag = treeDrawsOf({
+      crops: {
+        4: { 2: [oakAt(2, 4)], 4: [oakAt(4, 4)], 6: [oakAt(6, 4)] },
+        6: { 6: [planOak] },
+      },
+    });
+    const placedClick = treeDrawsOf({
+      crops: { 6: { 6: [planOak] }, 7: { 7: [oakAt(7, 7)] } },
+    });
+
+    expect([placedDrag.length, placedClick.length]).toEqual([2 * 4, 2 + 1]);
+    expect(handDrawsOf({ x1: 2, x2: 6, y1: 4, y2: 4 })).toEqual(placedDrag);
+    expect(handDrawsOf(cursorOn(7, 7))).toEqual(placedClick);
+  });
+
+  it("draws the wild trees of a drag from a tile beside a full-grown tree as the plan draws them once they are planted, in the order of the drag", () => {
+    const planOak: IPlantedTree = {
+      datePlanted: 0,
+      treeId: "oak_tree",
+      type: "tree",
+      x: 13,
+      y: 6,
+    };
+    const crops: IFarmCrops = { 6: { 13: [planOak] } };
+    const region = { x1: 8, x2: 12, y1: 6, y2: 6 };
+    const selectedItem: ISelectedItem = { id: "oak_tree", type: "tree" };
+    const { plantableTrees } = checkTreesToPlant(
+      treesForRegion(selectedItem.id, region, 0),
+      { currentCrops: crops, currentEquipment: {} },
+      makeScene().map,
+    );
+    const cropsWith = (plantedTrees: readonly IPlantedTree[]): IFarmCrops => ({
+      6: Object.fromEntries([
+        [13, [planOak]],
+        ...plantedTrees.map((plantedTree): [number, IPlantedTree[]] => [
+          plantedTree.x,
+          [plantedTree],
+        ]),
+      ]),
+    });
+    const placedDraws = treeDrawsOf({ crops: cropsWith(plantableTrees) });
+    const rowOrderDraws = treeDrawsOf({
+      crops: cropsWith(
+        plantableTrees.map((plantedTree) => ({
+          ...plantedTree,
+          plantOrder: undefined,
+        })),
+      ),
+    });
+
+    expect(plantableTrees.map(({ x, y }) => [x, y])).toEqual(
+      [12, 11, 10, 9, 8].map((x) => [x, 6]),
+    );
+    expect(treeDrawsOf({ crops, region, selectedItem })).toEqual(placedDraws);
+    expect(rowOrderDraws).not.toEqual(placedDraws);
   });
 
   it("draws a building in hand over its green tiles, at its own depth", () => {

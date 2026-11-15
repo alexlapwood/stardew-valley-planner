@@ -40,6 +40,16 @@ export function keepsFloorAt(plannedBuilding: TBuildingAt, tile: IFarmTile) {
   return getTileChange(plannedBuilding, tile)?.floorable !== false;
 }
 
+// A starter is an item that the player walks over, so it goes on a tile of a
+// building that the player walks over too, where the building lets a floor
+// stay (GameLocation.CanItemBePlacedHere, Building.isTilePassable).
+export function takesGrassAt(plannedBuilding: TBuildingAt, tile: IFarmTile) {
+  return (
+    keepsFloorAt(plannedBuilding, tile) &&
+    !isSolidBuildingTile(toPlacedBuilding(plannedBuilding), tile.x, tile.y)
+  );
+}
+
 // An item or a piece of furniture can go on a tile of a building that the
 // player walks over and that the tile rules do not block, such as the open
 // corner of the Cabin (GameLocation.CanItemBePlacedHere,

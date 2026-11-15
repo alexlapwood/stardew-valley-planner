@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@solidjs/testing-library";
 import { createSignal } from "solid-js";
 
 import { readTooltip } from "../../__helpers__/tooltip";
+import { wildTree } from "../../__helpers__/trees";
 import { crops } from "../../data/game/crops.json";
 import { items } from "../../data/game/items.json";
 import { getLookCount, isRugItem } from "../../helpers/furniture";
@@ -41,11 +42,59 @@ function shownCropIds() {
   );
 }
 
-function shownTreeIds() {
+function treeRows() {
   return Array.from(
-    list("crops").querySelectorAll<HTMLElement>("[data-testid^='tree--']"),
-    (row) => row.dataset.testid?.replace("tree--", "") ?? "",
+    list("trees").querySelectorAll<HTMLElement>(
+      ".TreeMenu > div > .sdv-list-item",
+    ),
   );
+}
+
+function shownTreeIds() {
+  return treeRows()
+    .filter((row) => row.parentElement?.classList.contains("hidden") !== true)
+    .map((row) => row.dataset.testid?.replace("tree--", "") ?? "");
+}
+
+function greenRainRow() {
+  const row = treeRows().find(
+    (candidate) =>
+      candidate.dataset.testid?.startsWith("tree--green_rain_tree_") === true,
+  );
+
+  if (row === undefined) {
+    throw new Error("There is no Green Rain Tree row.");
+  }
+
+  return row;
+}
+
+function openTreeLooks() {
+  fireEvent.click(within(greenRainRow()).getByTestId("tree-dropdown--trigger"));
+}
+
+function treeLookRows() {
+  return Array.from(
+    list("trees").querySelectorAll<HTMLElement>(
+      ".margin-left > .sdv-list-item",
+    ),
+  );
+}
+
+function treeLooks() {
+  return treeLookRows().map((row) => row.dataset.testid?.replace("tree--", ""));
+}
+
+function clickTreeLook(treeId: string) {
+  const row = treeLookRows().find(
+    (candidate) => candidate.dataset.testid === `tree--${treeId}`,
+  );
+
+  if (row === undefined) {
+    throw new Error(`The Green Rain Tree ▾ does not have ${treeId}.`);
+  }
+
+  fireEvent.click(row);
 }
 
 function headings(element: HTMLElement) {
@@ -136,10 +185,18 @@ function indentedRowKeys() {
     .map((row) => row.dataset.testid);
 }
 
+const tabIds = [
+  "crops",
+  "trees",
+  "items",
+  "decorations",
+  "furniture",
+  "buildings",
+];
+
 function fadedTabIds() {
-  return ["crops", "items", "decorations", "furniture", "buildings"].filter(
-    (tabId) =>
-      screen.getByTestId(`${tabId}-tab`).classList.contains("no-matches"),
+  return tabIds.filter((tabId) =>
+    screen.getByTestId(`${tabId}-tab`).classList.contains("no-matches"),
   );
 }
 
@@ -302,7 +359,10 @@ function pickSkin(itemId: string, skinKey: string) {
   fireEvent.click(option);
 }
 
-describe("<SideMenu />", () => {
+// Each test draws the whole menu in jsdom, and a search draws the long list
+// of a tab again, so a test can take more than the 5 s default on a busy
+// machine.
+describe("<SideMenu />", { timeout: 10_000 }, () => {
   it("renders correctly", () => {
     const { container } = renderSideMenu();
 
@@ -316,8 +376,40 @@ describe("<SideMenu />", () => {
     expect(list("crops").classList).not.toContain("hidden");
   });
 
+  it("has the Trees tab directly after the Crops tab", () => {
+    renderSideMenu();
+
+    expect(screen.getAllByRole("tab").map((tab) => tab.dataset.testid)).toEqual(
+      tabIds.map((tabId) => `${tabId}-tab`),
+    );
+  });
+
+  it("shows a whole full-grown oak, shrunk to fit, on the Trees tab", () => {
+    renderSideMenu();
+
+    const icon = screen
+      .getByTestId("trees-tab")
+      .querySelector<HTMLElement>(".FitSprite");
+    const sprite = icon?.querySelector<HTMLElement>(".sprite")?.style;
+    const oak = wildTree("oak_tree").sprites.seasons.spring?.mature;
+
+    expect(icon?.style.width).toBe("16px");
+    expect(oak).toBeDefined();
+    expect([
+      sprite?.backgroundImage,
+      sprite?.backgroundPosition,
+      sprite?.width,
+      sprite?.height,
+    ]).toEqual([
+      'url("images/game/trees.png")',
+      spritePosition(oak),
+      ...(oak?.slice(2).map((size) => `${size}px`) ?? []),
+    ]);
+  });
+
   it.each([
     ["crops", "Crops"],
+    ["trees", "Trees"],
     ["items", "Items"],
     ["decorations", "Decorations"],
     ["furniture", "Furniture"],
@@ -364,7 +456,7 @@ describe("<SideMenu />", () => {
     ).toEqual([]);
   });
 
-  it.each(["items", "decorations", "furniture"])(
+  it.each(["crops", "trees", "items", "decorations", "furniture"])(
     "shows the %s tab as 1 list with no headings",
     (tabId) => {
       renderSideMenu();
@@ -535,40 +627,115 @@ describe("<SideMenu />", () => {
     });
   });
 
-  it("shows the crops, and then the trees under a Trees heading", () => {
+  it("shows only the seeds in the Crops tab", () => {
     renderSideMenu();
 
-    const menus = Array.from(list("crops").children);
-    const cropHeadings = headings(list("crops"));
-
-    expect(menus.map((menu) => menu.className)).toEqual([
-      "SeedMenu",
-      "TreeMenu",
-    ]);
     expect(
-      cropHeadings.map((heading) => heading.getAttribute("aria-label")),
-    ).toEqual(["Trees"]);
-    expect(menus[1].firstElementChild).toBe(cropHeadings[0]);
+      Array.from(list("crops").children, (menu) => menu.className),
+    ).toEqual(["SeedMenu"]);
+    expect(
+      list("crops").querySelectorAll("[data-testid^='tree--']"),
+    ).toHaveLength(0);
   });
 
   it.each([
     ["spring", spring],
     ["summer", summer],
     ["winter", winter],
-  ])("shows all the trees A-Z by name in %s", (_, date) => {
-    renderSideMenu(date);
+  ])(
+    "shows the fruit trees, the tea bush and the wild trees A-Z by name in the Trees tab in %s",
+    (_, date) => {
+      renderSideMenu(date);
 
-    expect(shownTreeIds()).toEqual([
-      "apple",
-      "apricot",
-      "banana",
-      "cherry",
-      "mango",
-      "orange",
-      "peach",
-      "pomegranate",
-      "tea_bush",
-    ]);
+      expect(shownTreeIds()).toEqual([
+        "apple",
+        "apricot",
+        "banana",
+        "cherry",
+        "green_rain_tree_bushy",
+        "mahogany_tree",
+        "mango",
+        "maple_tree",
+        "mushroom_tree",
+        "mystic_tree",
+        "oak_tree",
+        "orange",
+        "peach",
+        "pine_tree",
+        "pomegranate",
+        "tea_bush",
+      ]);
+    },
+  );
+
+  describe("Green Rain Tree", () => {
+    it("opens its 3 looks with the ▾, and puts the picked look in hand", () => {
+      const selectTree = vitest.fn();
+
+      render(() => (
+        <SideMenu
+          date={spring}
+          selectBuilding={vitest.fn()}
+          selectCrop={vitest.fn()}
+          selectEquipment={vitest.fn()}
+          selectItem={vitest.fn()}
+          selectTree={selectTree}
+          turnEquipment={vitest.fn()}
+        />
+      ));
+      openTab("trees");
+      openTreeLooks();
+
+      expect(treeLooks()).toEqual([
+        "green_rain_tree_bushy",
+        "green_rain_tree_leafy",
+        "green_rain_tree_fern",
+      ]);
+
+      clickTreeLook("green_rain_tree_leafy");
+
+      expect(selectTree).toHaveBeenCalledExactlyOnceWith(
+        "green_rain_tree_leafy",
+      );
+      expect(treeLooks()).toEqual([]);
+      expect(greenRainRow().dataset.testid).toBe("tree--green_rain_tree_leafy");
+    });
+
+    it("keeps the picked look when the tab changes and after a search hides the row", () => {
+      renderSideMenu();
+      openTab("trees");
+      openTreeLooks();
+      clickTreeLook("green_rain_tree_fern");
+
+      openTab("crops");
+      openTab("trees");
+
+      expect(greenRainRow().dataset.testid).toBe("tree--green_rain_tree_fern");
+
+      search("apple");
+
+      expect(shownTreeIds()).toEqual(["apple"]);
+
+      search("");
+
+      expect(greenRainRow().dataset.testid).toBe("tree--green_rain_tree_fern");
+    });
+
+    it("opens only 1 dropdown at a time, with the item dropdowns", () => {
+      renderSideMenu();
+      openTab("items");
+      openDropdown("fence");
+      openTab("trees");
+      openTreeLooks();
+
+      expect(dropdownSkins("fence")).toEqual([]);
+      expect(treeLooks()).toHaveLength(3);
+
+      openTab("items");
+      openDropdown("fence");
+
+      expect(treeLooks()).toEqual([]);
+    });
   });
 
   it("selects a tree, and marks the selected tree", () => {
@@ -588,6 +755,7 @@ describe("<SideMenu />", () => {
       />
     ));
 
+    openTab("trees");
     fireEvent.click(screen.getByTestId("tree--tea_bush"));
 
     expect(selectTree).toHaveBeenCalledExactlyOnceWith("tea_bush");
@@ -596,7 +764,7 @@ describe("<SideMenu />", () => {
 
     expect(
       Array.from(
-        list("crops").querySelectorAll<HTMLElement>(".selected"),
+        list("trees").querySelectorAll<HTMLElement>(".selected"),
         (row) => row.dataset.testid,
       ),
     ).toEqual(["tree--tea_bush"]);
@@ -1289,12 +1457,18 @@ describe("<SideMenu />", () => {
 
       search("parsnip");
 
-      expect(fadedTabIds()).toEqual(["decorations", "furniture", "buildings"]);
+      expect(fadedTabIds()).toEqual([
+        "trees",
+        "decorations",
+        "furniture",
+        "buildings",
+      ]);
 
       search("keg");
 
       expect(fadedTabIds()).toEqual([
         "crops",
+        "trees",
         "decorations",
         "furniture",
         "buildings",
@@ -1304,6 +1478,7 @@ describe("<SideMenu />", () => {
 
       expect(fadedTabIds()).toEqual([
         "crops",
+        "trees",
         "items",
         "decorations",
         "buildings",
@@ -1344,18 +1519,44 @@ describe("<SideMenu />", () => {
       expect(selectCrop).toHaveBeenCalledExactlyOnceWith("parsnip");
     });
 
-    it("finds the trees by name, and hides the Trees heading when no tree matches", () => {
+    it("finds the trees by name in any season, and fades the Trees tab when no tree matches", () => {
       renderSideMenu(winter);
 
       search("AP");
 
-      expect(shownTreeIds()).toEqual(["apple", "apricot"]);
-      expect(fadedTabIds()).not.toContain("crops");
+      expect(shownTreeIds()).toEqual(["apple", "apricot", "maple_tree"]);
+      expect(fadedTabIds()).not.toContain("trees");
+
+      search("tree");
+
+      expect(shownTreeIds()).toEqual([
+        "green_rain_tree_bushy",
+        "mahogany_tree",
+        "maple_tree",
+        "mushroom_tree",
+        "mystic_tree",
+        "oak_tree",
+        "pine_tree",
+      ]);
 
       search("parsnip");
 
       expect(shownTreeIds()).toEqual([]);
-      expect(headings(list("crops"))).toEqual([]);
+      expect(fadedTabIds()).toContain("trees");
+    });
+
+    it("finds the Green Rain Tree row by the name of a look, and shows only the looks that match", () => {
+      renderSideMenu();
+      openTab("trees");
+
+      search("FERN");
+
+      expect(shownTreeIds()).toEqual(["green_rain_tree_fern"]);
+      expect(fadedTabIds()).not.toContain("trees");
+
+      openTreeLooks();
+
+      expect(treeLooks()).toEqual(["green_rain_tree_fern"]);
     });
 
     it("shows only the crops in season again when the text is cleared", () => {
@@ -1375,13 +1576,14 @@ describe("<SideMenu />", () => {
       search("zzz");
 
       expect(shownCropIds()).toEqual([]);
+      expect(shownTreeIds()).toEqual([]);
       expect(visibleRows("items")).toEqual([]);
       expect(visibleRows("decorations")).toEqual([]);
       expect(
-        ["crops", "items", "decorations"].map(
+        ["crops", "trees", "items", "decorations"].map(
           (tabId) => list(tabId).children.length,
         ),
-      ).toEqual([1, 1, 1]);
+      ).toEqual([1, 1, 1, 1]);
     });
 
     it("keeps the picked skin of an item that a search hides", () => {

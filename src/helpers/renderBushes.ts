@@ -1,22 +1,17 @@
 import { drawSprite, drawSpriteFlipped } from "./atlas";
 import {
-  getBushesOn,
   getBushFootprint,
   getBushKind,
   getBushSprite,
   isBushFlipped,
+  isBushHereToday,
 } from "./bushes";
 import { getSeasonName } from "./date";
-import type { ISortedDraw, TSortedLayer } from "./renderSorted";
+import { getBushDepth } from "./drawDepths";
+import { forEachFarmItem } from "./farm";
+import type { ISortedDraw } from "./renderSorted";
 
 const tileSize = 16;
-
-// cutBushes and date pick the bushes that are on the farm on the date.
-export interface IBushScene {
-  cutBushes?: readonly ICutBush[];
-  date: number;
-  map: IFarmMap;
-}
 
 // The game flips the shadow with the bush (SV › Bush.draw).
 function drawBushPiece(
@@ -36,52 +31,53 @@ function drawBushPiece(
   );
 }
 
+// The game draws the shadows of the bushes under all the sprites, so they
+// draw on the ground. farmItems are the things as they show.
 export function drawBushShadows(
   context: CanvasRenderingContext2D,
   bushesImage: CanvasImageSource,
-  { cutBushes, date, map }: IBushScene,
+  farmItems: IFarmItems<TFarmItem[]>,
+  date: number,
 ) {
-  getBushesOn(map, cutBushes, date)
-    .filter(({ noShadow }) => noShadow !== true)
-    .forEach((bush) => {
-      drawBushPiece(context, bushesImage, bush, getBushKind(bush).shadow);
-    });
-}
-
-// sortY is the depth of the bush in pixels from the top of its row (SV ›
-// Bush.draw). Past the bottom line of the row, the bush covers all of its
-// row, also the Front tiles, and the next row covers it.
-function getBushLayer({ sortY }: IBush): TSortedLayer {
-  return sortY > tileSize ? "afterRow" : "building";
+  forEachFarmItem<TFarmItem>(farmItems, (farmItem) => {
+    if (
+      farmItem.type === "bush" &&
+      farmItem.noShadow !== true &&
+      isBushHereToday(farmItem, date)
+    ) {
+      drawBushPiece(
+        context,
+        bushesImage,
+        farmItem,
+        getBushKind(farmItem).shadow,
+      );
+    }
+  });
 }
 
 // The planner draws the bush with no berries.
-export function getBushDraws(
+export function getBushDraw(
   context: CanvasRenderingContext2D,
   bushesImage: CanvasImageSource,
-  { cutBushes, date, map }: IBushScene,
-): ISortedDraw[] {
-  const season = getSeasonName(date);
+  bush: IPlantedBush,
+  date: number,
+): Pick<ISortedDraw, "depth" | "draw" | "tall"> {
+  const { offset, rect } = getBushSprite(bush, getSeasonName(date));
+  const [, , width, height] = rect;
 
-  return getBushesOn(map, cutBushes, date).map((bush) => {
-    const { offset, rect } = getBushSprite(bush, season);
-    const [, , width, height] = rect;
-
-    return {
-      draw: () => {
-        drawBushPiece(context, bushesImage, bush, { offset, sprite: rect });
+  return {
+    depth: getBushDepth(bush),
+    draw: () => {
+      drawBushPiece(context, bushesImage, bush, { offset, sprite: rect });
+    },
+    tall: {
+      base: getBushFootprint(bush),
+      drawn: {
+        height,
+        width,
+        x: bush.x * tileSize + offset.x,
+        y: bush.y * tileSize + offset.y,
       },
-      layer: getBushLayer(getBushKind(bush)),
-      row: bush.y,
-      tall: {
-        base: getBushFootprint(bush),
-        drawn: {
-          height,
-          width,
-          x: bush.x * tileSize + offset.x,
-          y: bush.y * tileSize + offset.y,
-        },
-      },
-    };
-  });
+    },
+  };
 }

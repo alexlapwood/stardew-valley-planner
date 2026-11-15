@@ -1,3 +1,4 @@
+import { fromLayerDepth, getRowTop } from "./drawDepths";
 import type { ISortedDraw, TSortedLayer, TSortedPlace } from "./renderSorted";
 import type { TIsPreviewTile } from "./tallSprites";
 
@@ -9,9 +10,18 @@ export interface IHighlightImages {
 }
 
 export interface ISortDepth {
+  depth: number;
   layer: TSortedLayer;
-  row: number;
 }
+
+// A mark in a row goes just past the top line of the row: over the things of
+// the row above that sort on that line, as its Front tiles and a building
+// there, and under the things of its own row, as the blades of grass on its
+// tile. The step is less than any step of the game.
+export const getRowMarkDepth = (row: number): ISortDepth => ({
+  depth: getRowTop(row) + fromLayerDepth(1e-8),
+  layer: "item",
+});
 
 // "floor" and "rug" are the depths of a floor and of a rug, which draw on the
 // ground, under all the sprites, and a rug over the floors.
@@ -96,7 +106,7 @@ function groupBySortDepth(marks: readonly IDepthMark[]) {
       return;
     }
 
-    const key = `${depth.row},${depth.layer},${place},${colour}`;
+    const key = `${depth.depth},${depth.layer},${place},${colour}`;
     const group = groups.get(key);
 
     if (group === undefined) {

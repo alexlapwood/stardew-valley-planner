@@ -1,6 +1,8 @@
 /* oxlint-disable max-lines -- the soil, water and scarecrow maps share the range marks and the rule for things on the ground */
+import { findBushOn } from "./bushes";
 import { forEachFarmItem, isCropHereToday, isEquipmentHereToday } from "./farm";
 import { getFarmItemTiles } from "./furniture";
+import { isGiantCropHereToday } from "./giantCrops";
 import { getItemSkin, getRangeOffsets } from "./items";
 import { canPlantAt, canWaterAt, type IPlacementDays } from "./placementRules";
 import { isRugThing } from "./planThings";
@@ -12,10 +14,17 @@ type TTileTest = (x: number, y: number) => boolean;
 function onlyOn(
   buildings: readonly IPlannedBuilding[],
   date: number,
-  cutBushes: readonly ICutBush[],
 ): IPlacementDays {
-  return { buildings, cutBushes, firstDay: date, lastDay: date };
+  return { buildings, firstDay: date, lastDay: date };
 }
+
+// The game cannot hoe the tiles of a bush, so it does not water them, and a
+// crop area has no crop there (GameLocation.IsTileOccupiedBy). farmItems are
+// the things as they show.
+const hasNoBushOn =
+  (farmItems: IFarmItems<readonly TFarmItem[]>, date: number) =>
+  (x: number, y: number) =>
+    findBushOn(farmItems, { x, y }, date) === undefined;
 
 function markRangeOnSoil(
   tileMap: (number | undefined)[][],
@@ -69,11 +78,15 @@ function getWaterScene(
   farmMap: IFarmMap,
   buildings: readonly IPlannedBuilding[],
   date: number,
-  cutBushes: readonly ICutBush[],
+  farmItems: IFarmItems<TFarmItem[]>,
 ): IWaterScene {
-  const days = onlyOn(buildings, date, cutBushes);
+  const days = onlyOn(buildings, date);
+  const isBare = hasNoBushOn(farmItems, date);
 
-  return { canWaterTile: (x, y) => canWaterAt(farmMap, x, y, days), date };
+  return {
+    canWaterTile: (x, y) => canWaterAt(farmMap, x, y, days) && isBare(x, y),
+    date,
+  };
 }
 
 const isCropOn = (farmItem: TFarmItem, date: number) =>
@@ -85,9 +98,15 @@ const hasCropOn = (
   date: number,
 ) => (farmItems[y]?.[x] ?? []).some((farmItem) => isCropOn(farmItem, date));
 
+// The soil under a giant crop has no crop, so it goes in a few nights
+// (GameLocation.DayUpdate), and the plan draws no soil there.
 function isStandingOnTile(farmItem: TFarmItem, date: number) {
   if (farmItem.type === "equipment") {
     return isEquipmentHereToday(farmItem, date);
+  }
+
+  if (farmItem.type === "giantCrop") {
+    return isGiantCropHereToday(farmItem, date);
   }
 
   return farmItem.type === "tree" && isTreeHereToday(farmItem, date);
@@ -131,10 +150,9 @@ export function getSoilMap(
   date: number,
   farmMap: IFarmMap,
   buildings: readonly IPlannedBuilding[] = [],
-  cutBushes: readonly ICutBush[] = [],
 ) {
   const soilMap: TSoilMap = [];
-  const scene = getWaterScene(farmMap, buildings, date, cutBushes);
+  const scene = getWaterScene(farmMap, buildings, date, farmItems);
 
   forEachFarmItem<TFarmItem>(farmItems, (farmItem) => {
     const { x, y } = farmItem;
@@ -157,10 +175,9 @@ export function getWateredSoilMap(
   date: number,
   farmMap: IFarmMap,
   buildings: readonly IPlannedBuilding[] = [],
-  cutBushes: readonly ICutBush[] = [],
 ) {
   const soilMap: TSoilMap = [];
-  const scene = getWaterScene(farmMap, buildings, date, cutBushes);
+  const scene = getWaterScene(farmMap, buildings, date, farmItems);
 
   forEachFarmItem<TFarmItem>(farmItems, (farmItem) => {
     markWateredRange(soilMap, farmItems, farmItem, scene);
@@ -171,19 +188,20 @@ export function getWateredSoilMap(
   return soilMap;
 }
 
+// farmItems are the things as they show.
 export function getScarecrowMap(
-  currentEquipment: IFarmItems<TFarmItem[]>,
+  farmItems: IFarmItems<TFarmItem[]>,
   date: number,
   farmMap: IFarmMap,
   buildings: readonly IPlannedBuilding[] = [],
-  cutBushes: readonly ICutBush[] = [],
 ) {
   const scarecrowMap: number[][] = [];
-  const days = onlyOn(buildings, date, cutBushes);
+  const days = onlyOn(buildings, date);
+  const isBare = hasNoBushOn(farmItems, date);
   const canPlantTile = (x: number, y: number) =>
-    canPlantAt(farmMap, x, y, days);
+    canPlantAt(farmMap, x, y, days) && isBare(x, y);
 
-  forEachFarmItem<TFarmItem>(currentEquipment, (installedEquipment) => {
+  forEachFarmItem<TFarmItem>(farmItems, (installedEquipment) => {
     if (installedEquipment.type !== "equipment") {
       return;
     }

@@ -36,13 +36,12 @@ function farmFile(fields: Record<string, unknown> = {}) {
   return {
     buildings: [],
     crops: {},
-    cutBushes: [],
     date: 0,
     equipment: {},
     farm: "beach",
     houseUpgrades: [],
     petBowlPaints,
-    version: 6,
+    version: 7,
     ...fields,
   };
 }
@@ -153,7 +152,6 @@ describe("Farm data", () => {
         data: {
           buildings: [],
           crops: farm.crops,
-          cutBushes: [],
           date: 12,
           equipment: farm.equipment,
           farm: "beach",
@@ -168,7 +166,7 @@ describe("Farm data", () => {
     });
 
     it("does not read a farm with an unknown version", () => {
-      const theories = [3, 7, undefined, "6"];
+      const theories = [3, 8, undefined, "7"];
 
       theories.forEach((theory) => {
         expect(readFarmData(farmFile({ version: theory }))).toBeUndefined();
@@ -478,7 +476,6 @@ describe("Farm data", () => {
           data: {
             buildings: [],
             crops: { 3: { 5: [validCrop, validTree] } },
-            cutBushes: [],
             date: 0,
             equipment: {},
             farm: "beach",
@@ -538,6 +535,79 @@ describe("Farm data", () => {
           expect(isGoodFarm(farmWithCrop(theory))).toBe(false);
         });
       });
+
+      const mapOak = {
+        datePlanted: 0,
+        startsGrown: true,
+        treeId: "oak_tree",
+        type: "tree",
+        x: 5,
+        y: 3,
+      };
+
+      it("keeps the starts-grown mark of a wild tree of the map on day 0, and saves it as it is", () => {
+        const read = readFarmData(farmWithCrop(mapOak));
+
+        if (read === undefined) {
+          throw new Error("The farm file is not valid");
+        }
+
+        const saved: unknown = JSON.parse(toSavedFarmData(read.data));
+
+        expect(read.badItems).toEqual([]);
+        expect(read.data.crops).toEqual({ 3: { 5: [mapOak] } });
+        expect(saved).toMatchObject({ crops: { 3: { 5: [mapOak] } } });
+      });
+
+      it.each([
+        ["a mark that is not true", { ...mapOak, startsGrown: false }],
+        ["a mark on a later day", { ...mapOak, datePlanted: 3 }],
+        ["a mark on a fruit tree", { ...mapOak, treeId: "apple" }],
+      ])("drops a tree cell with %s, and reports it", (_, badTree) => {
+        expect(readFarmData(farmWithCrop(badTree))?.badItems).toEqual([
+          { path: "crops[3][5][0]", value: badTree },
+        ]);
+      });
+
+      const plannedOak = {
+        datePlanted: 4,
+        plantOrder: 7,
+        treeId: "oak_tree",
+        type: "tree",
+        x: 5,
+        y: 3,
+      };
+
+      it("keeps the plant order of a wild tree, and saves it as it is", () => {
+        const read = readFarmData(farmWithCrop(plannedOak));
+
+        if (read === undefined) {
+          throw new Error("The farm file is not valid");
+        }
+
+        const saved: unknown = JSON.parse(toSavedFarmData(read.data));
+
+        expect(read.badItems).toEqual([]);
+        expect(read.data.crops).toEqual({ 3: { 5: [plannedOak] } });
+        expect(saved).toMatchObject({
+          crops: { 3: { 5: [{ plantOrder: 7 }] } },
+        });
+      });
+
+      it.each([
+        ["below 0", -1],
+        ["that is not whole", 1.5],
+        ["that is not a number", "7"],
+      ])(
+        "drops a tree cell with a plant order %s, and reports it",
+        (_, plantOrder) => {
+          const badTree = { ...plannedOak, plantOrder };
+
+          expect(readFarmData(farmWithCrop(badTree))?.badItems).toEqual([
+            { path: "crops[3][5][0]", value: badTree },
+          ]);
+        },
+      );
     });
 
     describe("buildings", () => {
@@ -555,7 +625,6 @@ describe("Farm data", () => {
           data: {
             buildings,
             crops: {},
-            cutBushes: [],
             date: 0,
             equipment: {},
             farm: "beach",
@@ -958,7 +1027,6 @@ describe("Farm data", () => {
             data: {
               buildings: [],
               crops: {},
-              cutBushes: [],
               date: 0,
               equipment: { 3: { 7: [steppingStone] } },
               farm: "beach",
@@ -1131,7 +1199,6 @@ describe("Farm data", () => {
         toSavedFarmData({
           buildings: [],
           crops: {},
-          cutBushes: [],
           date: 0,
           equipment: { 3: { 7: [tableAt37, wine] } },
           farm: "beach",
@@ -1176,6 +1243,105 @@ describe("Farm data", () => {
     });
   });
 
+  describe("a tapper on a tree", () => {
+    const oakAt37 = {
+      datePlanted: 0,
+      treeId: "oak_tree",
+      type: "tree",
+      x: 7,
+      y: 3,
+    };
+    const tapperAt37 = heldAt37("heavy_tapper", { slot: "tapper" });
+    const farmWithTapper = (tapper: unknown) =>
+      farmFile({
+        crops: { 3: { 7: [oakAt37] } },
+        equipment: { 3: { 7: [tapper] } },
+      });
+
+    it("keeps the tapper slot of a tapper, and reads it back", () => {
+      const read = readFarmData(farmWithTapper(tapperAt37));
+
+      expect(read?.badItems).toEqual([]);
+      expect(read?.data.crops).toEqual({ 3: { 7: [oakAt37] } });
+      expect(read?.data.equipment).toEqual({ 3: { 7: [tapperAt37] } });
+    });
+
+    const { slot: _slot, ...tapperWithNoSlot } = tapperAt37;
+
+    it.each([
+      ["a tapper with no slot", tapperWithNoSlot],
+      ["a tapper in the hat slot", { ...tapperAt37, slot: "hat" }],
+    ])("does not read %s, which cannot go on the ground", (_, cell) => {
+      expect(readFarmData(farmWithTapper(cell))?.badItems).toEqual([
+        { path: "equipment[3][7][0]", value: cell },
+      ]);
+    });
+
+    it("drops the tapper slot of a thing that is not a tapper, and keeps a keg on the ground", () => {
+      const keg = heldAt37("keg", { slot: "tapper" });
+      const { slot: _kegSlot, ...onGround } = keg;
+
+      expect(
+        readFarmData(farmWithTapper(keg))?.data.equipment[3][7][0],
+      ).toStrictEqual(onGround);
+    });
+  });
+
+  describe("grass", () => {
+    const grassAt37 = {
+      dateInstalled: 2,
+      equipmentId: "grass_starter",
+      skin: "grass_starter",
+      type: "equipment",
+      x: 7,
+      y: 3,
+    };
+
+    it("reads a grass cell on the ground, and saves it as it is", () => {
+      const read = readFarmData(farmWithEquipment(grassAt37));
+
+      if (read === undefined) {
+        throw new Error("The farm file is not valid");
+      }
+
+      const saved: unknown = JSON.parse(toSavedFarmData(read.data));
+
+      expect(read.badItems).toEqual([]);
+      expect(read.data.equipment).toEqual({ 3: { 7: [grassAt37] } });
+      expect(readFarmData(saved)?.data.equipment).toEqual({
+        3: { 7: [grassAt37] },
+      });
+    });
+
+    it("drops a variant, a turn, plant parts and text from a grass cell, as from a floor that has none", () => {
+      expect(
+        firstCellOf({
+          ...grassAt37,
+          parts: { bottom: 0, middle: 0, top: 0 },
+          text: "Lawn",
+          turn: 1,
+          variant: 3,
+        }),
+      ).toStrictEqual(grassAt37);
+    });
+
+    it("still reads a starter on a table, a sign and an Item Pedestal of an old plan", () => {
+      const held = heldAt37("blue_grass_starter");
+      const holders = [
+        tableAt37,
+        { ...tableAt37, equipmentId: "sign", skin: "wood_sign" },
+        { ...tableAt37, equipmentId: "item_pedestal", skin: "item_pedestal" },
+      ];
+
+      holders.forEach((holder) => {
+        const read = readFarmData(farmWith(holder, held));
+
+        expect(read?.badItems).toEqual([]);
+        expect(read?.data.equipment[3][7]).toEqual([holder, held]);
+      });
+    });
+  });
+
   describe("a hat in a holder", () => {
     const rarecrowAt37: IInstalledEquipment = {
       ...tableAt37,
@@ -1194,7 +1360,6 @@ describe("Farm data", () => {
         toSavedFarmData({
           buildings: [],
           crops: {},
-          cutBushes: [],
           date: 0,
           equipment: { 3: { 7: [rarecrowAt37, hat] } },
           farm: "beach",
@@ -1270,7 +1435,6 @@ describe("Farm data", () => {
         toSavedFarmData({
           buildings: [],
           crops: {},
-          cutBushes: [],
           date: 0,
           equipment,
           farm: "beach",
@@ -1317,7 +1481,6 @@ describe("Farm data", () => {
         toSavedFarmData({
           buildings: [],
           crops: {},
-          cutBushes: [],
           date: 0,
           equipment: { 3: { 7: [sign] } },
           farm: "beach",
@@ -1359,13 +1522,12 @@ describe("Farm data", () => {
   });
 
   describe("toSavedFarmData", () => {
-    it("saves the farm type, the pet bowl paints and the items with version 6, and reads them back", () => {
+    it("saves the farm type, the pet bowl paints and the items with version 7, and reads them back", () => {
       const farm = farmWithEquipment(validEquipment);
       const saved: unknown = JSON.parse(
         toSavedFarmData({
           buildings: [],
           crops: {},
-          cutBushes: [],
           date: 0,
           equipment: { 3: { 7: [validEquipment] } },
           farm: "beach",
@@ -1378,7 +1540,7 @@ describe("Farm data", () => {
       expect(isGoodFarm(saved)).toBe(true);
     });
 
-    it("saves a tree with the crops with version 6, and reads it back", () => {
+    it("saves a tree with the crops with version 7, and reads it back", () => {
       const apple: IPlantedTree = {
         datePlanted: 2,
         treeId: "apple",
@@ -1390,7 +1552,6 @@ describe("Farm data", () => {
         toSavedFarmData({
           buildings: [],
           crops: { 3: { 5: [apple] } },
-          cutBushes: [],
           date: 0,
           equipment: {},
           farm: "beach",
@@ -1403,14 +1564,13 @@ describe("Farm data", () => {
       expect(readFarmData(saved)?.data.crops).toEqual({ 3: { 5: [apple] } });
     });
 
-    it("saves the house upgrades and the greenhouse repair with version 6, and reads them back", () => {
+    it("saves the house upgrades and the greenhouse repair with version 7, and reads them back", () => {
       const houseUpgrades = [{ datePlaced: 3, level: 1 }];
       const greenhouseRepair = { datePlaced: 20 };
       const saved: unknown = JSON.parse(
         toSavedFarmData({
           buildings: [],
           crops: {},
-          cutBushes: [],
           date: 0,
           equipment: {},
           farm: "beach",
@@ -1427,7 +1587,7 @@ describe("Farm data", () => {
       });
     });
 
-    it("saves the buildings with their skins and paints with version 6, and reads them back", () => {
+    it("saves the buildings with their skins and paints with version 7, and reads them back", () => {
       const buildings: IPlannedBuilding[] = [
         { buildingId: "barn", dateDestroyed: 30, datePlaced: 3, x: 10, y: 12 },
         { buildingId: "silo", datePlaced: 5, x: 18, y: 12 },
@@ -1444,7 +1604,6 @@ describe("Farm data", () => {
         toSavedFarmData({
           buildings,
           crops: {},
-          cutBushes: [],
           date: 0,
           equipment: {},
           farm: "beach",
@@ -1457,7 +1616,7 @@ describe("Farm data", () => {
       expect(readFarmData(saved)?.data.buildings).toEqual(buildings);
     });
 
-    it("saves a piece of furniture as an item, with its item ID, its top-left tile and its start day, with version 6, and reads it back", () => {
+    it("saves a piece of furniture as an item, with its item ID, its top-left tile and its start day, with version 7, and reads it back", () => {
       const table: IInstalledEquipment = {
         dateInstalled: 4,
         equipmentId: "modern_dining_table",
@@ -1470,7 +1629,6 @@ describe("Farm data", () => {
         toSavedFarmData({
           buildings: [],
           crops: {},
-          cutBushes: [],
           date: 0,
           equipment: { 3: { 7: [table] } },
           farm: "beach",
@@ -1506,7 +1664,6 @@ describe("Farm data", () => {
         toSavedFarmData({
           buildings: [],
           crops: {},
-          cutBushes: [],
           date: 0,
           equipment: { 3: { 7: [front], 8: [back] } },
           farm: "beach",
@@ -1535,7 +1692,6 @@ describe("Farm data", () => {
         toSavedFarmData({
           buildings: [],
           crops: {},
-          cutBushes: [],
           date: 0,
           equipment: { 3: { 6: [cactus] } },
           farm: "beach",
@@ -1564,7 +1720,6 @@ describe("Farm data", () => {
         toSavedFarmData({
           buildings: [],
           crops: {},
-          cutBushes: [],
           date: 0,
           equipment,
           farm: "beach",
@@ -1585,7 +1740,6 @@ describe("Farm data", () => {
         toSavedFarmData({
           buildings: [],
           crops: {},
-          cutBushes: [],
           date: 0,
           equipment: {},
           farm: "standard",

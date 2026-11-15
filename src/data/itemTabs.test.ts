@@ -50,6 +50,22 @@ describe("getItemTabId", () => {
     ).toEqual([]);
   });
 
+  it("puts the Tapper and the Heavy Tapper in Items, with the machines and not with the held-only objects", () => {
+    expect(["tapper", "heavy_tapper"].map(getItemTabId)).toEqual([
+      "items",
+      "items",
+    ]);
+    expect(["tapper", "heavy_tapper"].filter(isHeldOnlyItem)).toEqual([]);
+  });
+
+  it("puts the Grass Starter and the Blue Grass Starter in Items, with the floors and not with the held-only objects", () => {
+    const starters = ["grass_starter", "blue_grass_starter"];
+
+    expect(starters.map(getItemTabId)).toEqual(["items", "items"]);
+    expect(getItemTabId("flooring")).toBe("items");
+    expect(starters.filter(isHeldOnlyItem)).toEqual([]);
+  });
+
   it("puts the 4 mannequins in Decorations", () => {
     expect(
       [

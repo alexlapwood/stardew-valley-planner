@@ -1,4 +1,6 @@
 import { items } from "../data/game/items.json";
+import { getBushKind, widestBush } from "./bushes";
+import { getGiantCropSize, giantCropIds } from "./giantCrops";
 import { getItem, getItemSkin } from "./items";
 
 interface IBoxSize {
@@ -16,7 +18,7 @@ export interface IFurnitureLook {
 
 type TBoxedItem = Pick<IInstalledEquipment, "equipmentId" | "skin" | "turn">;
 
-interface ITileItems {
+export interface ITileItems {
   currentCrops: IFarmCrops;
   currentEquipment: IFarmEquipment;
 }
@@ -84,11 +86,22 @@ export function getBoxSize(boxedItem: TBoxedItem): IBoxSize {
 
 // A held thing is off the ground, on the top-left tile of its holder, where
 // it takes only that tile, also when it is a big piece on a sign (holders).
+function getFarmItemSize(farmItem: TFarmItem): IBoxSize {
+  if (farmItem.type === "giantCrop") {
+    return getGiantCropSize(farmItem.giantCropId);
+  }
+
+  if (farmItem.type === "bush") {
+    return { height: 1, width: getBushKind(farmItem).width };
+  }
+
+  return farmItem.type === "equipment" && farmItem.slot === undefined
+    ? getBoxSize(farmItem)
+    : unitBox;
+}
+
 function getItemBox(farmItem: TFarmItem): IFarmSpot {
-  const { height, width } =
-    farmItem.type === "equipment" && farmItem.slot === undefined
-      ? getBoxSize(farmItem)
-      : unitBox;
+  const { height, width } = getFarmItemSize(farmItem);
 
   return { height, width, x: farmItem.x, y: farmItem.y };
 }
@@ -126,23 +139,32 @@ const boxSizes = Object.values(items).flatMap(({ skinOrder, skins }) =>
   ]),
 );
 
-const largestBox = boxSizes.reduce(
-  (box, { height, width }) => ({
-    height: Math.max(box.height, height),
-    width: Math.max(box.width, width),
-  }),
-  unitBox,
-);
+const getLargestBox = (sizes: readonly IBoxSize[]) =>
+  sizes.reduce(
+    (box, { height, width }) => ({
+      height: Math.max(box.height, height),
+      width: Math.max(box.width, width),
+    }),
+    unitBox,
+  );
+
+const getOffsetsIn = ({ height, width }: IBoxSize) =>
+  Array.from({ length: height }, (_, dy) =>
+    Array.from({ length: width }, (__, dx): TTileOffset => [dx, dy]),
+  ).flat();
 
 // The front of a long table is wide and its turn is tall, so the search reads
 // only the offsets that a box covers, not all of the largest box.
-const boxOffsets = Array.from({ length: largestBox.height }, (_, dy) =>
-  Array.from({ length: largestBox.width }, (__, dx): TTileOffset => [dx, dy]),
-)
-  .flat()
-  .filter(([dx, dy]) =>
-    boxSizes.some(({ height, width }) => dx < width && dy < height),
-  );
+const boxOffsets = getOffsetsIn(getLargestBox(boxSizes)).filter(([dx, dy]) =>
+  boxSizes.some(({ height, width }) => dx < width && dy < height),
+);
+
+const plantedOffsets = getOffsetsIn(
+  getLargestBox([
+    ...giantCropIds.map(getGiantCropSize),
+    { height: 1, width: widestBush },
+  ]),
+).filter(([dx, dy]) => dx > 0 || dy > 0);
 
 // A thing whose box covers the tile can be kept on a tile up and to the left
 // of it, as far as the boxes go.
@@ -161,12 +183,26 @@ export function getEquipmentOn(
   return found;
 }
 
+// The plan keeps a giant crop and a bush on the top-left tile of the
+// footprint, so they cover the tile from a tile up and to the left of it.
+export function getPlantedOn(currentCrops: IFarmCrops, tile: IFarmTile) {
+  const found: TPlantedItem[] = [...(currentCrops[tile.y]?.[tile.x] ?? [])];
+
+  for (const [dx, dy] of plantedOffsets) {
+    const kept = currentCrops[tile.y - dy]?.[tile.x - dx] ?? [];
+
+    found.push(...kept.filter((planted) => isInBox(planted, tile)));
+  }
+
+  return found;
+}
+
 export function getFarmItemsOn(
   { currentCrops, currentEquipment }: ITileItems,
   tile: IFarmTile,
 ): TFarmItem[] {
   return [
-    ...(currentCrops[tile.y]?.[tile.x] ?? []),
+    ...getPlantedOn(currentCrops, tile),
     ...getEquipmentOn(currentEquipment, tile),
   ];
 }

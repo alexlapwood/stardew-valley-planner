@@ -10,14 +10,13 @@ import { createPlanStore } from "./planStore";
 export const planStore = createPlanStore(
   createLocalPlanStorage(),
   (plan) => loadFarmScene(plan.farm, getSeasonName(plan.date)),
-  async (farm) => (await loadFarmMap(farm)).start,
-  async (farm) => (await loadFarmMap(farm)).bushes,
+  loadFarmMap,
+  loadFarmMap,
 );
 
 export const {
   buildings,
   crops,
-  cutBushes,
   date,
   equipment,
   greenhouseRepair,
@@ -26,7 +25,6 @@ export const {
   petBowlPaints,
   setBuildings,
   setCrops,
-  setCutBushes,
   setDate,
   setEquipment,
   setGreenhouseRepair,

@@ -1,3 +1,4 @@
+import { testFarmMap } from "../__mocks__/testFarmMap";
 import { testFlame } from "../__mocks__/testPlantAndFlames";
 import { items } from "../data/game/items.json";
 import {
@@ -91,7 +92,7 @@ function plan(...things: IInstalledEquipment[]) {
     };
   });
 
-  return { currentCrops: {}, currentEquipment };
+  return { currentCrops: {}, currentEquipment, farmMap: testFarmMap };
 }
 
 describe("getShownFlames", () => {
