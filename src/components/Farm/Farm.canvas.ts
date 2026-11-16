@@ -1,6 +1,7 @@
 import { mergeDeep } from "immutable";
 
 import type { IBuildAnimation } from "../../helpers/buildAnimation";
+import { getCrabPotOverlayDraws } from "../../helpers/crabPotOverlay";
 import { getSeasonName } from "../../helpers/date";
 import {
   getBuildingDraws,
@@ -266,6 +267,7 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
         ...getBuildingSiteDraws(context, images, buildScene.sites, season),
         ...getHouseRobinDrawsOn(context, images.robin, buildScene, state),
         ...frontRowDraws,
+        ...getCrabPotOverlayDraws(context, scene, equipment, { date, time }),
         ...getHandDraws(context, images, hand, {
           date,
           fenceMap,

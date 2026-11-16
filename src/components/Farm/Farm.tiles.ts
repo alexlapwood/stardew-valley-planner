@@ -131,7 +131,7 @@ export function getPreviewTiles(
     scene.selectedItem,
   );
   const marks = [
-    ...getItemMarks(hand.itemPreview),
+    ...getItemMarks(hand.itemPreview, scene.water?.farm),
     ...getBuildingPreviewMarks(scene),
     ...(erase === undefined ? [] : getEraseMarks(erase)),
   ];

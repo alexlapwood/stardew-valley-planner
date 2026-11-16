@@ -1,10 +1,13 @@
 import { planBush } from "../__helpers__/bushes";
+import { makeTestFarmMapFile } from "../__mocks__/testFarmMap";
+import { parseFarmMap } from "../helpers/farmMap";
 import {
   defaultPlanName,
   groupPlansByFarm,
   type IPlan,
   makePlanId,
   newFarmData,
+  newFarmDataFrom,
   noFarmStart,
   planFileName,
   planNameFromFileName,
@@ -111,7 +114,7 @@ describe("Plan", () => {
       });
     });
 
-    it("puts the trees and the grass of the map on the plan from day 0, with a starts-grown mark on each tree that is not random", () => {
+    it("puts the trees and the grass of the map on the plan from day 0, with a starts-grown mark on each tree that is not young", () => {
       const plants: TFarmPlants = {
         bushes: [],
         grass: [
@@ -120,7 +123,7 @@ describe("Plan", () => {
         ],
         trees: [
           { treeId: "oak_tree", x: 5, y: 2 },
-          { random: true, treeId: "pine_tree", x: 6, y: 2 },
+          { treeId: "pine_tree", x: 6, y: 2, young: true },
         ],
       };
 
@@ -147,6 +150,36 @@ describe("Plan", () => {
         1: {
           3: [grassOn("grass_starter", 3)],
           4: [grassOn("blue_grass_starter", 4)],
+        },
+      });
+    });
+
+    it("puts a young tree of the farm map on the plan with its own type and no starts-grown mark, as a random tree", () => {
+      const file = makeTestFarmMapFile();
+      file.farm.randomTrees = ["pine_tree"];
+      file.farm.trees = { oak_tree: [[5, 2]], random: [[7, 2]] };
+      file.farm.youngTrees = { maple_tree: [[6, 2]] };
+
+      const { crops } = newFarmDataFrom("forest", parseFarmMap("young", file));
+
+      expect(crops).toStrictEqual({
+        2: {
+          5: [
+            {
+              datePlanted: 0,
+              startsGrown: true,
+              treeId: "oak_tree",
+              type: "tree",
+              x: 5,
+              y: 2,
+            },
+          ],
+          6: [
+            { datePlanted: 0, treeId: "maple_tree", type: "tree", x: 6, y: 2 },
+          ],
+          7: [
+            { datePlanted: 0, treeId: "pine_tree", type: "tree", x: 7, y: 2 },
+          ],
         },
       });
     });
@@ -209,7 +242,7 @@ describe("Plan", () => {
           grass: [{ grass: "grass", x: 3, y: 1 }],
           trees: [
             { treeId: "oak_tree", x: 5, y: 2 },
-            { random: true, treeId: "maple_tree", x: 6, y: 2 },
+            { treeId: "maple_tree", x: 6, y: 2, young: true },
           ],
         }),
         id: "plan-3",

@@ -77,7 +77,7 @@ function toStarterItem({
   return { dateInstalled: 0, equipmentId: item, skin, type: "equipment", x, y };
 }
 
-function toMapTree({ random, treeId, x, y }: IFarmTree): IPlantedTree {
+function toMapTree({ treeId, x, y, young }: IFarmTree): IPlantedTree {
   const plantedTree: IPlantedTree = {
     datePlanted: 0,
     treeId,
@@ -86,7 +86,7 @@ function toMapTree({ random, treeId, x, y }: IFarmTree): IPlantedTree {
     y,
   };
 
-  return random === true ? plantedTree : { ...plantedTree, startsGrown: true };
+  return young === true ? plantedTree : { ...plantedTree, startsGrown: true };
 }
 
 const toMapBush = (bush: IFarmBush) => toPlanBush(bush);

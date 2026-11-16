@@ -140,6 +140,28 @@ describe("getItemMarks", () => {
     ).toEqual([{ depth: 4 * 16 - 0.5, layer: "item" }]);
   });
 
+  // SV › Objects.CrabPot.draw sorts a pot at the top line of its row, plus
+  // its move away from the shore and x % 4 pixels of the world.
+  it("puts the green tile of a crab pot that moves up from the shore at the depth of the pot, and of a pot that moves down at its row", () => {
+    const pots = [3, 4].map((x) => thingOn("crab_pot", "crab_pot", x));
+    const water: IFarmWater = {
+      crabPotOffsets: [
+        { offset: [0, -10.5], x: 3, y: 4 },
+        { offset: [0, 8], x: 4, y: 4 },
+      ],
+      tints: {},
+    };
+
+    expect(
+      getItemMarks(makePreview({ placed: pots, placedTiles: pots }), water).map(
+        ({ depth }) => depth,
+      ),
+    ).toEqual([
+      { depth: 4 * 16 - 10.5 + 0.75, layer: "item" },
+      getRowMarkDepth(4),
+    ]);
+  });
+
   it("puts each green tile of a turned piece at the bottom row of its turned box", () => {
     // The Oak Bench at 3, 4 covers y 4-5 in its side turn.
     const bench = { ...thingOn("oak_bench", "oak_bench", 3), turn: 1 };

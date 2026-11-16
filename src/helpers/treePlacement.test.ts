@@ -1193,7 +1193,7 @@ function mapWithGrowthBlockedAt({ x, y }: IFarmTile) {
   const [ground, upper] = file.farm.rules.planes;
 
   file.farm.rules = {
-    flags: { ...testRuleFlags, treeGrowthBlocked: 512 },
+    flags: testRuleFlags,
     planes: [
       ground,
       upper.map((row, rowY) =>

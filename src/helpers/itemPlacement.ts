@@ -38,9 +38,11 @@ type TTileRule<T> = (
   days: IPlacementDays,
 ) => boolean;
 
-// An old thing that cannot share the tile with a new thing and shows on the
-// start day of the new thing is in its way, so a click never ends a thing of
-// the plan. currentItems are the things as they show.
+// An old thing that cannot share the tile with the new item and shows on the
+// start day of the item is in its way, so the item ends no thing on its own
+// tiles. A new wild tree can still keep a tree beside it small, which ends
+// the tapper on that tree (tapperCuts). currentItems are the things as they
+// show.
 function findInTheWayAt(
   currentItems: ICurrentItems,
   farmItem: TFarmItem,

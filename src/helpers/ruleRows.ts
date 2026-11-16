@@ -9,12 +9,9 @@ export const requiredRuleFlags: readonly TTileRuleFlag[] = [
   "noFurniture",
   "noSprinklers",
   "tillable",
+  "treeGrowthBlocked",
   "water",
   "wildTreeSeed",
-];
-
-export const optionalRuleFlags: readonly (keyof IFarmRuleFlags)[] = [
-  "treeGrowthBlocked",
 ];
 
 const ruleValues = new Map<string, number>(

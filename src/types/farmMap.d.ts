@@ -38,8 +38,7 @@ interface IFarmSpots {
 }
 
 // treeGrowthBlocked marks the tiles where a tree never grows past the stage
-// that it starts with (SV › Tree.GetMaxSizeHere). A map from an export before
-// the flag has none.
+// that it starts with (SV › Tree.GetMaxSizeHere).
 interface IFarmRuleFlags {
   blocked: number;
   buildable: number;
@@ -48,12 +47,12 @@ interface IFarmRuleFlags {
   noFurniture: number;
   noSprinklers: number;
   tillable: number;
-  treeGrowthBlocked?: number;
+  treeGrowthBlocked: number;
   water: number;
   wildTreeSeed: number;
 }
 
-type TTileRuleFlag = Exclude<keyof IFarmRuleFlags, "treeGrowthBlocked">;
+type TTileRuleFlag = keyof IFarmRuleFlags;
 
 // Each plane has 1 row for each map row and 1 character for each tile. Plane
 // k holds bits 6k to 6k + 5 of the flags, so that a new rule adds a plane and
@@ -115,7 +114,10 @@ type TFarmTilePair = [x: number, y: number];
 
 // The key of a tree is a wild tree of trees.json, or random for a tree whose
 // type the game rolls from randomTrees when it makes the farm (SV ›
-// Farm.onNewGame, Paths tile 23). The key of grass is a type of grass.json.
+// Farm.onNewGame, Paths tile 23). youngTrees are the trees of a fixed type
+// that the map makes young (SpawnTree tile property with a growth stage), with
+// the same keys as the wild trees of trees. The export leaves youngTrees out
+// when a farm has no young tree. The key of grass is a type of grass.json.
 interface IFarmMapData {
   animations: IFarmAnimation[];
   bushes: IFarmBush[];
@@ -135,14 +137,17 @@ interface IFarmMapData {
   trees: Partial<Record<string, TFarmTilePair[]>>;
   water: IFarmWater;
   width: number;
+  youngTrees?: Partial<Record<string, TFarmTilePair[]>>;
 }
 
-// A wild tree of the farm map. treeId is a key of trees.json. The game makes
-// a random tree small (SV › GameLocation.loadPathsLayerObjectsInArea), and the
-// other trees full-grown.
+// A wild tree of the farm map. treeId is a key of trees.json. A tree that is
+// not young starts full-grown, also beside another full-grown tree. A young
+// tree, which is a random tree or a tree of youngTrees, has the rules of a
+// tree that the player plants: a full-grown tree beside it keeps it small, and
+// on a tile that stops tree growth it never grows (wildTreeGrowth).
 interface IFarmTree extends IFarmTile {
-  random?: true;
   treeId: string;
+  young?: true;
 }
 
 // A tile of full grass of the farm map.

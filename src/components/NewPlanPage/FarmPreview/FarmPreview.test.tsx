@@ -113,6 +113,29 @@ describe("<FarmPreview />", () => {
     );
   });
 
+  it("draws a young tree of the map with its own type, small beside a full-grown map tree, as a new plan has it", async () => {
+    const file = makeTestFarmMapFile();
+    file.farm.trees = { oak_tree: [[10, 10]] };
+    file.farm.randomTrees = ["oak_tree"];
+    file.farm.youngTrees = { maple_tree: [[11, 10]] };
+    mockFarmMapFetch({ hilltop: file });
+
+    render(() => <FarmPreview farm="hilltop" images={mockImages} />);
+
+    await vi.waitFor(() => {
+      expect(sizedCopies(320, 260)).toHaveLength(2);
+    });
+
+    const oak = wildTree("oak_tree").sprites.seasons.spring;
+    const maple = wildTree("maple_tree").sprites.seasons.spring;
+    const sprites = spritesFrom("trees");
+
+    expect(sprites).toEqual(
+      expect.arrayContaining([oak?.mature, maple?.small]),
+    );
+    expect(sprites).not.toContainEqual(maple?.mature);
+  });
+
   it("logs the error and draws nothing when the farm map does not load", async () => {
     mockFarmMapFetch({});
     const consoleError = vi

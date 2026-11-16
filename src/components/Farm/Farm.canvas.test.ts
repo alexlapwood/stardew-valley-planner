@@ -79,7 +79,7 @@ function tileAt(x: number, y: number) {
   );
 }
 
-function makeScene(): IFarmScene {
+function makeScene(edit?: (farm: IFarmMapData) => void): IFarmScene {
   const file = makeTestFarmMapFile(width, height);
   file.farm.tilesheets = [
     {
@@ -104,6 +104,7 @@ function makeScene(): IFarmScene {
     petBowl: { height: 2, width: 2, x: 14, y: 4 },
     shippingBin: { height: 1, width: 2, x: 10, y: 3 },
   };
+  edit?.(file.farm);
 
   return {
     map: decodeFarmMap("order", file),
@@ -170,6 +171,9 @@ function drawKindOf(image: CanvasImageSource, sx: number, sy: number) {
     ["item", atlasUrls.items],
   ].find(([, path]) => image.src.includes(path))?.[0];
 }
+
+const spriteOf = (equipmentId: string) =>
+  items[equipmentId].skins[equipmentId]?.sprite?.slice(0, 2).join(",");
 
 function getTreeAndItemDraws(canvas: HTMLCanvasElement) {
   return contextOf(canvas).drawImage.mock.calls.flatMap(([image, ...args]) => {
@@ -685,6 +689,54 @@ describe("drawPlan", () => {
       "item",
       "building",
     ]);
+  });
+
+  // The bank at 3, 7 is a tile of the Buildings layer, with land below it.
+  it("draws the Buildings tile of the bank below a crab pot again, over the pot and under a thing of the bank row (SV › CrabPot.getOverlayTiles, Game1.DrawWorld)", () => {
+    const scene = makeScene((farm) => {
+      farm.layers.push({
+        group: "Buildings",
+        id: "Buildings",
+        tiles: tileAt(3, 7),
+      });
+      farm.water.crabPotOffsets = [{ offset: [0, -10.5], x: 3, y: 6 }];
+    });
+    const canvas = document.createElement("canvas");
+    const names = new Map([
+      [spriteOf("crab_pot"), "pot"],
+      [spriteOf("keg"), "keg"],
+    ]);
+
+    drawPlan(canvas, {
+      buildings: [],
+      crops: {},
+      date: 0,
+      equipment: {
+        6: { 3: [installed("crab_pot", "crab_pot", 3, 6)] },
+        7: { 4: [installed("keg", "keg", 4, 7)] },
+      },
+      images: mockImages,
+      pickRandom: () => 0,
+      scene,
+      time: 0,
+    });
+
+    const draws = contextOf(canvas).drawImage.mock.calls.flatMap(
+      ([image, sx, sy, , , dx, dy]) => {
+        if (image === scene.sheets[0]) {
+          return [`bank ${dx / 16},${dy / 16}`];
+        }
+
+        const name =
+          drawKindOf(image, sx, sy) === "item"
+            ? names.get(`${sx},${sy}`)
+            : undefined;
+
+        return name === undefined ? [] : [name];
+      },
+    );
+
+    expect(draws).toEqual(["pot", "bank 3,7", "keg"]);
   });
 });
 

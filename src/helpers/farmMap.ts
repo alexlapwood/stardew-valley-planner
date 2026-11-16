@@ -8,7 +8,6 @@ import { isFarmWater } from "./farmWater";
 import {
   decodeRulePlanes,
   decodeRuleRows,
-  optionalRuleFlags,
   requiredRuleFlags,
 } from "./ruleRows";
 
@@ -81,11 +80,7 @@ function isSpots(value: unknown) {
 
 function isRuleFlags(flags: unknown) {
   return (
-    isRecord(flags) &&
-    requiredRuleFlags.every((flag) => isSize(flags[flag])) &&
-    optionalRuleFlags.every(
-      (flag) => flags[flag] === undefined || isSize(flags[flag]),
-    )
+    isRecord(flags) && requiredRuleFlags.every((flag) => isSize(flags[flag]))
   );
 }
 

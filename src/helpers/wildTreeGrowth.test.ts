@@ -451,7 +451,7 @@ function grownDaysOn(farmMap: IFarmMap, trees: IFarmTree[]) {
 }
 
 describe("the wild trees of the farm map on a new plan", () => {
-  it("are all full-grown on day 1 when they are not random, also side by side", () => {
+  it("are all full-grown on day 1 when they are not young, also side by side", () => {
     const trees: IFarmTree[] = [
       { treeId: "oak_tree", x: 10, y: 10 },
       { treeId: "maple_tree", x: 11, y: 10 },
@@ -461,24 +461,48 @@ describe("the wild trees of the farm map on a new plan", () => {
     expect(grownDaysOn(testFarmMap, trees)).toEqual([0, 0, 0]);
   });
 
-  it("keep a random tree beside a full-grown tree of the map small, and make the other random trees full-grown", () => {
+  it("keep a young tree beside a full-grown tree of the map small, and make the other young trees full-grown", () => {
     const trees: IFarmTree[] = [
       { treeId: "oak_tree", x: 10, y: 10 },
-      { random: true, treeId: "pine_tree", x: 11, y: 11 },
-      { random: true, treeId: "maple_tree", x: 20, y: 10 },
+      { treeId: "pine_tree", x: 11, y: 11, young: true },
+      { treeId: "maple_tree", x: 20, y: 10, young: true },
     ];
 
     expect(grownDaysOn(testFarmMap, trees)).toEqual([0, undefined, 0]);
   });
+
+  it("grow the young trees of a farm map as random trees: full-grown alone, and small beside a tree that starts grown", () => {
+    const file = makeTestFarmMapFile();
+    file.farm.trees = { oak_tree: [[10, 10]] };
+    file.farm.youngTrees = { maple_tree: [[20, 10]], pine_tree: [[11, 11]] };
+
+    expect(grownTreesOf(decodeFarmMap("young", file))).toEqual([
+      "oak_tree 10,10 grown",
+      "maple_tree 20,10 grown",
+      "pine_tree 11,11 small",
+    ]);
+  });
 });
 
+function grownTreesOf(farmMap: IFarmMap) {
+  const grownDays = grownDaysOn(farmMap, farmMap.trees);
+
+  return farmMap.trees.map(({ treeId, x, y }, index) => {
+    const size = grownDays[index] === 0 ? "grown" : "small";
+
+    return `${treeId} ${x},${y} ${size}`;
+  });
+}
+
 // "c" in plane 1 is the wildTreeSeed flag and the treeGrowthBlocked flag.
-function mapWithGrowthBlockedAt({ x, y }: IFarmTile) {
-  const file = makeTestFarmMapFile();
+function mapWithGrowthBlockedAt(
+  { x, y }: IFarmTile,
+  file = makeTestFarmMapFile(),
+) {
   const [ground, upper] = file.farm.rules.planes;
 
   file.farm.rules = {
-    flags: { ...testRuleFlags, treeGrowthBlocked: 512 },
+    flags: testRuleFlags,
     planes: [
       ground,
       upper.map((row, rowY) =>
@@ -508,33 +532,42 @@ describe("a wild tree on a tile that stops tree growth (Tree.GetMaxSizeHere)", (
     );
   });
 
-  it("keeps a random tree of the map small, and a tree of the map that starts grown full-grown", () => {
+  it("keeps a young tree of the map small, and a tree of the map that starts grown full-grown", () => {
     const mapOak: IFarmTree = { treeId: "oak_tree", x: 10, y: 10 };
 
-    expect(grownDaysOn(farmMap, [{ ...mapOak, random: true }])).toEqual([
+    expect(grownDaysOn(farmMap, [{ ...mapOak, young: true }])).toEqual([
       undefined,
     ]);
     expect(grownDaysOn(farmMap, [mapOak])).toEqual([0]);
   });
+
+  it("keeps a tree of youngTrees small with no tree beside it", () => {
+    const file = makeTestFarmMapFile();
+    file.farm.youngTrees = { maple_tree: [[10, 10]] };
+
+    const map = mapWithGrowthBlockedAt({ x: 10, y: 10 }, file);
+
+    expect(grownTreesOf(map)).toEqual(["maple_tree 10,10 small"]);
+  });
 });
 
-// A tree on a tile that stops tree growth is small for another reason, and
-// only a newer export marks those tiles, so the list leaves them out.
+// The trees on a tile that stops tree growth are small for another reason, so
+// the list leaves them out.
 function findSmallTrees(path: string, data: unknown) {
   const id = /([^/]+)\.json$/u.exec(path)?.[1] ?? path;
   const map = parseFarmMap(id, data);
-  const blocked = map.ruleFlags.treeGrowthBlocked ?? 0;
+  const blocked = map.ruleFlags.treeGrowthBlocked;
   const grownDays = grownDaysOn(map, map.trees);
 
-  return map.trees.flatMap(({ random, x, y }, index) =>
+  return map.trees.flatMap(({ x, y, young }, index) =>
     grownDays[index] === 0 || (flagsAt(map, x, y) & blocked) !== 0
       ? []
-      : [`${id} ${x},${y}${random === true ? "" : " not random"}`],
+      : [`${id} ${x},${y}${young === true ? "" : " not young"}`],
   );
 }
 
 describe("the trees of the exported farms on a new plan", () => {
-  it("are full-grown, but for the random trees beside a full-grown tree of the map", () => {
+  it("are full-grown, but for the young trees beside a full-grown tree of the map", () => {
     const smallTrees = Object.entries(exportedFarms).flatMap(([path, data]) =>
       findSmallTrees(path, data),
     );

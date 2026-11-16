@@ -28,16 +28,12 @@ export const toBobbingPot = (pot: TPotThing, water: IFarmWater): IClockPot => ({
   top: getUnbobbedTop(pot, water),
 });
 
-export function getShownBobbingPots(
-  plan: IPlanThings,
-  date: number,
-  water: IFarmWater,
-) {
-  const pots: IClockPot[] = [];
+export function getShownBobbingPots(plan: IPlanThings, date: number) {
+  const pots: IInstalledEquipment[] = [];
 
   forEachFarmItem<IInstalledEquipment>(plan.currentEquipment, (piece) => {
     if (isBobbingPot(piece) && isOnDay(getShownDays(plan, piece), date)) {
-      pots.push(toBobbingPot(piece, water));
+      pots.push(piece);
     }
   });
 

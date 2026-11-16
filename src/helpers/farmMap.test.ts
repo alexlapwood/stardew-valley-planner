@@ -99,6 +99,14 @@ describe("parseFarmMap", () => {
       },
     ],
     [
+      "no treeGrowthBlocked rule flag",
+      (farm) => {
+        const flags: Record<string, number> = { ...testRuleFlags };
+        delete flags.treeGrowthBlocked;
+        farm.rules = { flags, planes: [["z"], ["0"]] };
+      },
+    ],
+    [
       "a treeGrowthBlocked rule flag that is not a flag",
       (farm) => {
         const flags = { ...testRuleFlags, treeGrowthBlocked: 0 };
@@ -238,6 +246,37 @@ describe("parseFarmMap", () => {
       },
     ],
     [
+      "young trees that are not lists of tiles by tree",
+      (farm) => {
+        farm.youngTrees = [[0, 0]];
+      },
+    ],
+    [
+      "a young tree that is not a wild tree",
+      (farm) => {
+        farm.youngTrees = { apple: [[0, 0]] };
+      },
+    ],
+    [
+      "a young tree with the random key",
+      (farm) => {
+        farm.randomTrees = ["oak_tree"];
+        farm.youngTrees = { random: [[0, 0]] };
+      },
+    ],
+    [
+      "a young tree that is not on a whole tile",
+      (farm) => {
+        farm.youngTrees = { oak_tree: [[0.5, 0]] };
+      },
+    ],
+    [
+      "a young tree with a tile that is not 2 numbers",
+      (farm) => {
+        farm.youngTrees = { oak_tree: [[0, 0, 0]] };
+      },
+    ],
+    [
       "no grass",
       (farm) => {
         delete farm.grass;
@@ -334,26 +373,59 @@ describe("parseFarmMap", () => {
     expect(isFarmMapFile(data)).toBe(true);
     expect(new Set(treeIdsOf())).toEqual(new Set(randomTrees));
     expect(treeIdsOf()).toEqual(treeIdsOf());
-    expect(
-      parseFarmMap("random", data).trees.every(({ random }) => random),
-    ).toBe(true);
+    expect(parseFarmMap("random", data).trees.every(({ young }) => young)).toBe(
+      true,
+    );
   });
 
-  it("reads the flag of the tiles that stop tree growth, and loads a map from an export with no such flag", () => {
-    const file = makeTestFarmMapFile(2, 1);
-    file.farm.rules = {
-      flags: { ...testRuleFlags, treeGrowthBlocked: 512 },
-      planes: [["zz"], ["c4"]],
+  it("is a farm map with no youngTrees, as an export of a farm with no young tree", () => {
+    const file = makeTestFarmMapFile(1, 1);
+    file.farm.trees = { oak_tree: [[0, 0]] };
+
+    expect(file.farm).not.toHaveProperty("youngTrees");
+    expect(isFarmMapFile(file)).toBe(true);
+    expect(parseFarmMap("old", file).trees).toStrictEqual([
+      { treeId: "oak_tree", x: 0, y: 0 },
+    ]);
+  });
+
+  it("is a farm map with young trees, and keeps the type of each young tree with no roll from randomTrees", () => {
+    const file = makeTestFarmMapFile(1, 1);
+    const data = {
+      ...file,
+      farm: {
+        ...file.farm,
+        randomTrees: ["pine_tree"],
+        trees: { oak_tree: [[4, 1]], random: [[2, 1]] },
+        youngTrees: {
+          maple_tree: [
+            [3, 1],
+            [6, 0],
+          ],
+          oak_tree: [[1, 1]],
+        },
+      },
     };
+
+    expect(isFarmMapFile(data)).toBe(true);
+    expect(parseFarmMap("young", data).trees).toStrictEqual([
+      { treeId: "maple_tree", x: 6, y: 0, young: true },
+      { treeId: "oak_tree", x: 1, y: 1, young: true },
+      { treeId: "pine_tree", x: 2, y: 1, young: true },
+      { treeId: "maple_tree", x: 3, y: 1, young: true },
+      { treeId: "oak_tree", x: 4, y: 1 },
+    ]);
+  });
+
+  it("reads the flag of the tiles that stop tree growth", () => {
+    const file = makeTestFarmMapFile(2, 1);
+    file.farm.rules = { flags: testRuleFlags, planes: [["zz"], ["c4"]] };
     const map = parseFarmMap("blocked", file);
 
     expect(map.ruleFlags.treeGrowthBlocked).toBe(512);
     expect([flagsAt(map, 0, 0) & 512, flagsAt(map, 1, 0) & 512]).toEqual([
       512, 0,
     ]);
-    expect(
-      parseFarmMap("old", makeTestFarmMapFile(1, 1)).ruleFlags,
-    ).not.toHaveProperty("treeGrowthBlocked");
   });
 
   it("throws when a layer has no group", () => {

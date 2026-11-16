@@ -5,6 +5,7 @@ import {
   isBobbingPot,
   toBobbingPot,
 } from "../../helpers/crabPotClock";
+import { getCrabPotOverlayNextChange } from "../../helpers/crabPotOverlay";
 import { isCrabPotInHand } from "../../helpers/crabPots";
 import { getSeasonName } from "../../helpers/date";
 import { getDefaultBuildings } from "../../helpers/defaultBuildings";
@@ -180,16 +181,15 @@ function getMotionNextChange(state: IPreviewState) {
   const plan = { ...currentItems, farmMap };
   const inHand = getMovingInHand(state);
   const flames = inHand.flatMap((thing) => getThingFlame(thing) ?? []);
-  const pots = inHand
-    .filter(isBobbingPot)
-    .map((pot) => toBobbingPot(pot, farmMap.water));
+  const pots = [
+    ...getShownBobbingPots(plan, date),
+    ...inHand.filter(isBobbingPot),
+  ];
 
   return earliestChange([
     getFlamesNextChange([...getShownFlames(plan, date), ...flames]),
-    getCrabPotsNextChange([
-      ...getShownBobbingPots(plan, date, farmMap.water),
-      ...pots,
-    ]),
+    getCrabPotsNextChange(pots.map((pot) => toBobbingPot(pot, farmMap.water))),
+    getCrabPotOverlayNextChange(farmMap, pots),
     getPrismaticNextChange(
       inHand.some(isPrismatic) || hasShownPrismatic(plan, date),
     ),
@@ -201,10 +201,10 @@ function getMotionNextChange(state: IPreviewState) {
 }
 
 // The build animations keep their own clock, so this clock takes the
-// buildings as they are when no build plays. A flame, a bob, a prismatic
-// colour or a curse changes the plan only while a torch, a crab pot, a
-// Prismatic hat or a cursed mannequin shows, so they set no timer when none
-// shows.
+// buildings as they are when no build plays. A flame, a bob or the bank over
+// a pot, a prismatic colour or a curse changes the plan only while a torch, a
+// crab pot, a Prismatic hat or a cursed mannequin shows, so they set no timer
+// when none shows.
 export function getPlanNextChange(
   state: IPreviewState,
   buildingPreview: IBuildingPreview | undefined,

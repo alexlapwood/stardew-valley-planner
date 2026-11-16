@@ -5,6 +5,7 @@ import {
   getCrabPotsNextChange,
   getShownBobbingPots,
   isBobbingPot,
+  toBobbingPot,
 } from "./crabPotClock";
 
 const water: IFarmWater = {
@@ -15,18 +16,27 @@ const water: IFarmWater = {
 const splash = items.crab_pot.skins.crab_pot?.splash;
 
 describe("getShownBobbingPots", () => {
-  it("gives the crab pots on the ground on the date, with the top of each with no bob and its splash, and not a crab pot on a table", () => {
+  const byTheShore = thing("crab_pot", { x: 3, y: 4 }, 0);
+  const onOpenWater = thing("crab_pot", { x: 6, y: 4 }, 0);
+
+  it("gives the crab pots on the ground on the date, and not a crab pot on a table", () => {
     const table = thing("oak_table", { x: 7, y: 7 }, 0);
     const plan = planOf(
-      thing("crab_pot", { x: 3, y: 4 }, 0),
+      byTheShore,
       thing("crab_pot", { x: 5, y: 4 }, 0, { dateDestroyed: 2 }),
-      thing("crab_pot", { x: 6, y: 4 }, 0),
+      onOpenWater,
       table,
       thing("crab_pot", { x: 7, y: 7 }, 0, { slot: "held" }),
     );
 
+    expect(getShownBobbingPots(plan, 4)).toEqual([byTheShore, onOpenWater]);
+  });
+
+  it("gives each pot of the clock the top of the pot with no bob and its splash", () => {
     expect(splash).toBeDefined();
-    expect(getShownBobbingPots(plan, 4, water)).toEqual([
+    expect(
+      [byTheShore, onOpenWater].map((pot) => toBobbingPot(pot, water)),
+    ).toEqual([
       { column: 3, splash, top: 72 },
       { column: 6, splash, top: 64 },
     ]);

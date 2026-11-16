@@ -97,7 +97,7 @@ function getItemDraw(
   }
 
   const kind = getItem(farmItem.equipmentId)?.kind;
-  const depth = getEquipmentDepth(farmItem);
+  const depth = getEquipmentDepth(farmItem, scene.water?.farm);
 
   if (kind === "fence") {
     return {

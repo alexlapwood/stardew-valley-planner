@@ -20,17 +20,24 @@ type THolders = IItemPreview["holders"];
 // The tiles of a thing go in the bottom row of its box. An Item Pedestal and a
 // crab pot can sort at the top line of their row or above it, so their tiles
 // go at their own depth, under them.
-function getGroundMarkDepth(thing: TFarmItem): ISortDepth {
+function getGroundMarkDepth(thing: TFarmItem, water?: IFarmWater): ISortDepth {
   const rowMark = getRowMarkDepth(getBottomRow(thing));
 
   return thing.type === "equipment"
-    ? { ...rowMark, depth: Math.min(rowMark.depth, getEquipmentDepth(thing)) }
+    ? {
+        ...rowMark,
+        depth: Math.min(rowMark.depth, getEquipmentDepth(thing, water)),
+      }
     : rowMark;
 }
 
 // A floor and a rug draw on the ground, and a held thing at its own depth,
 // over its holder.
-function getThingDepth(thing: TFarmItem, holders: THolders): TTileDepth {
+function getThingDepth(
+  thing: TFarmItem,
+  holders: THolders,
+  water?: IFarmWater,
+): TTileDepth {
   const holder = holders?.get(thing);
 
   if (holder !== undefined && thing.type === "equipment") {
@@ -41,17 +48,21 @@ function getThingDepth(thing: TFarmItem, holders: THolders): TTileDepth {
     return "floor";
   }
 
-  return isRugThing(thing) ? "rug" : getGroundMarkDepth(thing);
+  return isRugThing(thing) ? "rug" : getGroundMarkDepth(thing, water);
 }
 
-function getDepthByTile(things: readonly TFarmItem[], holders: THolders) {
+function getDepthByTile(
+  things: readonly TFarmItem[],
+  holders: THolders,
+  water?: IFarmWater,
+) {
   const depths = new Map<string, TTileDepth>();
 
   things.forEach((thing) => {
     const holder = holders?.get(thing);
 
     getThingTiles(holder ?? thing).forEach((tile) => {
-      depths.set(tileKey(tile), getThingDepth(thing, holders));
+      depths.set(tileKey(tile), getThingDepth(thing, holders, water));
     });
   });
 
@@ -91,8 +102,11 @@ const gapMark = (tile: IFarmTile): TTileMark => ({
 });
 
 // All the green tiles of a box go at the depth of the piece, also when it
-// does not go down.
-export function getItemMarks(preview: IItemPreview | undefined): TTileMark[] {
+// does not go down. water is the farm water that a crab pot floats in.
+export function getItemMarks(
+  preview: IItemPreview | undefined,
+  water?: IFarmWater,
+): TTileMark[] {
   if (preview === undefined) {
     return [];
   }
@@ -100,6 +114,7 @@ export function getItemMarks(preview: IItemPreview | undefined): TTileMark[] {
   const depths = getDepthByTile(
     [...preview.placed, ...preview.refused],
     preview.holders,
+    water,
   );
   const depthAt = (tile: IFarmTile): TTileDepth =>
     depths.get(tileKey(tile)) ?? getRowMarkDepth(tile.y);

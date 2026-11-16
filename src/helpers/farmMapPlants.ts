@@ -59,10 +59,12 @@ export function hasFarmPlants({
   grass,
   randomTrees,
   trees: mapTrees,
+  youngTrees,
 }: Record<string, unknown>) {
   return (
     isTileLists(mapTrees, isTreeKey) &&
     hasTreeTypes(randomTrees, mapTrees) &&
+    (youngTrees === undefined || isTileLists(youngTrees, isWildTreeId)) &&
     isTileLists(grass, isGrassType)
   );
 }
@@ -82,18 +84,29 @@ function toFarmTree(
 
   const roll = pickAt({ x, y }, randomTreeSeed, randomTrees.length);
 
-  return { random: true, treeId: randomTrees[roll], x, y };
+  return { treeId: randomTrees[roll], x, y, young: true };
 }
+
+const toYoungTree = (treeId: string, [x, y]: TFarmTilePair): IFarmTree => ({
+  treeId,
+  x,
+  y,
+  young: true,
+});
 
 export function decodeFarmTrees({
   randomTrees = [],
   trees: mapTrees,
+  youngTrees = {},
 }: IFarmMapData) {
-  return Object.entries(mapTrees)
-    .flatMap(([key, tiles = []]) =>
+  return [
+    ...Object.entries(mapTrees).flatMap(([key, tiles = []]) =>
       tiles.map((tile) => toFarmTree(key, randomTrees, tile)),
-    )
-    .toSorted(byRowThenColumn);
+    ),
+    ...Object.entries(youngTrees).flatMap(([treeId, tiles = []]) =>
+      tiles.map((tile) => toYoungTree(treeId, tile)),
+    ),
+  ].toSorted(byRowThenColumn);
 }
 
 export function decodeFarmGrass({ grass }: IFarmMapData) {

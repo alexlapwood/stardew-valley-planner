@@ -164,10 +164,7 @@ function getWildTrees(farmItems: IFarmItems<TFarmItem[]>) {
 function stopsGrowthAt(farmMap: IFarmMap, { x, y }: IFarmTile) {
   const { treeGrowthBlocked } = farmMap.ruleFlags;
 
-  return (
-    treeGrowthBlocked !== undefined &&
-    (flagsAt(farmMap, x, y) & treeGrowthBlocked) === treeGrowthBlocked
-  );
+  return (flagsAt(farmMap, x, y) & treeGrowthBlocked) === treeGrowthBlocked;
 }
 
 const firstPlantOrder = -1;

@@ -1,3 +1,4 @@
+import { getCrabPotOffset } from "./farmWater";
 import { getBottomRow, isFurnitureItem } from "./furniture";
 import { getHeldTorch } from "./heldTorch";
 import type { THolder } from "./holderFinds";
@@ -54,8 +55,21 @@ export const getBigCraftableDepth = ({ x, y }: IFarmTile) =>
 const getTorchDepth = (tile: IFarmTile) =>
   getMiddleDepth(tile) - fromGamePixels(16);
 
-const getCrabPotDepth = ({ x, y }: IFarmTile) =>
-  getRowTop(y) + fromGamePixels(x % 4);
+// SV › Objects.CrabPot.draw sorts a pot at the top line of its row, plus its
+// move away from the shore (getCrabPotOffset) and x % 4 pixels of the world.
+// It sorts the strip of water over the pot at that pixel ÷ 9999: on a map of
+// less than 156 rows, less than 1 pixel of the world over the pot, with no
+// sprite that touches the pot between them, so the strip draws with the pot.
+// With no farm water, the pot is still on its tile.
+const getCrabPotDepth = (pot: IFarmTile, water?: IFarmWater) =>
+  getRowTop(pot.y) +
+  (water === undefined ? 0 : getCrabPotOffset(water, pot)[1]) +
+  fromGamePixels(pot.x % 4);
+
+// SV › Game1.DrawWorld draws a tile of Game1.crabPotOverlayTiles 1 pixel of
+// the world up from the top line of its row.
+export const getCrabPotOverlayDepth = (row: number) =>
+  getRowTop(row) - fromGamePixels(1);
 
 const getPedestalDepth = ({ y }: IFarmTile) => getRowTop(y) - fromGamePixels(2);
 
@@ -63,8 +77,12 @@ const getFurnitureDepth = (piece: IInstalledEquipment) =>
   getRowBottom(getBottomRow(piece)) - fromGamePixels(8);
 
 // A thing on the ground (SV › Object.draw, Furniture.draw, Torch.draw,
-// CrabPot.draw, ItemPedestal.draw, Fence.draw).
-export function getEquipmentDepth(installed: IInstalledEquipment) {
+// CrabPot.draw, ItemPedestal.draw, Fence.draw). water is the farm water that a
+// crab pot floats in.
+export function getEquipmentDepth(
+  installed: IInstalledEquipment,
+  water?: IFarmWater,
+) {
   const { equipmentId, skin } = installed;
   const kind = getItem(equipmentId)?.kind;
   const itemSkin = getItemSkin(equipmentId, skin);
@@ -84,7 +102,7 @@ export function getEquipmentDepth(installed: IInstalledEquipment) {
   }
 
   return itemSkin?.crabPot === true
-    ? getCrabPotDepth(installed)
+    ? getCrabPotDepth(installed, water)
     : getMiddleDepth(installed);
 }
 

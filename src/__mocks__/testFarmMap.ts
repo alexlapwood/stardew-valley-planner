@@ -12,6 +12,7 @@ export const testRuleFlags: IFarmRuleFlags = {
   noFurniture: 64,
   noSprinklers: 8,
   tillable: 1,
+  treeGrowthBlocked: 512,
   water: 4,
   wildTreeSeed: 256,
 };

@@ -313,6 +313,51 @@ describe("getItemDraws with a torch", () => {
   });
 });
 
+// A channel 2 rows high in column 4, with land above row 10 and below row 11.
+// SV › Objects.CrabPot.updateOffset moves the top pot 32 pixels of the world
+// down, away from the land above, and the bottom pot 42 up. At column 5, the
+// land is also on the right, so the bottom pot moves 84 up.
+const channel = (x: number) => ({
+  10: { [x]: [installed("crab_pot", x, 10)] },
+  11: { [x]: [installed("crab_pot", x, 11)] },
+});
+
+const depthsOf = (farmItems: IFarmEquipment, water?: IFarmWater) =>
+  getItemDraws(
+    {} as CanvasRenderingContext2D,
+    images,
+    farmItems,
+    0,
+    noSchedule,
+    undefined,
+    { water: water === undefined ? undefined : { farm: water, image } },
+  ).map(({ depth }) => depth);
+
+describe("getItemDraws with crab pots by the shore", () => {
+  const farm: IFarmWater = {
+    crabPotOffsets: [
+      { offset: [0, 8], x: 4, y: 10 },
+      { offset: [0, -10.5], x: 4, y: 11 },
+      { offset: [-8, 8], x: 5, y: 10 },
+      { offset: [-8, -21], x: 5, y: 11 },
+    ],
+    tints: {},
+  };
+
+  // SV › Objects.CrabPot.draw: (y × 64 + directionOffset.Y + x % 4) ÷ 10000.
+  it("sorts each pot at the top line of its row, plus its move away from the shore and x % 4 pixels of the world, so the top pot goes in front of the bottom pot", () => {
+    expect(depthsOf(channel(4), farm)).toEqual([10 * 16 + 8, 11 * 16 - 10.5]);
+    expect(depthsOf(channel(5), farm)).toEqual([
+      10 * 16 + 8 + 0.25,
+      11 * 16 - 21 + 0.25,
+    ]);
+  });
+
+  it("sorts a pot at the top line of its row with no farm water, as it draws on its tile", () => {
+    expect(depthsOf(channel(5))).toEqual([10 * 16 + 0.25, 11 * 16 + 0.25]);
+  });
+});
+
 // A rug is the sprite of the item and its tile.
 function rugsDrawnOn(equipment: IFarmEquipment, date: number) {
   const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
