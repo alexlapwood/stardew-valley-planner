@@ -1,4 +1,5 @@
 import { buildings } from "../data/game/buildings.json";
+import { getChosenColor, type IColorChoice } from "./colorChoice";
 import { hslToRgb } from "./paintedSprites";
 import { toCssRgb } from "./sliderTracks";
 
@@ -66,34 +67,13 @@ export const defaultBrushColor: IBrushColor = {
   saturation: brushRanges.saturation.max,
 };
 
-// "No paint" keeps the sliders where the user put them, so that a paint comes
-// back as it was.
-export interface IPaintChoice {
-  isPainted: boolean;
-  sliders: IBrushColor;
-}
-
-export type TPaintChoices = Partial<Record<string, IPaintChoice>>;
-
-export function choosePaint(
-  choice: IPaintChoice | undefined,
-  sliders: IBrushColor | undefined,
-): IPaintChoice | undefined {
-  if (sliders !== undefined) {
-    return { isPainted: true, sliders };
-  }
-
-  return choice === undefined ? undefined : { ...choice, isPainted: false };
-}
-
-export const getPaintedSliders = (choice: IPaintChoice | undefined) =>
-  choice?.isPainted === true ? choice.sliders : undefined;
+export type TPaintChoices = Partial<Record<string, IColorChoice<IBrushColor>>>;
 
 export function toBrushColors(choices: TPaintChoices): TBrushColors {
   return Object.fromEntries(
     Object.entries(choices).flatMap(
       ([regionId, choice]): [string, IBrushColor][] => {
-        const sliders = getPaintedSliders(choice);
+        const sliders = getChosenColor(choice);
 
         return sliders === undefined ? [] : [[regionId, sliders]];
       },

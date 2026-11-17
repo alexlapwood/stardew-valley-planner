@@ -2,7 +2,6 @@ import type { TAtlas } from "./atlas";
 import type { TAlphaReader } from "./atlasAlpha";
 import { getOpaqueBox, type IBox, joinBoxes } from "./opaqueBox";
 
-// dx and dy are from the top-left of the look.
 export interface IIconLayer {
   atlas: TAtlas;
   dx: number;
@@ -10,14 +9,12 @@ export interface IIconLayer {
   rect: TSpriteRect;
 }
 
-// A look draws its layers in order, and has the size of its sprite.
 export interface IIconLook {
   height: number;
   layers: readonly IIconLayer[];
   width: number;
 }
 
-// left and top put the top-left of the look in the slot, before its scale.
 export interface IIconFit {
   left: number;
   scale: number;
@@ -58,9 +55,8 @@ function getLayerBoxes(
 
 // All the looks of a row that have the size of the shown look share 1 box, so
 // the icon keeps its size when the row shows another skin, season or turn. A
-// turn of another size, such as the side of a bench, has its own box. With no
-// atlas to read, the box is the whole sprite.
-export function getVisibleBox(
+// turn of another size, such as the side of a bench, has its own box.
+function getVisibleBox(
   looks: readonly IIconLook[],
   shown: IIconLook,
   readAlpha: TAlphaReader,
@@ -82,7 +78,7 @@ export function getVisibleBox(
 // as a shirt or a piece of ore, does not look too big next to the others. A
 // bigger sprite shrinks to the target size, but not smaller than when the
 // panel only shrank it to fit the slot, and no box is bigger than the slot.
-export function getIconScale({ height, width }: IBox, shown: IIconLook) {
+function getIconScale({ height, width }: IBox, shown: IIconLook) {
   const longest = Math.max(width, height);
   const shrunk = iconSlotSize / Math.max(shown.width, shown.height);
 

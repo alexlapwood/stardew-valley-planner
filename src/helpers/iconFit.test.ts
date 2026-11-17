@@ -10,7 +10,6 @@ import {
 
 const atlasWidth = 64;
 
-// An atlas that is clear but for the opaque rects.
 function alphaMapOf(opaque: readonly TSpriteRect[]): IAlphaMap {
   const alpha = new Uint8Array(atlasWidth * atlasWidth);
 
@@ -32,7 +31,6 @@ const noAtlas: TAlphaReader = () => undefined;
 
 const look = (rect: TSpriteRect) => toIconLook("items", rect);
 
-// The size of the visible box in the slot, and its top-left.
 function drawnBox(
   looks: readonly IIconLook[],
   shown: IIconLook,

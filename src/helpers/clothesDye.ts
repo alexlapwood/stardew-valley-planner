@@ -1,3 +1,4 @@
+import { getChosenColor, type IColorChoice } from "./colorChoice";
 import { getDyeRgb, getDyeSliders, type IDyeSliders } from "./dyePots";
 import { getItemSkin } from "./items";
 import type { TRgb } from "./prismaticColour";
@@ -26,25 +27,12 @@ export const fromDyeColor = ({ blue, green, red }: IDyeColor): TRgb => [
   blue,
 ];
 
-// "No dye" keeps the sliders where the user put them, so that a dye comes back
-// as it was.
-export interface IDyeChoice {
-  isDyed: boolean;
-  sliders: IDyeSliders;
-}
+export type TDyeChoice = IColorChoice<IDyeSliders>;
 
-export const getHandDye = (choice: IDyeChoice | undefined) =>
-  choice?.isDyed === true ? toDyeColor(getDyeRgb(choice.sliders)) : undefined;
+export function getHandDye(choice: TDyeChoice | undefined) {
+  const sliders = getChosenColor(choice);
 
-export function chooseDye(
-  choice: IDyeChoice | undefined,
-  sliders: IDyeSliders | undefined,
-): IDyeChoice | undefined {
-  if (sliders !== undefined) {
-    return { isDyed: true, sliders };
-  }
-
-  return choice === undefined ? undefined : { ...choice, isDyed: false };
+  return sliders === undefined ? undefined : toDyeColor(getDyeRgb(sliders));
 }
 
 export function getUndyedSliders(thing: TSkinnedThing): IDyeSliders {

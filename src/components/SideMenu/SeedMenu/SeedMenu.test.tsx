@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@solidjs/testing-library";
 
 import { readTooltip } from "../../../__helpers__/tooltip";
 import { atlasUrls } from "../../../helpers/atlas";
-import { getCropIdsInSeason, getGiantCropIdsInSeason } from "../sideMenuItems";
+import { getCropIdsInSeason, getGiantCropIdsInSeason } from "../cropRows";
 import SeedMenu from "./SeedMenu";
 
 const cropIds = getCropIdsInSeason(0);

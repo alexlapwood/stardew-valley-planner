@@ -7,7 +7,7 @@ import {
 } from "../../../../__mocks__/testCanvases";
 import { torchIds } from "../../../../__mocks__/testPlantAndFlames";
 import { items } from "../../../../data/game/items.json";
-import type { IDyeChoice } from "../../../../helpers/clothesDye";
+import type { TDyeChoice } from "../../../../helpers/clothesDye";
 import { pickEquipment, turnItemInHand } from "../../../../helpers/handTurn";
 import EquipmentMenuItem from "./EquipmentMenuItem";
 
@@ -20,7 +20,7 @@ const itemsImage = document.createElement("canvas");
 function renderItem(props: Partial<TItemProps> = {}, inHand?: ISelectedItem) {
   const [isOpen, setIsOpen] = createSignal(false);
   const [selectedItem, setSelectedItem] = createSignal(inHand);
-  const [dye, setDye] = createSignal<IDyeChoice>();
+  const [dye, setDye] = createSignal<TDyeChoice>();
   const selectEquipment = vitest.fn(
     (
       equipmentId: string,

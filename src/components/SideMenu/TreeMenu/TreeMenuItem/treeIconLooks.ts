@@ -1,7 +1,7 @@
 import { trees } from "../../../../data/game/trees.json";
 import { seasonNames } from "../../../../helpers/date";
 import { type IIconLook, toIconLook } from "../../../../helpers/iconFit";
-import { getTreeLooks } from "../../sideMenuItems";
+import { getTreeLooks } from "../../treeRows";
 
 export function getSeedLook(tree: TTree) {
   return toIconLook(

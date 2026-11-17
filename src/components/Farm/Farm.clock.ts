@@ -1,8 +1,8 @@
-import type { Accessor } from "solid-js";
+import { type Accessor, onCleanup } from "solid-js";
 
 import { createFrameTime, createMapClock } from "../../helpers/mapClock";
 import { earliestChange, type TNextChange } from "../../helpers/mapFrames";
-import { setFarmClock } from "../../state/farmClock";
+import { farmClock, setFarmClock } from "../../state/farmClock";
 
 interface IFarmChanges {
   build: Accessor<TNextChange>;
@@ -17,6 +17,11 @@ export function createFarmClock(changes: IFarmChanges) {
   );
 
   setFarmClock(clock);
+  onCleanup(() => {
+    if (farmClock() === clock) {
+      setFarmClock(undefined);
+    }
+  });
 
   const mapTime = createFrameTime(clock.motionTime, changes.map);
   const planTime = createFrameTime(clock.motionTime, changes.plan);

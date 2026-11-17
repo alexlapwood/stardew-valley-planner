@@ -15,7 +15,7 @@ import {
   getShownTreeLook,
   getTreeLookName,
   getTreeLooks,
-} from "../../sideMenuItems";
+} from "../../treeRows";
 import {
   getGrownLook,
   getGrownLooks,

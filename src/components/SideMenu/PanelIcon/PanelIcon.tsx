@@ -9,9 +9,7 @@ import {
 import { readAtlasAlpha } from "../../../state/atlasAlpha";
 import Sprite from "../../Sprite/Sprite";
 
-// looks are all the looks that the row can show. children draw the look in
-// place of its layers, at the size of the look. The game draws a flipped look
-// as its sprite mirrored (SV › Furniture.draw).
+// The game draws a flipped look as its sprite mirrored (SV › Furniture.draw).
 interface IProps {
   children?: JSX.Element;
   flipped?: boolean;

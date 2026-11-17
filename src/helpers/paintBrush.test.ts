@@ -1,10 +1,8 @@
 import { buildings } from "../data/game/buildings.json";
 import {
   brushRanges,
-  choosePaint,
   defaultBrushColor,
   getBrushSwatch,
-  getPaintedSliders,
   getTrackColors,
   paintRegions,
   toBrushColors,
@@ -59,25 +57,11 @@ describe("the paint brush", () => {
 describe("the paint choice of a region", () => {
   const sliders = { hue: 200, lightness: 30, saturation: 40 };
 
-  it('keeps the sliders with "No paint", and paints with the sliders that the user moves', () => {
-    const moved = { ...sliders, hue: 90 };
-    const noPaint = choosePaint({ isPainted: true, sliders }, undefined);
-
-    expect(choosePaint(undefined, undefined)).toBeUndefined();
-    expect(noPaint).toEqual({ isPainted: false, sliders });
-    expect(choosePaint(noPaint, sliders)).toEqual({ isPainted: true, sliders });
-    expect(choosePaint(noPaint, moved)).toEqual({
-      isPainted: true,
-      sliders: moved,
-    });
-  });
-
   it("gives the brush the sliders of only the painted regions", () => {
-    expect(getPaintedSliders({ isPainted: false, sliders })).toBeUndefined();
     expect(
       toBrushColors({
-        Building: { isPainted: false, sliders },
-        Roof: { isPainted: true, sliders },
+        Building: { isColored: false, sliders },
+        Roof: { isColored: true, sliders },
         Trim: undefined,
       }),
     ).toEqual({ Roof: sliders });

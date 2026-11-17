@@ -9,7 +9,7 @@ export interface IKeyedPiece extends ISpritePiece {
   keys: readonly TKeyPixel[];
 }
 
-export interface IFlippablePiece extends ISpritePiece {
+interface IFlippablePiece extends ISpritePiece {
   flipped?: true;
 }
 

@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- 1 algorithm: drawPlan works out the hand, the buildings and the tiles of a frame 1 time, and each of its draw steps uses them */
 import { mergeDeep } from "immutable";
 
 import type { IBuildAnimation } from "../../helpers/buildAnimation";

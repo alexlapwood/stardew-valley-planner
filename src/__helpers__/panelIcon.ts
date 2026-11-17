@@ -1,7 +1,5 @@
 const toPixels = (value: string) => Number(value.replace(/px$/u, ""));
 
-// The left, top, width and height in the slot of a visible box that is given
-// from the top-left of the look.
 export function drawnBox(
   slot: Element | null | undefined,
   [x, y, width, height]: TSpriteRect,

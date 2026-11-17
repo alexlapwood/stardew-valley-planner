@@ -5,9 +5,8 @@ interface ICanvasRecord {
   pixels: number[][];
 }
 
-// jsdom has no 2D context. Each canvas keeps the draws since its last clear
-// and the pixels that it is given. A read of the pixels gives pixels, so a
-// tinted copy is the tint of them.
+// jsdom has no 2D context. A read of the pixels gives pixels, so a tinted copy
+// is the tint of them.
 export function recordCanvases(
   pixels: readonly number[] = [255, 255, 255, 255],
 ) {
@@ -45,8 +44,7 @@ export function recordCanvases(
   return { of };
 }
 
-// The draws of the item on a sign at the time of the map, with no draws of
-// the copy behind it.
+// A sign draws a faint copy of the item behind it, with less alpha.
 export function signFrontDraws(
   atlas: CanvasImageSource,
   held: IInstalledEquipment,

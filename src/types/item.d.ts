@@ -4,36 +4,6 @@ interface IItemRange {
   tiles?: TTileOffset[];
 }
 
-// A fence that is not a gate holds 1 torch
-// (SV › Fence.performObjectDropInAction).
-interface IFenceSkin {
-  block: TSpriteRect;
-  gate: boolean;
-  torch?: IFenceTorch;
-}
-
-interface IFloorCorners<T> {
-  ne: T;
-  nw: T;
-  se: T;
-  sw: T;
-}
-
-interface IFloorCornerPatch {
-  at: [x: number, y: number];
-  source: TSpriteRect;
-}
-
-interface IFloorSkin {
-  block: TSpriteRect;
-  connectType: string;
-  corners?: IFloorCorners<IFloorCornerPatch>;
-  cornerSize: number;
-  id: string;
-  shadowType: string;
-  winterBlock?: TSpriteRect;
-}
-
 // A look of a piece of furniture or a mannequin that the player can turn. The
 // game draws a flipped look as the sprite mirrored (SV › Furniture.draw).
 // arms are the arms of the stand-in farmer that a mannequin draws over its hat
@@ -173,52 +143,6 @@ interface ISideValues {
   n: number;
   s: number;
   w: number;
-}
-
-interface IGatePart {
-  closed: TSpriteRect;
-  offset: TTileOffset;
-  open: TSpriteRect;
-}
-
-interface IFenceDrawing {
-  cellHeight: number;
-  cellOffset: TTileOffset;
-  cellWidth: number;
-  columns: number;
-  drawGuide: Partial<Record<string, number>>;
-  gate: {
-    otherCell: number;
-    partsBySum: Partial<Record<string, IGatePart[]>>;
-  };
-  neighbours: ISideValues;
-}
-
-interface IFloorNeighbours extends ISideValues {
-  ne: number;
-  nw: number;
-  se: number;
-  sw: number;
-}
-
-interface IFloorCornerRule {
-  empty: keyof IFloorNeighbours;
-  needs: (keyof IFloorNeighbours)[];
-}
-
-interface IFloorShadow {
-  offset: TTileOffset;
-  opacity: number;
-}
-
-interface IFloorDrawing {
-  corners: IFloorCorners<IFloorCornerRule>;
-  drawGuide: Partial<Record<string, number>>;
-  neighbours: IFloorNeighbours;
-  shadow: IFloorShadow;
-  tileSize: number;
-  tilesPerRow: number;
-  variants: number[];
 }
 
 interface IItem {

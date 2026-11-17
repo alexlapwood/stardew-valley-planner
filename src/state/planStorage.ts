@@ -1,11 +1,11 @@
 import { isFarmId } from "../helpers/farmMapLoader";
-import { isRecord } from "./farmData";
 import {
   type IPlan,
   type IPlanSummary,
   toPlanSummary,
   toStoredPlan,
 } from "./plan";
+import { isRecord } from "./valueChecks";
 
 // After a plan is deleted, getLastPlanId gives the last plan used of the plans
 // that are left.

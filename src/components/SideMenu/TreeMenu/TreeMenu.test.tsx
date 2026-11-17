@@ -3,7 +3,7 @@ import { type ComponentProps, createSignal } from "solid-js";
 
 import { readTooltip } from "../../../__helpers__/tooltip";
 import { wildTree } from "../../../__helpers__/trees";
-import { treeRowKeys } from "../sideMenuItems";
+import { treeRowKeys } from "../treeRows";
 import TreeMenu from "./TreeMenu";
 
 type TMenuProps = ComponentProps<typeof TreeMenu>;

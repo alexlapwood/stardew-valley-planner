@@ -1,22 +1,8 @@
 import "./Farm.css";
 
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createUniqueId,
-  on,
-  Show,
-} from "solid-js";
+import { createEffect, createUniqueId, on } from "solid-js";
 
-import { getSeasonName } from "../../helpers/date";
-import {
-  loadFarmScene,
-  peekFarmScene,
-  type TFarmId,
-} from "../../helpers/farmMapLoader";
-import { noChange } from "../../helpers/mapFrames";
-import { getMapSlots, type IMapSlots } from "../../helpers/mapSlots";
+import type { TFarmId } from "../../helpers/farmMapLoader";
 import { createRandomPicker } from "../../helpers/randomPicker";
 import {
   buildings,
@@ -27,15 +13,14 @@ import {
   houseUpgrades,
   petBowlPaints,
 } from "../../state/farm";
-import { placeTooltip, TooltipBox } from "../Tooltip/Tooltip";
 import { createBuildAnimations } from "./Farm.build";
-import { getPlanNextChange } from "./Farm.buildings";
-import { drawMap, drawPlan, getMapNextChange } from "./Farm.canvas";
+import { drawMap, drawPlan } from "./Farm.canvas";
 import { createFarmClock } from "./Farm.clock";
 import { applyItem } from "./Farm.edit";
-import { getPlanNotice } from "./Farm.notice";
+import { createPlanPreview } from "./Farm.planPreview";
 import { createFarmPointer } from "./Farm.pointer";
-import { getBuildingPreview, type IPreviewState } from "./Farm.preview";
+import { createFarmScene } from "./Farm.scene";
+import FarmNotice from "./FarmNotice/FarmNotice";
 
 interface IProps {
   currentFarm: TFarmId;
@@ -46,51 +31,12 @@ interface IProps {
   zoom: number;
 }
 
-interface ISceneKey {
-  farmId: string;
-  season: string;
-}
-
-async function loadScene({ farmId, season }: ISceneKey) {
-  try {
-    return await loadFarmScene(farmId, season);
-  } catch (error) {
-    console.error(
-      `Could not load the ${farmId} farm map for ${season}.`,
-      error,
-    );
-    throw error;
-  }
-}
-
 function scrollToFarmhouse(view: HTMLElement, map: IFarmMap) {
   const { farmhouse } = map.spots;
 
   view.scrollLeft =
     (farmhouse.x + farmhouse.width / 2) * 16 - view.clientWidth / 2;
   view.scrollTop = 16 * 4;
-}
-
-// The notice is above the tile under the cursor, so that it does not hide the
-// footprint, and it stays in the part of the farm that the view shows.
-function placeNotice(
-  notice: HTMLElement,
-  view: HTMLElement,
-  { x, y }: IFarmTile,
-  zoom: number,
-) {
-  const tile = 16 * zoom;
-
-  placeTooltip(
-    notice,
-    { height: tile, width: tile, x: x * tile, y: y * tile },
-    {
-      height: view.clientHeight,
-      width: view.clientWidth,
-      x: view.scrollLeft,
-      y: view.scrollTop,
-    },
-  );
 }
 
 export default function Farm(props: IProps) {
@@ -100,38 +46,12 @@ export default function Farm(props: IProps) {
 
   let farmRef: HTMLDivElement | undefined;
 
-  let noticeRef: HTMLDivElement | undefined;
-
   const noticeId = createUniqueId();
 
-  const season = createMemo(() => getSeasonName(props.date));
-
-  // A scene that is already loaded comes back at once, so that a farm or season
-  // seen before draws with no empty frame.
-  const [scene] = createResource(
-    (): ISceneKey => ({
-      farmId: props.currentFarm,
-      season: season(),
-    }),
-    (key) => peekFarmScene(key.farmId, key.season) ?? loadScene(key),
-  );
-
-  const loadedScene = () => (scene.error === undefined ? scene() : undefined);
-
-  const farmMap = createMemo(() => loadedScene()?.map);
-
-  const mapSlots = createMemo((): IMapSlots => {
-    const currentScene = loadedScene();
-
-    return currentScene === undefined
-      ? {}
-      : getMapSlots(currentScene, props.images);
-  });
-
-  const mapNextChange = createMemo(() => {
-    const map = farmMap();
-
-    return map === undefined ? noChange : getMapNextChange(map, mapSlots());
+  const { farmMap, loadedScene, mapNextChange, mapSlots } = createFarmScene({
+    date: () => props.date,
+    farmId: () => props.currentFarm,
+    images: () => props.images,
   });
 
   const builds = createBuildAnimations(() => ({
@@ -179,40 +99,11 @@ export default function Farm(props: IProps) {
     selectedItem: () => props.selectedItem,
   });
 
-  const previewState = (): IPreviewState | undefined => {
-    const map = farmMap();
-
-    return map === undefined
-      ? undefined
-      : {
-          currentItems: {
-            currentBuildings: buildings(),
-            currentCrops: crops(),
-            currentEquipment: equipment(),
-            currentGreenhouseRepair: greenhouseRepair(),
-            currentHouseColorPaints: houseColorPaints(),
-            currentHouseUpgrades: houseUpgrades(),
-            currentPetBowlPaints: petBowlPaints(),
-          },
-          date: props.date,
-          farmMap: map,
-          highlightedRegion: highlightedRegion(),
-          selectedItem: getActiveItem(),
-        };
-  };
-
-  const buildingPreview = createMemo(() => {
-    const state = previewState();
-
-    return state === undefined ? undefined : getBuildingPreview(state);
-  });
-
-  const planNextChange = createMemo(() => {
-    const state = previewState();
-
-    return state === undefined
-      ? noChange
-      : getPlanNextChange(state, buildingPreview());
+  const { buildingPreview, planNextChange, planNotice } = createPlanPreview({
+    date: () => props.date,
+    farmMap,
+    highlightedRegion,
+    selectedItem: getActiveItem,
   });
 
   const { buildTime, clock, mapTime, planTime } = createFarmClock({
@@ -221,23 +112,23 @@ export default function Farm(props: IProps) {
     plan: planNextChange,
   });
 
-  const planNotice = createMemo(() => {
-    const state = previewState();
+  createEffect(
+    on(farmMap, (map) => {
+      if (map !== undefined && farmRef !== undefined) {
+        scrollToFarmhouse(farmRef, map);
+      }
+    }),
+  );
 
-    return state === undefined
-      ? undefined
-      : getPlanNotice(state, buildingPreview());
-  });
-
-  const updateMapCanvas = () => {
+  createEffect(() => {
     const currentScene = loadedScene();
 
     if (mapCanvasRef && currentScene) {
       drawMap(mapCanvasRef, currentScene, mapTime(), mapSlots());
     }
-  };
+  });
 
-  const updateCanvas = () => {
+  createEffect(() => {
     const currentScene = loadedScene();
 
     if (canvasRef && currentScene) {
@@ -260,34 +151,6 @@ export default function Farm(props: IProps) {
         selectedItem: getActiveItem(),
         time: planTime(),
       });
-    }
-  };
-
-  createEffect(
-    on(farmMap, (map) => {
-      if (map !== undefined && farmRef !== undefined) {
-        scrollToFarmhouse(farmRef, map);
-      }
-    }),
-  );
-
-  createEffect(() => {
-    updateMapCanvas();
-  });
-
-  createEffect(() => {
-    updateCanvas();
-  });
-
-  createEffect(() => {
-    const notice = planNotice();
-
-    if (
-      notice !== undefined &&
-      noticeRef !== undefined &&
-      farmRef !== undefined
-    ) {
-      placeNotice(noticeRef, farmRef, notice.tile, props.zoom);
     }
   });
 
@@ -321,16 +184,12 @@ export default function Farm(props: IProps) {
           width={(farmMap()?.width ?? 0) * 16}
         />
       </div>
-      <Show when={planNotice()}>
-        {(notice) => (
-          <TooltipBox
-            id={noticeId}
-            lines={notice().lines}
-            ref={noticeRef}
-            testId="farm-notice"
-          />
-        )}
-      </Show>
+      <FarmNotice
+        id={noticeId}
+        notice={planNotice()}
+        view={() => farmRef}
+        zoom={props.zoom}
+      />
     </div>
   );
 }

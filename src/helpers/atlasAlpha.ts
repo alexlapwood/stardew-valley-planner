@@ -1,6 +1,5 @@
 import { findAtlas, type TAtlas } from "./atlas";
 
-// The alpha of each pixel of an atlas, row by row.
 export interface IAlphaMap {
   alpha: Uint8Array;
   height: number;
@@ -9,7 +8,6 @@ export interface IAlphaMap {
 
 export type TAlphaReader = (atlas: TAtlas) => IAlphaMap | undefined;
 
-// data has 4 bytes for each pixel, in the order red, green, blue and alpha.
 interface IPixels {
   data: ArrayLike<number>;
   height: number;
@@ -43,7 +41,6 @@ function readAlphaMap(image: HTMLImageElement) {
   return toAlphaMap(context.getImageData(0, 0, canvas.width, canvas.height));
 }
 
-// An atlas is read the first time that an icon needs it, and only then.
 export function createAlphaReader(images: HTMLImageElement[]): TAlphaReader {
   const maps = new Map<TAtlas, IAlphaMap | undefined>();
 

@@ -1,12 +1,12 @@
 import { For } from "solid-js";
 
-import type { IDyeChoice } from "../../../helpers/clothesDye";
+import type { TDyeChoice } from "../../../helpers/clothesDye";
 import EquipmentMenuItem from "./EquipmentMenuItem/EquipmentMenuItem";
 
 interface IProps {
-  changeDye: (dye?: IDyeChoice) => void;
+  changeDye: (dye?: TDyeChoice) => void;
   date: number;
-  dye?: IDyeChoice;
+  dye?: TDyeChoice;
   equipmentIds: string[];
   itemsImage: CanvasImageSource;
   openDropdownId?: string;

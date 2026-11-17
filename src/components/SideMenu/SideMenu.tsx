@@ -4,25 +4,24 @@ import cn from "clsx";
 import { createMemo, createSignal, For, Show } from "solid-js";
 
 import type { TItemTabId } from "../../data/itemTabs";
-import type { IDyeChoice } from "../../helpers/clothesDye";
-import FitSprite from "../FitSprite/FitSprite";
+import type { TDyeChoice } from "../../helpers/clothesDye";
 import NameField from "../NameField/NameField";
-import Tooltip from "../Tooltip/Tooltip";
 import BuildingMenu from "./BuildingMenu/BuildingMenu";
 import { searchBuildingRows } from "./buildingRows";
-import EquipmentMenu from "./EquipmentMenu/EquipmentMenu";
-import { getTabItemIds } from "./itemTabGroups";
-import SeedMenu from "./SeedMenu/SeedMenu";
 import {
   getCropIdsInSeason,
   getGiantCropIdsInSeason,
   searchCropIds,
   searchGiantCropIds,
-  searchItemIds,
-  searchTreeRowKeys,
-} from "./sideMenuItems";
-import { sideMenuTabs, tabIconSize, type TTabId } from "./sideMenuTabs";
+} from "./cropRows";
+import EquipmentMenu from "./EquipmentMenu/EquipmentMenu";
+import { getTabItemIds } from "./itemTabGroups";
+import SeedMenu from "./SeedMenu/SeedMenu";
+import { searchItemIds } from "./sideMenuItems";
+import { sideMenuTabs, type TTabId } from "./sideMenuTabs";
+import TabBar from "./TabBar/TabBar";
 import TreeMenu from "./TreeMenu/TreeMenu";
+import { searchTreeRowKeys } from "./treeRows";
 
 interface IProps {
   date: number;
@@ -56,7 +55,7 @@ export default function SideMenu(props: IProps) {
   const [currentTabId, setCurrentTabId] = createSignal(sideMenuTabs[0].id);
   const [searchText, setSearchText] = createSignal("");
   const [openDropdownId, setOpenDropdownId] = createSignal<string>();
-  const [dye, setDye] = createSignal<IDyeChoice>();
+  const [dye, setDye] = createSignal<TDyeChoice>();
   const [openedTabIds, setOpenedTabIds] = createSignal<ReadonlySet<TTabId>>(
     new Set([sideMenuTabs[0].id]),
   );
@@ -166,35 +165,11 @@ export default function SideMenu(props: IProps) {
 
   return (
     <div class="SideMenu flex-vertical">
-      <div class="SideMenu--tabs" role="tablist">
-        <For each={sideMenuTabs}>
-          {(tab) => {
-            let tabRef: HTMLDivElement | undefined;
-
-            return (
-              <>
-                <div
-                  aria-label={tab.name}
-                  aria-selected={tab.id === currentTabId()}
-                  class={cn("sdv-tab", {
-                    "no-matches": hasNoMatches(tab.id),
-                    selected: tab.id === currentTabId(),
-                  })}
-                  data-testid={`${tab.id}-tab`}
-                  onClick={() => {
-                    openTab(tab.id);
-                  }}
-                  ref={tabRef}
-                  role="tab"
-                >
-                  <FitSprite {...tab.icon} size={tabIconSize} />
-                </div>
-                <Tooltip anchor={() => tabRef} lines={[{ text: tab.name }]} />
-              </>
-            );
-          }}
-        </For>
-      </div>
+      <TabBar
+        currentTabId={currentTabId()}
+        hasNoMatches={hasNoMatches}
+        openTab={openTab}
+      />
       <div class="SideMenu--frame sdv-list">
         <NameField
           changeValue={setSearchText}

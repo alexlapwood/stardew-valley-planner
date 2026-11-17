@@ -34,8 +34,6 @@ function findOpaqueBox(
     : { height: maxY - minY + 1, width: maxX - minX + 1, x: minX, y: minY };
 }
 
-// The box of the pixels that are not fully clear, from the top-left of the
-// rect. A rect with no such pixel has no box.
 export function getOpaqueBox(map: IAlphaMap, rect: TSpriteRect) {
   const boxes = boxesByMap.get(map) ?? new Map<string, IBox | undefined>();
   const key = rect.join();

@@ -1,11 +1,10 @@
 import { For } from "solid-js";
 
+import { chooseColor, getChosenColor } from "../../../../helpers/colorChoice";
 import {
   brushRanges,
-  choosePaint,
   defaultBrushColor,
   getBrushSwatch,
-  getPaintedSliders,
   getTrackColors,
   paintRegions,
   type TBrushChannel,
@@ -48,11 +47,11 @@ export default function PaintMenu(props: IProps) {
             changeColor={(sliders) => {
               props.changeChoices({
                 ...props.choices,
-                [region.id]: choosePaint(props.choices[region.id], sliders),
+                [region.id]: chooseColor(props.choices[region.id], sliders),
               });
             }}
             channels={channels}
-            color={getPaintedSliders(props.choices[region.id])}
+            color={getChosenColor(props.choices[region.id])}
             defaultColor={
               props.choices[region.id]?.sliders ?? defaultBrushColor
             }

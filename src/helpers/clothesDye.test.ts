@@ -3,13 +3,7 @@ import { cursorOn, drag, planOf, thing } from "../__mocks__/testHolders";
 import { mockTintCanvas } from "../__mocks__/testTint";
 import { items } from "../data/game/items.json";
 import { readFarmData, toSavedFarmData } from "../state/farmData";
-import {
-  chooseDye,
-  getHandDye,
-  getUndyedSliders,
-  isDyeable,
-  readDye,
-} from "./clothesDye";
+import { getHandDye, getUndyedSliders, isDyeable, readDye } from "./clothesDye";
 import { getDyeRgb } from "./dyePots";
 import { checkEquipmentDrag, equipmentForRegion } from "./equipmentPlacement";
 import { pickEquipment } from "./handTurn";
@@ -90,23 +84,13 @@ describe("the dye in hand", () => {
 
   it("is no dye with no sliders or with No dye, and the colour of the sliders with a dye", () => {
     expect(getHandDye(undefined)).toBeUndefined();
-    expect(getHandDye({ isDyed: false, sliders })).toBeUndefined();
-    expect(getHandDye({ isDyed: true, sliders })).toEqual({
+    expect(getHandDye({ isColored: false, sliders })).toBeUndefined();
+    expect(getHandDye({ isColored: true, sliders })).toEqual({
       blue: 30,
       green: 153,
       red: 91,
     });
     expect(getDyeRgb(sliders)).toEqual([91, 153, 30]);
-  });
-
-  it('keeps the sliders with "No dye", and dyes with the sliders that the user moves', () => {
-    const moved = { ...sliders, hue: 70 };
-    const noDye = chooseDye({ isDyed: true, sliders }, undefined);
-
-    expect(chooseDye(undefined, undefined)).toBeUndefined();
-    expect(noDye).toEqual({ isDyed: false, sliders });
-    expect(chooseDye(noDye, sliders)).toEqual({ isDyed: true, sliders });
-    expect(chooseDye(noDye, moved)).toEqual({ isDyed: true, sliders: moved });
   });
 
   it("starts the sliders at the colour of the piece with no dye, as the dye pots do", () => {
@@ -116,7 +100,7 @@ describe("the dye in hand", () => {
     });
 
     expect(undyed).toEqual({ hue: 0, saturation: 100, value: 100 });
-    expect(getHandDye({ isDyed: true, sliders: undyed })).toEqual({
+    expect(getHandDye({ isColored: true, sliders: undyed })).toEqual({
       blue: 0,
       green: 0,
       red: 255,

@@ -6,10 +6,10 @@ import { getDefaultSkin } from "../helpers/items";
 import {
   type IFarmData,
   type IFarmRead,
-  isRecord,
   readFarmData,
   toFarmFile,
 } from "./farmData";
+import { isRecord } from "./valueChecks";
 
 export interface IPlan extends IFarmData {
   id: string;

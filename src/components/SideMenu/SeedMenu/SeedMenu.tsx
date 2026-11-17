@@ -9,8 +9,8 @@ import { toIconLook } from "../../../helpers/iconFit";
 import { getIncomeTooltip } from "../../../helpers/income";
 import BigText from "../../BigText/BigText";
 import Tooltip from "../../Tooltip/Tooltip";
+import { getCropRows, type ICropRow } from "../cropRows";
 import PanelIcon from "../PanelIcon/PanelIcon";
-import { getCropRows, type ICropRow } from "../sideMenuItems";
 
 interface IProps {
   cropIds: string[];

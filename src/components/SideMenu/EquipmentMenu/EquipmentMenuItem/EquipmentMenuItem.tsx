@@ -4,8 +4,8 @@ import { items } from "../../../../data/game/items.json";
 import { createClickAway } from "../../../../helpers/clickAway";
 import {
   getHandDye,
-  type IDyeChoice,
   isDyeable,
+  type TDyeChoice,
 } from "../../../../helpers/clothesDye";
 import { createEscapeKey } from "../../../../helpers/keyboard";
 import { isTextSign } from "../../../../helpers/signText";
@@ -15,9 +15,9 @@ import DyeMenu from "./DyeMenu/DyeMenu";
 import EquipmentRow from "./EquipmentRow/EquipmentRow";
 
 interface IProps {
-  changeDye: (dye?: IDyeChoice) => void;
+  changeDye: (dye?: TDyeChoice) => void;
   date: number;
-  dye?: IDyeChoice;
+  dye?: TDyeChoice;
   equipmentId: string;
   isHidden?: boolean;
   isOpen: boolean;
@@ -72,7 +72,7 @@ export default function EquipmentMenuItem(props: IProps) {
     }
   };
 
-  const selectDyed = (skinKey: string, dye: IDyeChoice | undefined) => {
+  const selectDyed = (skinKey: string, dye: TDyeChoice | undefined) => {
     const colour = getHandDye(dye);
 
     if (colour === undefined) {
@@ -100,7 +100,7 @@ export default function EquipmentMenuItem(props: IProps) {
     props.selectEquipment(props.equipmentId, skinKey, text);
   };
 
-  const changeDye = (skinKey: string, dye?: IDyeChoice) => {
+  const changeDye = (skinKey: string, dye?: TDyeChoice) => {
     props.changeDye(dye);
     selectDyed(skinKey, dye);
   };

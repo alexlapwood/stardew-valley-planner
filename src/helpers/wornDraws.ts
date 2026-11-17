@@ -9,9 +9,6 @@ export type TWornDraw =
 
 type TWornScene = Pick<IHeldScene, "date" | "hand" | "holders">;
 
-const isIn = (farmItems: IFarmItems<TFarmItem[]>, thing: TFarmItem) =>
-  (farmItems[thing.y]?.[thing.x] ?? []).includes(thing);
-
 function findWornFromHand(
   { date, hand }: TWornScene,
   mannequin: IInstalledEquipment,
@@ -36,7 +33,9 @@ export function findWornWithHand(
 // The game draws all that a mannequin wears as 1 stack in a fixed order
 // (SV › FarmerRenderer.draw), so only the first worn thing draws, for all of
 // them. A thing in hand takes the place of that stack, so that a partly clear
-// pixel blends once. A thing that an erase takes draws alone.
+// pixel blends once. Only the draw of the plan draws its holders, so in any
+// other draw, such as of the thing that an erase takes, a worn thing draws
+// alone.
 export function planWornDraw(
   held: IInstalledEquipment,
   mannequin: IInstalledEquipment,
@@ -62,7 +61,7 @@ export function planWornDraw(
     return undefined;
   }
 
-  if (drawn === undefined || worn.every((thing) => isIn(drawn, thing))) {
+  if (drawn === undefined || drawn === holders) {
     return worn[0] === held
       ? { outfit: toOutfit(worn), type: "outfit" }
       : undefined;

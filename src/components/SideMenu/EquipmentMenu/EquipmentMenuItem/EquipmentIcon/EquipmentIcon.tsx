@@ -1,4 +1,4 @@
-import { Show } from "solid-js";
+import { createMemo, Show } from "solid-js";
 
 import { getSeasonName } from "../../../../../helpers/date";
 import { getFurnitureLook } from "../../../../../helpers/furniture";
@@ -18,10 +18,8 @@ interface IProps {
   turn?: number;
 }
 
-// The row of a thing that is turned in hand, such as a mannequin, shows the
-// look that goes on the farm.
 export default function EquipmentIcon(props: IProps) {
-  const look = () =>
+  const turnLook = () =>
     props.turn === undefined
       ? undefined
       : getFurnitureLook({
@@ -29,17 +27,22 @@ export default function EquipmentIcon(props: IProps) {
           skin: props.skinKey,
           turn: props.turn,
         });
-  const rect = () =>
-    look()?.sprite ??
-    props.skin.spritesBySeason?.[getSeasonName(props.date)] ??
-    props.skin.icon;
+  // A seasonal row reads the date, so these memos keep the look of the season
+  // and the panel does not fit the icon again on each new day.
+  const rect = createMemo(
+    () =>
+      turnLook()?.sprite ??
+      props.skin.spritesBySeason?.[getSeasonName(props.date)] ??
+      props.skin.icon,
+  );
+  const look = createMemo(() => toIconLook("items", rect()));
   const isTinted = () =>
     props.dye !== undefined || props.skin.prismatic === true;
 
   return (
     <PanelIcon
-      flipped={look()?.flipped}
-      look={toIconLook("items", rect())}
+      flipped={turnLook()?.flipped}
+      look={look()}
       looks={getItemIconLooks(props.equipmentId)}
     >
       <Show when={isTinted()}>

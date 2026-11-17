@@ -478,4 +478,17 @@ describe("drawing the clothes on a mannequin", () => {
       true,
     );
   });
+
+  it("draws the only thing that a mannequin wears on its own when an erase takes it, with no body and no arms", () => {
+    mockTintCanvas();
+    const [shirtX, shirtY] = turnOf(0)?.clothes?.shirt.offset ?? [0, 0];
+    const { calls } = drawsOf([shirt], {
+      holders: byTile([mannequinOn(0), shirt]),
+    });
+
+    expect(calls.map((call) => call.slice(1))).toEqual([
+      atTop(shirtLook(shirtSkin?.plain, 0), shirtX, shirtY),
+      fromCopy(shirtLook(shirtSkin?.mask, 0), shirtX, shirtY),
+    ]);
+  });
 });

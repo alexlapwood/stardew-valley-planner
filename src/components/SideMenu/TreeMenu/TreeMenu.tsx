@@ -1,6 +1,6 @@
 import { For } from "solid-js";
 
-import { treeRowKeys } from "../sideMenuItems";
+import { treeRowKeys } from "../treeRows";
 import TreeMenuItem from "./TreeMenuItem/TreeMenuItem";
 
 interface IProps {

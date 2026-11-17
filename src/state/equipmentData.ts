@@ -2,11 +2,32 @@ import { readDye } from "../helpers/clothesDye";
 import { isStoredVariant } from "../helpers/floorVariant";
 import { isStoredTurn } from "../helpers/furniture";
 import { isHeldSlot } from "../helpers/heldSlots";
-import { canBeHeld } from "../helpers/holders";
+import { canBeHeld, isHeldOnlyItem, isTapper } from "../helpers/holders";
+import { hasSkin, isItem } from "../helpers/items";
 import { isStoredPlantParts } from "../helpers/plantParts";
 import { getSignText } from "../helpers/signText";
+import { isOptionalNumber } from "./valueChecks";
 
 type Cell = Record<string, unknown>;
+
+// A held-only object and a tapper cannot go on the ground, so with no holder
+// they are not things of the plan.
+export function isEquipmentCell(
+  cell: Cell,
+): cell is Cell & IInstalledEquipment {
+  return (
+    typeof cell.equipmentId === "string" &&
+    isItem(cell.equipmentId) &&
+    typeof cell.skin === "string" &&
+    hasSkin(cell.equipmentId, cell.skin) &&
+    isOptionalNumber(cell.dateDestroyed) &&
+    typeof cell.dateInstalled === "number" &&
+    cell.type === "equipment" &&
+    (cell.slot !== undefined ||
+      (!isHeldOnlyItem(cell.equipmentId) &&
+        !isTapper({ equipmentId: cell.equipmentId, skin: cell.skin })))
+  );
+}
 
 function isItemOfCell(
   { equipmentId, skin }: Cell,
@@ -72,9 +93,9 @@ function withoutBadParts(cell: Cell) {
 
 // A slot that no holder takes the thing in is dropped, not the cell, so the
 // thing stays on the ground. A held-only object or hat with no slot is a bad
-// cell (farmData). The slot goes after the turn, because a piece fits a table
-// only in a turn of 1 tile. The holder on the tile of a held thing must take
-// it too, or the thing never shows (holders).
+// cell (isEquipmentCell). The slot goes after the turn, because a piece fits a
+// table only in a turn of 1 tile. The holder on the tile of a held thing must
+// take it too, or the thing never shows (holders).
 function withoutBadSlot(cell: Cell) {
   const { slot } = cell;
 

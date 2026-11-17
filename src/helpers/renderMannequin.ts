@@ -60,7 +60,7 @@ function renderHatOnly(
 }
 
 // The arms draw again over the hat, as in SV › FarmerRenderer.draw.
-export function renderDressed(
+function renderDressed(
   context: CanvasRenderingContext2D,
   image: CanvasImageSource,
   mannequin: IInstalledEquipment,

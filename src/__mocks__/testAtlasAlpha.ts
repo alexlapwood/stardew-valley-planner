@@ -117,7 +117,6 @@ export async function readTestAtlas(atlas: TAtlas): Promise<IAlphaMap> {
   });
 }
 
-// The side panel in a test reads the real atlases, as it does on the page.
 export function withRealAtlases(...atlases: TAtlas[]) {
   beforeAll(async () => {
     const maps = new Map(

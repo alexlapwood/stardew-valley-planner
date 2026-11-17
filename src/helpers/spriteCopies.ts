@@ -8,9 +8,22 @@ export interface ISpriteSource {
 
 type TPixelChange = (pixels: Uint8ClampedArray, width: number) => void;
 
-// A drag of the dye sliders makes a new copy at each step. The cap is over the
-// 90 prismatic frames (prismaticColour), with room for many dyes.
+interface ICopy {
+  canvas: HTMLCanvasElement;
+  usedAt: number;
+}
+
+type TCopies = Map<string, ICopy>;
+
+// A read of the pixels of a canvas is slow, so a copy stays while the screen
+// uses it. A drag of the dye sliders makes a new copy at each step, so past the
+// cap a sprite lets go of the copies that it has not used for a while. The cap
+// is over the 90 prismatic frames (prismaticColour), because each frame comes
+// back only once in a 9 s loop.
 export const maxCopiesPerSprite = 128;
+export const copyKeepMs = 1000;
+
+const copies = new WeakMap<CanvasImageSource, Map<string, TCopies>>();
 
 function makeCopy(
   image: CanvasImageSource,
@@ -38,11 +51,6 @@ function makeCopy(
   return canvas;
 }
 
-type TCopies = Map<string, HTMLCanvasElement>;
-
-// A read of the pixels of a canvas is slow, so each copy stays.
-const copies = new WeakMap<CanvasImageSource, Map<string, TCopies>>();
-
 function getSpriteCopies(image: CanvasImageSource, sprite: TSpriteRect) {
   let bySprite = copies.get(image);
 
@@ -62,31 +70,26 @@ function getSpriteCopies(image: CanvasImageSource, sprite: TSpriteRect) {
   return byChange;
 }
 
-function findCopy(byChange: TCopies, changeKey: string) {
+function findCopy(byChange: TCopies, changeKey: string, now: number) {
   const copy = byChange.get(changeKey);
 
   if (copy !== undefined) {
+    copy.usedAt = now;
     byChange.delete(changeKey);
     byChange.set(changeKey, copy);
   }
 
-  return copy;
+  return copy?.canvas;
 }
 
-function keepCopy(
-  byChange: TCopies,
-  changeKey: string,
-  copy: HTMLCanvasElement,
-) {
-  if (byChange.size >= maxCopiesPerSprite) {
-    const oldest = byChange.keys().next().value;
-
-    if (oldest !== undefined) {
-      byChange.delete(oldest);
+function dropUnusedCopies(byChange: TCopies, now: number) {
+  for (const [changeKey, { usedAt }] of byChange) {
+    if (byChange.size <= maxCopiesPerSprite || now - usedAt < copyKeepMs) {
+      return;
     }
-  }
 
-  byChange.set(changeKey, copy);
+    byChange.delete(changeKey);
+  }
 }
 
 export function getSpriteCopy(
@@ -96,19 +99,21 @@ export function getSpriteCopy(
   change: TPixelChange,
 ): ISpriteSource {
   const byChange = getSpriteCopies(image, sprite);
-  let copy = findCopy(byChange, changeKey);
+  const now = performance.now();
+  let canvas = findCopy(byChange, changeKey, now);
 
-  if (copy === undefined && hasPixels(image)) {
-    copy = makeCopy(image, sprite, change);
+  if (canvas === undefined && hasPixels(image)) {
+    canvas = makeCopy(image, sprite, change);
 
-    if (copy !== undefined) {
-      keepCopy(byChange, changeKey, copy);
+    if (canvas !== undefined) {
+      byChange.set(changeKey, { canvas, usedAt: now });
+      dropUnusedCopies(byChange, now);
     }
   }
 
   const [, , width, height] = sprite;
 
-  return copy === undefined
+  return canvas === undefined
     ? { image, sprite }
-    : { image: copy, sprite: [0, 0, width, height] };
+    : { image: canvas, sprite: [0, 0, width, height] };
 }

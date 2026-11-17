@@ -1,5 +1,5 @@
 import { render } from "@solidjs/testing-library";
-import { createRoot } from "solid-js";
+import { createRoot, createSignal } from "solid-js";
 
 import { drawnBox } from "../../../../../__helpers__/panelIcon";
 import { withRealAtlases } from "../../../../../__mocks__/testAtlasAlpha";
@@ -9,12 +9,14 @@ import {
 } from "../../../../../__mocks__/testCanvases";
 import { thing } from "../../../../../__mocks__/testHolders";
 import { items } from "../../../../../data/game/items.json";
+import type { TAlphaReader } from "../../../../../helpers/atlasAlpha";
 import { iconTargetSize } from "../../../../../helpers/iconFit";
 import { createMapClock } from "../../../../../helpers/mapClock";
 import { noChange } from "../../../../../helpers/mapFrames";
 import { getFrameColour } from "../../../../../helpers/prismaticColour";
 import { renderEquipmentToContext } from "../../../../../helpers/renderEquipment";
 import { renderHeldToContext } from "../../../../../helpers/renderHeld";
+import { setAtlasAlphaReader } from "../../../../../state/atlasAlpha";
 import { setFarmClock } from "../../../../../state/farmClock";
 import EquipmentIcon from "./EquipmentIcon";
 
@@ -140,6 +142,37 @@ describe("the size of an icon in the side panel", () => {
     expect(map).toEqual([
       [atlas, ...skinOf("campfire", "campfire_146").icon, 32, 32, 16, 32],
     ]);
+  });
+});
+
+describe("the icon of a seasonal row on a new date", () => {
+  afterEach(() => {
+    setAtlasAlphaReader(() => undefined);
+  });
+
+  it("fits the icon again only when a new season changes its look", () => {
+    const readAlpha = vi.fn<TAlphaReader>(() => undefined);
+    const [date, setDate] = createSignal(0);
+    const skinKey = "seasonal_plant_184";
+
+    setAtlasAlphaReader(readAlpha);
+    render(() => (
+      <EquipmentIcon
+        date={date()}
+        equipmentId="seasonal_plant"
+        itemsImage={document.createElement("canvas")}
+        skin={skinOf("seasonal_plant", skinKey)}
+        skinKey={skinKey}
+      />
+    ));
+    readAlpha.mockClear();
+    setDate(27);
+
+    expect(readAlpha).not.toHaveBeenCalled();
+
+    setDate(28);
+
+    expect(readAlpha).toHaveBeenCalled();
   });
 });
 

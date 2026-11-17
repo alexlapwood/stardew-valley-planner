@@ -12,8 +12,6 @@ interface IProps {
   thing: Pick<IInstalledEquipment, "dye" | "equipmentId" | "skin">;
 }
 
-// Clothes in a dye, or a prismatic piece in the colour of the time of the map,
-// drawn from the same copies as on the map and on a sign.
 export default function TintedIcon(props: IProps) {
   const [canvas, setCanvas] = createSignal<HTMLCanvasElement>();
   const isPrismaticThing = () => isPrismatic(props.thing);
