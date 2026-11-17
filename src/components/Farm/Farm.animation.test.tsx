@@ -23,6 +23,7 @@ import {
   setEquipment,
   setHouseUpgrades,
 } from "../../state/farm";
+import { farmClock } from "../../state/farmClock";
 import Farm from "./Farm";
 
 vi.mock("../../data/game/items.json", async (importOriginal) => {
@@ -253,6 +254,14 @@ describe("animating the farm map", () => {
 
     expect(vi.getTimerCount()).toBe(0);
     expect(countDraws()).toEqual({ map: 1, plan: 1 });
+  });
+
+  it("shares its clock with the side panel, so that a prismatic icon there changes colour with the map", () => {
+    renderFarm("standard");
+    vi.advanceTimersByTime(1234);
+
+    expect(farmClock()?.now()).toBe(1234);
+    expect(farmClock()?.motionTime()).toBe(1200);
   });
 });
 

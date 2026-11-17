@@ -1,9 +1,6 @@
 import { crops } from "../../data/game/crops.json";
 import { giantCrops } from "../../data/game/giantCrops.json";
 import { items } from "../../data/game/items.json";
-import { getItemTabId, type TItemTabId } from "../../data/itemTabs";
-import { isRugItem } from "../../helpers/furniture";
-import { isHeldOnlyItem } from "../../helpers/holders";
 import {
   getCropIdsInSeason,
   getCropRows,
@@ -14,8 +11,6 @@ import {
   getMatchingTreeLooks,
   getShownSkin,
   getShownTreeLook,
-  getTabGroup,
-  getTabItemIds,
   getTreeLookName,
   getTreeLooks,
   isInSeasonInHand,
@@ -25,7 +20,6 @@ import {
   searchItemIds,
   searchTreeRowKeys,
   treeRowKeys,
-  type TTabGroup,
 } from "./sideMenuItems";
 
 const greenRainLooks = [
@@ -34,18 +28,12 @@ const greenRainLooks = [
   "green_rain_tree_fern",
 ];
 
-const tabGroups: readonly TTabGroup[] = ["ground", "heldOnly", "hat"];
-
 const spring = 0;
 const summer = 28;
 const winter = 28 * 3;
 
 function cropNames(date: number) {
   return getCropIdsInSeason(date).map((cropId) => crops[cropId].name);
-}
-
-function itemNames(tabId: TItemTabId) {
-  return getTabItemIds(tabId).map(getItemName);
 }
 
 describe("getCropIdsInSeason", () => {
@@ -362,91 +350,5 @@ describe("getItemName", () => {
   it("is the name of the first skin, which the row shows", () => {
     expect(getItemName("fence")).toBe("Wood Fence");
     expect(getItemName("keg")).toBe("Keg");
-  });
-});
-
-describe("getTabItemIds", () => {
-  it.each(["items", "decorations", "furniture"] as const)(
-    "sorts the %s A-Z by the name the user sees, the held-only objects and the hats each on their own",
-    (tabId) => {
-      tabGroups.forEach((group) => {
-        const names = getTabItemIds(tabId)
-          .filter((itemId) => getTabGroup(itemId) === group)
-          .map(getItemName)
-          .filter((name) => !name.startsWith("?"));
-
-        expect(names).toEqual(names.toSorted((a, b) => a.localeCompare(b)));
-      });
-    },
-  );
-
-  it("puts the held-only objects in the Items tab, after all the other items", () => {
-    const itemIds = getTabItemIds("items");
-    const firstHeld = itemIds.findIndex(isHeldOnlyItem);
-
-    expect(firstHeld).toBeGreaterThan(itemIds.indexOf("keg"));
-    expect(itemIds.slice(firstHeld).every(isHeldOnlyItem)).toBe(true);
-    expect(itemIds).toEqual(expect.arrayContaining(["wine", "parsnip_seeds"]));
-    expect(itemNames("items")).toContain("Wine");
-  });
-
-  it("puts the hats in the Items tab as 1 group, after the held-only objects", () => {
-    const groups = getTabItemIds("items").map(getTabGroup);
-    const firstHat = groups.indexOf("hat");
-
-    expect(firstHat).toBeGreaterThan(groups.lastIndexOf("heldOnly"));
-    expect(groups.slice(firstHat).every((group) => group === "hat")).toBe(true);
-    expect(groups.filter((group) => group === "hat")).toHaveLength(120);
-    expect(itemNames("items")).toEqual(
-      expect.arrayContaining(["Cowboy Hat", "Red Party Hat"]),
-    );
-  });
-
-  it('puts the names that start with "?" after all other names, A-Z without the "?"', () => {
-    const names = itemNames("decorations");
-    const secretNames = names.filter((name) => name.startsWith("?"));
-
-    expect(secretNames).toEqual([
-      "??Foroguemon??",
-      "??HMTGF??",
-      "??Pinky Lemon??",
-    ]);
-    expect(names.slice(-secretNames.length)).toEqual(secretNames);
-  });
-
-  it("lists only the items of the tab", () => {
-    expect(getTabItemIds("items")).toContain("keg");
-    expect(getTabItemIds("items")).not.toContain("wood_chair");
-    expect(getTabItemIds("decorations")).toContain("wood_chair");
-    expect(getTabItemIds("decorations")).not.toContain("keg");
-    expect(getTabItemIds("furniture")).toContain("oak_chair");
-    expect(getTabItemIds("decorations")).not.toContain("oak_chair");
-  });
-
-  it("lists each item in exactly 1 tab", () => {
-    expect(
-      [
-        ...getTabItemIds("items"),
-        ...getTabItemIds("decorations"),
-        ...getTabItemIds("furniture"),
-      ].toSorted(),
-    ).toEqual(Object.keys(items).toSorted());
-  });
-
-  it("lists the rugs in the furniture tab, A-Z with the other pieces", () => {
-    const rugIds = Object.keys(items).filter(isRugItem);
-    const furnitureIds = getTabItemIds("furniture");
-
-    expect(rugIds).not.toEqual([]);
-    expect(rugIds.every((itemId) => getItemTabId(itemId) === "furniture")).toBe(
-      true,
-    );
-    expect(furnitureIds).toEqual(expect.arrayContaining(rugIds));
-    expect(furnitureIds.indexOf("wrapper")).toBeGreaterThan(
-      furnitureIds.indexOf("oak_chair"),
-    );
-    expect(furnitureIds.indexOf("aluminum_can")).toBeLessThan(
-      furnitureIds.indexOf("oak_chair"),
-    );
   });
 });

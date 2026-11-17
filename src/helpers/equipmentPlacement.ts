@@ -1,5 +1,6 @@
 import { mergeDeep } from "immutable";
 
+import { readDye } from "./clothesDye";
 import { getDragGap } from "./dragGap";
 import {
   getDragTiles,
@@ -34,6 +35,7 @@ export function equipmentForRegion(
     ? selectedItem.turn
     : undefined;
   const text = getSignText(selectedItem.id, skin, selectedItem.text);
+  const dye = readDye({ equipmentId: selectedItem.id, skin }, selectedItem.dye);
 
   return getDragTiles(highlightedRegion).map(({ x, y }) => {
     const equipmentToInstall: IInstalledEquipment = {
@@ -66,6 +68,10 @@ export function equipmentForRegion(
 
     if (text !== undefined) {
       equipmentToInstall.text = text;
+    }
+
+    if (dye !== undefined) {
+      equipmentToInstall.dye = { ...dye };
     }
 
     return equipmentToInstall;

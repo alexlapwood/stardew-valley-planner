@@ -207,9 +207,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
               class="sdv-list-item-icon"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -128px -32px; height: 16px; width: 16px;"
-              />
+                class="PanelIcon"
+                style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+              >
+                <div
+                  style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                >
+                  <div
+                    style="left: 0px; position: absolute; top: 0px;"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -128px -32px; height: 16px; width: 16px;"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
             <div>
               <div
@@ -282,9 +295,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
               class="sdv-list-item-icon"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -128px; height: 16px; width: 16px;"
-              />
+                class="PanelIcon"
+                style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+              >
+                <div
+                  style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                >
+                  <div
+                    style="left: 0px; position: absolute; top: 0px;"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -128px; height: 16px; width: 16px;"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
             <div>
               <div
@@ -341,9 +367,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
               class="sdv-list-item-icon"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -80px -288px; height: 16px; width: 16px;"
-              />
+                class="PanelIcon"
+                style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+              >
+                <div
+                  style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                >
+                  <div
+                    style="left: 0px; position: absolute; top: 0px;"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -80px -288px; height: 16px; width: 16px;"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
             <div>
               <div
@@ -388,9 +427,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
               class="sdv-list-item-icon"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -320px; height: 16px; width: 16px;"
-              />
+                class="PanelIcon"
+                style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+              >
+                <div
+                  style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                >
+                  <div
+                    style="left: 0px; position: absolute; top: 0px;"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -320px; height: 16px; width: 16px;"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
             <div>
               <div
@@ -455,9 +507,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
               class="sdv-list-item-icon"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -128px -352px; height: 16px; width: 16px;"
-              />
+                class="PanelIcon"
+                style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+              >
+                <div
+                  style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                >
+                  <div
+                    style="left: 0px; position: absolute; top: 0px;"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -128px -352px; height: 16px; width: 16px;"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
             <div>
               <div
@@ -522,9 +587,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
               class="sdv-list-item-icon"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -288px -512px; height: 16px; width: 16px;"
-              />
+                class="PanelIcon"
+                style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+              >
+                <div
+                  style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                >
+                  <div
+                    style="left: 0px; position: absolute; top: 0px;"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -288px -512px; height: 16px; width: 16px;"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
             <div>
               <div
@@ -565,9 +643,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
               class="sdv-list-item-icon"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -96px -544px; height: 16px; width: 16px;"
-              />
+                class="PanelIcon"
+                style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+              >
+                <div
+                  style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                >
+                  <div
+                    style="left: 0px; position: absolute; top: 0px;"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -96px -544px; height: 16px; width: 16px;"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
             <div>
               <div
@@ -612,9 +703,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
               class="sdv-list-item-icon"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/giantCrops.png"); background-position: 0px 0px; height: 16px; width: 16px;"
-              />
+                class="PanelIcon"
+                style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+              >
+                <div
+                  style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                >
+                  <div
+                    style="left: 0px; position: absolute; top: 0px;"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/giantCrops.png"); background-position: 0px 0px; height: 16px; width: 16px;"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
             <div>
               <div
@@ -703,9 +807,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
               class="sdv-list-item-icon"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/giantCrops.png"); background-position: 0px -256px; height: 16px; width: 16px;"
-              />
+                class="PanelIcon"
+                style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+              >
+                <div
+                  style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                >
+                  <div
+                    style="left: 0px; position: absolute; top: 0px;"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/giantCrops.png"); background-position: 0px -256px; height: 16px; width: 16px;"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
             <div>
               <div
@@ -782,9 +899,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
               class="sdv-list-item-icon"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -128px -608px; height: 16px; width: 16px;"
-              />
+                class="PanelIcon"
+                style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+              >
+                <div
+                  style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                >
+                  <div
+                    style="left: 0px; position: absolute; top: 0px;"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -128px -608px; height: 16px; width: 16px;"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
             <div>
               <div
@@ -845,9 +975,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
               class="sdv-list-item-icon"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -96px -704px; height: 16px; width: 16px;"
-              />
+                class="PanelIcon"
+                style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+              >
+                <div
+                  style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                >
+                  <div
+                    style="left: 0px; position: absolute; top: 0px;"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -96px -704px; height: 16px; width: 16px;"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
             <div>
               <div
@@ -884,9 +1027,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
               class="sdv-list-item-icon"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -96px -768px; height: 16px; width: 16px;"
-              />
+                class="PanelIcon"
+                style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+              >
+                <div
+                  style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                >
+                  <div
+                    style="left: 0px; position: absolute; top: 0px;"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -96px -768px; height: 16px; width: 16px;"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
             <div>
               <div
@@ -935,9 +1091,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
               class="sdv-list-item-icon"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -864px; height: 16px; width: 16px;"
-              />
+                class="PanelIcon"
+                style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+              >
+                <div
+                  style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                >
+                  <div
+                    style="left: 0px; position: absolute; top: 0px;"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -864px; height: 16px; width: 16px;"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
             <div>
               <div
@@ -982,9 +1151,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
               class="sdv-list-item-icon"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -1024px; height: 16px; width: 16px;"
-              />
+                class="PanelIcon"
+                style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+              >
+                <div
+                  style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                >
+                  <div
+                    style="left: 0px; position: absolute; top: 0px;"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -1024px; height: 16px; width: 16px;"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
             <div>
               <div
@@ -1033,9 +1215,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
               class="sdv-list-item-icon"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -128px -1088px; height: 16px; width: 16px;"
-              />
+                class="PanelIcon"
+                style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+              >
+                <div
+                  style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                >
+                  <div
+                    style="left: 0px; position: absolute; top: 0px;"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -128px -1088px; height: 16px; width: 16px;"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
             <div>
               <div
@@ -1096,9 +1291,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
               class="sdv-list-item-icon"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -1312px; height: 16px; width: 16px;"
-              />
+                class="PanelIcon"
+                style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+              >
+                <div
+                  style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                >
+                  <div
+                    style="left: 0px; position: absolute; top: 0px;"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -1312px; height: 16px; width: 16px;"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
             <div>
               <div
@@ -1139,9 +1347,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
               class="sdv-list-item-icon"
             >
               <div
-                class="sprite"
-                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -96px -1344px; height: 16px; width: 16px;"
-              />
+                class="PanelIcon"
+                style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+              >
+                <div
+                  style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                >
+                  <div
+                    style="left: 0px; position: absolute; top: 0px;"
+                  >
+                    <div
+                      class="sprite"
+                      style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -96px -1344px; height: 16px; width: 16px;"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
             <div>
               <div
@@ -1226,9 +1447,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px 0px; height: 16px; width: 16px;"
-                />
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+                >
+                  <div
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px 0px; height: 16px; width: 16px;"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
               <div
                 class="TreeMenuItem--name flex"
@@ -1276,9 +1510,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -80px; height: 16px; width: 16px;"
-                />
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+                >
+                  <div
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -80px; height: 16px; width: 16px;"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
               <div
                 class="TreeMenuItem--name flex"
@@ -1334,9 +1581,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -160px; height: 16px; width: 16px;"
-                />
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+                >
+                  <div
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -160px; height: 16px; width: 16px;"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
               <div
                 class="TreeMenuItem--name flex"
@@ -1388,9 +1648,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -240px; height: 16px; width: 16px;"
-                />
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+                >
+                  <div
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -240px; height: 16px; width: 16px;"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
               <div
                 class="TreeMenuItem--name flex"
@@ -1442,9 +1715,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -672px; height: 16px; width: 16px;"
-                />
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+                >
+                  <div
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -672px; height: 16px; width: 16px;"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
               <div
                 class="TreeMenuItem--name flex"
@@ -1538,9 +1824,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -960px; height: 16px; width: 16px;"
-                />
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+                >
+                  <div
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -960px; height: 16px; width: 16px;"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
               <div
                 class="TreeMenuItem--name flex"
@@ -1620,9 +1919,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -320px; height: 16px; width: 16px;"
-                />
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+                >
+                  <div
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -320px; height: 16px; width: 16px;"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
               <div
                 class="TreeMenuItem--name flex"
@@ -1670,9 +1982,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -1056px; height: 16px; width: 16px;"
-                />
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+                >
+                  <div
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -1056px; height: 16px; width: 16px;"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
               <div
                 class="TreeMenuItem--name flex"
@@ -1740,9 +2065,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -1152px; height: 16px; width: 16px;"
-                />
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+                >
+                  <div
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -1152px; height: 16px; width: 16px;"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
               <div
                 class="TreeMenuItem--name flex"
@@ -1822,9 +2160,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -1248px; height: 16px; width: 16px;"
-                />
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+                >
+                  <div
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -1248px; height: 16px; width: 16px;"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
               <div
                 class="TreeMenuItem--name flex"
@@ -1896,9 +2247,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -1344px; height: 16px; width: 16px;"
-                />
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+                >
+                  <div
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -1344px; height: 16px; width: 16px;"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
               <div
                 class="TreeMenuItem--name flex"
@@ -1958,9 +2322,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -400px; height: 16px; width: 16px;"
-                />
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+                >
+                  <div
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -400px; height: 16px; width: 16px;"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
               <div
                 class="TreeMenuItem--name flex"
@@ -2012,9 +2389,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -480px; height: 16px; width: 16px;"
-                />
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+                >
+                  <div
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -480px; height: 16px; width: 16px;"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
               <div
                 class="TreeMenuItem--name flex"
@@ -2062,9 +2452,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -1440px; height: 16px; width: 16px;"
-                />
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+                >
+                  <div
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -1440px; height: 16px; width: 16px;"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
               <div
                 class="TreeMenuItem--name flex"
@@ -2128,9 +2531,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -560px; height: 16px; width: 16px;"
-                />
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+                >
+                  <div
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -560px; height: 16px; width: 16px;"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
               <div
                 class="TreeMenuItem--name flex"
@@ -2202,9 +2618,22 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="sprite"
-                  style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -640px; height: 16px; width: 16px;"
-                />
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+                >
+                  <div
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/trees.png"); background-position: 0px -640px; height: 16px; width: 16px;"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
               <div
                 class="TreeMenuItem--name flex"
@@ -2281,12 +2710,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: 0px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: 0px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -2367,12 +2805,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -16px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -16px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -2453,12 +2900,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -144px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -144px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -2516,12 +2972,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -240px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -240px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -2586,12 +3051,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -288px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -288px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -2676,12 +3150,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -304px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -304px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -2758,12 +3241,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -368px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -368px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -2812,12 +3304,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -384px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -384px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -2878,12 +3379,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -400px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -400px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -2940,12 +3450,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -544px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -544px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -2998,12 +3517,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -656px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -656px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -3088,12 +3616,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -688px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -688px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -3147,12 +3684,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -64px -1192px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -64px -1192px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -3272,12 +3818,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -144px -1192px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -144px -1192px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -3397,12 +3952,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -800px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -800px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -3467,12 +4031,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -832px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -832px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -3573,12 +4146,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(1); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -848px 0px; height: 16px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -848px 0px; height: 16px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -3663,12 +4245,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -864px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -864px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -3765,12 +4356,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -912px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -912px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -3820,12 +4420,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -944px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -944px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -3918,12 +4527,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(1); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -960px 0px; height: 16px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -960px 0px; height: 16px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -3992,12 +4610,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -976px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -976px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -4078,12 +4705,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -992px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -992px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -4156,12 +4792,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(1); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -320px -32px; height: 16px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -320px -32px; height: 16px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -4234,12 +4879,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -400px -32px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -400px -32px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -4336,12 +4990,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -416px -32px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -416px -32px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -4414,12 +5077,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -432px -32px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -432px -32px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -4492,12 +5164,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -512px -32px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -512px -32px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -4575,12 +5256,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -656px -32px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -656px -32px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -4661,12 +5351,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -48px 0px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -48px 0px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -4800,12 +5499,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -752px -32px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -752px -32px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -4886,12 +5594,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -784px -32px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -784px -32px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -4969,12 +5686,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -816px -32px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -816px -32px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -5047,12 +5773,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -224px -1192px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -224px -1192px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -5144,12 +5879,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -304px -1192px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -304px -1192px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -5241,12 +5985,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -880px -32px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -880px -32px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -5323,12 +6076,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -896px -32px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -896px -32px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -5405,12 +6167,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -928px -32px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -928px -32px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -5479,12 +6250,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -976px -32px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -976px -32px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -5565,12 +6345,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -1008px -32px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -1008px -32px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -5675,12 +6464,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -16px -64px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -16px -64px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -5753,12 +6551,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -64px -64px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -64px -64px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -5823,12 +6630,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -80px -64px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -80px -64px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -5901,12 +6717,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -256px -64px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -256px -64px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -5991,12 +6816,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -320px -64px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -320px -64px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -6086,12 +6920,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -816px -64px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -816px -64px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -6192,12 +7035,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -832px -64px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -832px -64px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -6278,12 +7130,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -848px -64px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -848px -64px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -6368,12 +7229,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -864px -64px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -864px -64px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -6442,12 +7312,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -912px -64px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -912px -64px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -6545,12 +7424,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -960px -64px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -960px -64px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -6627,12 +7515,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -992px -64px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -992px -64px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -6725,12 +7622,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -48px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -48px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -6815,12 +7721,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -64px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -64px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -6925,12 +7840,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -80px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -80px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -7035,12 +7959,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -96px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -96px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -7169,12 +8102,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -112px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -112px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -7283,12 +8225,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -128px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -128px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -7413,12 +8364,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -144px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -144px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -7547,12 +8507,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -160px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -160px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -7625,12 +8594,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -192px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -192px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -7699,12 +8677,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -208px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -208px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -7781,12 +8768,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -224px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -224px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -7856,12 +8852,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -256px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -256px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -7938,12 +8943,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -272px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -272px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -8032,12 +9046,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -288px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -288px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -8118,12 +9141,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -304px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -304px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -8204,12 +9236,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -320px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -320px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -8290,12 +9331,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -352px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -352px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -8368,12 +9418,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -400px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -400px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -8458,12 +9517,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -432px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -432px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -8549,12 +9617,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -464px -96px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -464px -96px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -8628,12 +9705,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -736px -64px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -736px -64px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -8703,12 +9789,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -336px -32px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -336px -32px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -8793,12 +9888,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -480px -32px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -480px -32px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -8863,12 +9967,21 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
-                    class="sprite"
-                    style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: 0px -64px; height: 32px; width: 16px;"
-                  />
+                    style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+                  >
+                    <div
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: 0px -64px; height: 32px; width: 16px;"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
               <div
@@ -9022,16 +10135,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(0.14285714285714285);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px 0px; height: 112px; width: 112px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px 0px; height: 112px; width: 112px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -9076,16 +10193,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(0.14285714285714285);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -112px; height: 112px; width: 112px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -112px; height: 112px; width: 112px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -9146,16 +10267,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(0.14285714285714285);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -688px; height: 112px; width: 112px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -688px; height: 112px; width: 112px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -9227,16 +10352,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 2.2857142857142865px; top: 0px; transform: scale(0.14285714285714285);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -464px; height: 112px; width: 80px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -464px; height: 112px; width: 80px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -9296,16 +10425,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 1.1428571428571432px; top: 0px; transform: scale(0.14285714285714285);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -576px; height: 112px; width: 96px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -576px; height: 112px; width: 96px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -9350,16 +10483,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 1.1428571428571432px; top: 0px; transform: scale(0.14285714285714285);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -224px; height: 112px; width: 96px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -224px; height: 112px; width: 96px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -9420,16 +10557,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 1.1428571428571432px; top: 0px; transform: scale(0.14285714285714285);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -800px; height: 112px; width: 96px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -800px; height: 112px; width: 96px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -9500,16 +10641,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 5px; top: 0px; transform: scale(0.125);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -912px; height: 128px; width: 48px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -912px; height: 128px; width: 48px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -9592,16 +10737,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 5px; top: 0px; transform: scale(0.125);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1040px; height: 128px; width: 48px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1040px; height: 128px; width: 48px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -9680,16 +10829,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 0px; top: 0.7999999999999998px; transform: scale(0.1);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1168px; height: 144px; width: 160px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1168px; height: 144px; width: 160px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -9754,16 +10907,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 0px; top: 0.7999999999999998px; transform: scale(0.1);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: -176px -1168px; height: 144px; width: 160px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: -176px -1168px; height: 144px; width: 160px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -9820,16 +10977,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 0px; top: 0.7999999999999998px; transform: scale(0.1);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: -336px -1168px; height: 144px; width: 160px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: -336px -1168px; height: 144px; width: 160px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -9886,16 +11047,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 0px; top: 0.7999999999999998px; transform: scale(0.1);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: -336px -1168px; height: 144px; width: 160px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: -336px -1168px; height: 144px; width: 160px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -9946,16 +11111,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 2.2857142857142865px; top: 0px; transform: scale(0.14285714285714285);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1312px; height: 112px; width: 80px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1312px; height: 112px; width: 80px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -10018,16 +11187,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 3.1999999999999993px; top: 0px; transform: scale(0.2);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1424px; height: 80px; width: 48px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1424px; height: 80px; width: 48px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -10094,16 +11267,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 2.3999999999999995px; top: 0px; transform: scale(0.1);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: -112px -1504px; height: 160px; width: 112px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: -112px -1504px; height: 160px; width: 112px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -10172,16 +11349,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 2.3999999999999995px; top: 0px; transform: scale(0.1);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1504px; height: 160px; width: 112px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1504px; height: 160px; width: 112px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -10232,16 +11413,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 5px; top: 0px; transform: scale(0.125);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1664px; height: 128px; width: 48px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1664px; height: 128px; width: 48px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -10324,16 +11509,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 2px; top: 0px; transform: scale(0.25);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1792px; height: 64px; width: 48px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1792px; height: 64px; width: 48px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -10400,16 +11589,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.125);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1856px; height: 128px; width: 64px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1856px; height: 128px; width: 64px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -10453,14 +11646,14 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(0.5);"
                   >
                     <div
-                      style="position: absolute; z-index: -1; left: 0px; top: 0px;"
+                      style="left: 0px; position: absolute; top: 0px;"
                     >
                       <div
                         class="sprite"
@@ -10468,9 +11661,13 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                       />
                     </div>
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1984px; height: 32px; width: 32px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -1984px; height: 32px; width: 32px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -10542,16 +11739,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 1px; top: 0px; transform: scale(0.125);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -2016px; height: 128px; width: 112px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -2016px; height: 128px; width: 112px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -10596,16 +11797,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 1px; top: 0px; transform: scale(0.125);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -336px; height: 128px; width: 112px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -336px; height: 128px; width: 112px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -10664,16 +11869,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 1.4358974358974361px; top: 0px; transform: scale(0.41025641025641024);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -2144px; height: 39px; width: 32px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -2144px; height: 39px; width: 32px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -10748,16 +11957,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 5px; top: 0px; transform: scale(0.125);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -2183px; height: 128px; width: 48px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -2183px; height: 128px; width: 48px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -10800,16 +12013,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(0.14285714285714285);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -2311px; height: 112px; width: 112px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -2311px; height: 112px; width: 112px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -10880,16 +12097,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 2.666666666666667px; top: 0px; transform: scale(0.16666666666666666);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -2423px; height: 96px; width: 64px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -2423px; height: 96px; width: 64px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -10940,16 +12161,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 5px; top: 0px; transform: scale(0.125);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -2519px; height: 128px; width: 48px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -2519px; height: 128px; width: 48px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -11028,16 +12253,20 @@ exports[`<SideMenu /> > renders correctly 1`] = `
                 class="sdv-list-item-icon"
               >
                 <div
-                  class="FitSprite"
-                  style="overflow: hidden; position: relative; height: 16px; width: 16px;"
+                  class="PanelIcon"
+                  style="height: 16px; overflow: hidden; position: relative; width: 16px;"
                 >
                   <div
                     style="position: absolute; transform-origin: top left; left: 3.1999999999999993px; top: 0px; transform: scale(0.2);"
                   >
                     <div
-                      class="sprite"
-                      style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -2647px; height: 80px; width: 48px;"
-                    />
+                      style="left: 0px; position: absolute; top: 0px;"
+                    >
+                      <div
+                        class="sprite"
+                        style="display: inline-block; vertical-align: top; background-image: url("images/game/buildings.png"); background-position: 0px -2647px; height: 80px; width: 48px;"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>

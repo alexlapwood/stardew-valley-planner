@@ -62,7 +62,7 @@ const iconSprites = (testId: string) =>
   Array.from(
     screen
       .getByTestId(testId)
-      .querySelectorAll<HTMLElement>(".FitSprite .sprite"),
+      .querySelectorAll<HTMLElement>(".PanelIcon .sprite"),
     ({ style }) => style.backgroundPosition,
   );
 
@@ -210,7 +210,7 @@ describe("<BuildingMenu />", () => {
       });
     });
 
-    it("takes the paint off a region with its box, and puts the sliders back", () => {
+    it("takes the paint off a region with its box, keeps the sliders, and paints with them when the box is unticked", () => {
       const { selectItem } = renderSelectingMenu();
 
       fireEvent.click(screen.getByTestId("paint"));
@@ -222,22 +222,24 @@ describe("<BuildingMenu />", () => {
         id: "paint",
         type: "paint",
       });
-      expect(slider("Trim", "saturation").value).toBe("75");
+      expect(slider("Trim", "saturation").value).toBe("10");
 
       fireEvent.click(noPaintBox("Trim"));
 
       expect(selectItem).toHaveBeenLastCalledWith({
-        colors: { Trim: { hue: 0, lightness: 50, saturation: 75 } },
+        colors: { Trim: { hue: 0, lightness: 50, saturation: 10 } },
         id: "paint",
         type: "paint",
       });
     });
 
-    it("keeps the colours when another row is selected and the Paint row is selected again", () => {
+    it('keeps the colours, and the sliders of a region with "No paint", when another row is selected and the Paint row is selected again', () => {
       const { selectItem } = renderSelectingMenu();
 
       fireEvent.click(screen.getByTestId("paint"));
       moveSlider("Building", "hue", 90);
+      moveSlider("Roof", "hue", 120);
+      fireEvent.click(noPaintBox("Roof"));
       fireEvent.click(screen.getByTestId("building--barn"));
 
       expect(screen.queryByTestId("paint-menu")).toBeNull();
@@ -250,6 +252,9 @@ describe("<BuildingMenu />", () => {
         type: "paint",
       });
       expect(slider("Building", "hue").value).toBe("90");
+      expect([noPaintBox("Roof").checked, slider("Roof", "hue").value]).toEqual(
+        [true, "120"],
+      );
     });
   });
 

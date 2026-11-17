@@ -1,6 +1,6 @@
 import { getItem, getItemSkin } from "./items";
 
-type TDisplayKind = "bigCraftable" | "furniture" | "hat" | "object";
+type TDisplayKind = "bigCraftable" | "furniture" | "hat" | "object" | "ring";
 
 export interface IDisplayBox {
   height: number;
@@ -17,24 +17,17 @@ export interface ISignDisplay {
   sprite: TSpriteRect;
 }
 
-export interface IPedestalDisplay {
-  object: ISpritePiece;
-  shadow?: ISpritePiece;
-}
-
 interface ISignPlaces {
   back?: IPixelOffset;
   front: IPixelOffset;
 }
 
 const screenPixels = 4;
-const tileScreenPixels = 64;
 const tileSize = 16;
 const menuCentre = 32;
 const signScale = 0.75;
 const hatMenuScale = 0.75;
-const pedestalRaise = 0.2;
-const shadowCentre: IPixelOffset = { x: 32, y: 55 };
+const noMenuOffset: TPixelOffset = [0, 0];
 
 // The places where SV › Objects.Sign.draw draws the item, in screen pixels
 // from the top-left of the tile of the sign.
@@ -43,15 +36,24 @@ export const signPlaces: Record<TDisplayKind, ISignPlaces> = {
   furniture: { back: { x: 0, y: -36 }, front: { x: 0, y: -40 } },
   hat: { back: { x: 1, y: -36 }, front: { x: 1, y: -40 } },
   object: { back: { x: 1, y: -37 }, front: { x: 1, y: -40 } },
+  ring: { back: { x: -1, y: -36 }, front: { x: -1, y: -40 } },
 };
 
-// A fence and a floor are objects in the hand of the player.
+const displayKinds: readonly TDisplayKind[] = [
+  "bigCraftable",
+  "furniture",
+  "hat",
+  "object",
+  "ring",
+];
+
+// A fence and a floor are objects in the hand of the player, and a sign
+// shows a tool, a weapon or clothes as an object
+// (SV › Objects.Sign.checkForAction).
 function getDisplayKind(equipmentId: string): TDisplayKind {
   const kind = getItem(equipmentId)?.kind;
 
-  return kind === "bigCraftable" || kind === "furniture" || kind === "hat"
-    ? kind
-    : "object";
+  return displayKinds.find((displayKind) => displayKind === kind) ?? "object";
 }
 
 // SV › Objects.Furniture.getScaleSize, from the size of the front look in
@@ -92,7 +94,7 @@ function getFurnitureMenuScale([, , width, height]: TSpriteRect) {
 // scale, and Furniture.drawInMenu draws 1 screen pixel for each sprite pixel
 // at the scale of the piece.
 function getSignScale(kind: TDisplayKind, icon: TSpriteRect) {
-  if (kind === "object") {
+  if (kind === "object" || kind === "ring") {
     return signScale;
   }
 
@@ -112,9 +114,12 @@ function toBox(
   sign: IFarmTile,
   place: IPixelOffset,
   size: Pick<IDisplayBox, "height" | "width">,
+  [offsetX, offsetY]: TPixelOffset,
 ): IDisplayBox {
-  const centreX = sign.x * tileSize + (place.x + menuCentre) / screenPixels;
-  const centreY = sign.y * tileSize + (place.y + menuCentre) / screenPixels;
+  const centreX =
+    sign.x * tileSize + (place.x + menuCentre) / screenPixels + offsetX;
+  const centreY =
+    sign.y * tileSize + (place.y + menuCentre) / screenPixels + offsetY;
 
   return {
     height: Math.round(size.height),
@@ -128,73 +133,23 @@ export function getSignDisplay(
   held: IInstalledEquipment,
   sign: IFarmTile,
 ): ISignDisplay | undefined {
-  const sprite = getItemSkin(held.equipmentId, held.skin)?.icon;
+  const itemSkin = getItemSkin(held.equipmentId, held.skin);
 
-  if (sprite === undefined) {
+  if (itemSkin === undefined) {
     return undefined;
   }
 
+  const { icon: sprite, menuOffset: offset = noMenuOffset } = itemSkin;
   const kind = getDisplayKind(held.equipmentId);
   const scale = getSignScale(kind, sprite);
   const size = { height: sprite[3] * scale, width: sprite[2] * scale };
   const { back, front } = signPlaces[kind];
-  const display: ISignDisplay = { front: toBox(sign, front, size), sprite };
+  const display: ISignDisplay = {
+    front: toBox(sign, front, size, offset),
+    sprite,
+  };
 
   return back === undefined
     ? display
-    : { ...display, back: toBox(sign, back, size) };
-}
-
-// SV › Objects.ItemPedestal.draw draws the object with Object.draw 1.2 tiles
-// above the tile of the pedestal, a big craftable 1 tile higher, and cuts the
-// place to whole screen pixels. Object.draw draws 1 sprite pixel for each
-// canvas pixel, with a shadow under a small object.
-export function getPedestalDisplay(
-  held: IInstalledEquipment,
-  pedestal: IInstalledEquipment,
-): IPedestalDisplay | undefined {
-  const sprite = getItemSkin(held.equipmentId, held.skin)?.icon;
-
-  if (sprite === undefined) {
-    return undefined;
-  }
-
-  const isBig = getDisplayKind(held.equipmentId) === "bigCraftable";
-  const screenX = pedestal.x * tileScreenPixels;
-  const screenY =
-    Math.trunc(
-      (pedestal.y - (isBig ? 1 : 0) - pedestalRaise) * tileScreenPixels,
-    ) - tileScreenPixels;
-  const object: ISpritePiece = {
-    offset: {
-      x: Math.round(screenX / screenPixels),
-      y: Math.round(screenY / screenPixels),
-    },
-    sprite,
-  };
-  const shadow = getItemSkin(pedestal.equipmentId, pedestal.skin)?.pedestal
-    ?.heldShadow;
-
-  if (isBig || shadow === undefined) {
-    return { object };
-  }
-
-  const [, , shadowWidth, shadowHeight] = shadow;
-
-  return {
-    object,
-    shadow: {
-      offset: {
-        x: Math.round(
-          (screenX + shadowCentre.x) / screenPixels -
-            Math.floor(shadowWidth / 2),
-        ),
-        y: Math.round(
-          (screenY + shadowCentre.y) / screenPixels -
-            Math.floor(shadowHeight / 2),
-        ),
-      },
-      sprite: shadow,
-    },
-  };
+    : { ...display, back: toBox(sign, back, size, offset) };
 }

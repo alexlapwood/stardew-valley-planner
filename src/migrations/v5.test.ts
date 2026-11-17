@@ -259,6 +259,6 @@ describe("the version 5 step", () => {
   it("saves the plan that it reads with the version of the planner", () => {
     const { data } = readV4(fileOf({ equipment: [chest(3, 3, 0, 10)] }));
 
-    expect(JSON.parse(toSavedFarmData(data))).toMatchObject({ version: 7 });
+    expect(JSON.parse(toSavedFarmData(data))).toMatchObject({ version: 8 });
   });
 });

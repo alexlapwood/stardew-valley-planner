@@ -1,5 +1,5 @@
 import { type ISignDisplay, signPlaces } from "./displayedItems";
-import { getItem, getItemSkin } from "./items";
+import { getItem, getItemSkin, isHatItem } from "./items";
 import { getPlantPieces } from "./plantParts";
 
 const tileSize = 16;
@@ -30,14 +30,14 @@ export function getSignCopy(held: IInstalledEquipment): IInstalledEquipment {
 // hat in the colour of the time, not in the black that a sign gives the copy
 // behind them, so that copy is faint (SV › Objects.Sign.draw,
 // ColoredObject.drawInMenu, RandomizedPlantFurniture.DrawFurniture,
-// Hat.drawInMenu).
+// Hat.drawInMenu). Prismatic clothes take the black (Clothing.drawInMenu).
 export function hasFaintBack({ equipmentId, skin }: IInstalledEquipment) {
   const itemSkin = getItemSkin(equipmentId, skin);
 
   return (
     itemSkin?.flavoured === true ||
     itemSkin?.plantParts !== undefined ||
-    itemSkin?.prismatic === true
+    (itemSkin?.prismatic === true && isHatItem(equipmentId))
   );
 }
 

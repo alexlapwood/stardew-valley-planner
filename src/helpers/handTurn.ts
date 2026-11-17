@@ -30,11 +30,13 @@ export function pickEquipment(
   id: string,
   skin: string,
   text?: string,
+  dye?: IDyeColor,
 ): ISelectedItem {
-  const picked: ISelectedItem =
+  const plain: ISelectedItem =
     text === undefined || text === ""
       ? { id, skin, type: "equipment" }
       : { id, skin, text, type: "equipment" };
+  const picked = dye === undefined ? plain : { ...plain, dye };
   const turn =
     current?.type === "equipment" && current.id === id
       ? current.turn

@@ -34,23 +34,6 @@ interface IFloorSkin {
   winterBlock?: TSpriteRect;
 }
 
-// Where a mannequin draws its hat in a turn. look is the look of the hat: 0
-// front, 1 right, 2 left, 3 back, each 20 pixels below the one before it in
-// the atlas, from the sprite of the hat. offset is from the top-left of the
-// sprite of the turn (SV › FarmerRenderer.drawHairAndAccesories).
-interface IHatPlace {
-  look: number;
-  offset: TPixelOffset;
-}
-
-// Where a cursed mannequin draws its eyes in a turn. offset is from the
-// top-left of the sprite of the turn, and width is the pixels of each frame
-// that show, from its left (SV › Objects.Mannequin.draw).
-interface IEyesPlace {
-  offset: TPixelOffset;
-  width: number;
-}
-
 // A look of a piece of furniture or a mannequin that the player can turn. The
 // game draws a flipped look as the sprite mirrored (SV › Furniture.draw).
 // arms are the arms of the stand-in farmer that a mannequin draws over its hat
@@ -58,6 +41,7 @@ interface IEyesPlace {
 // (SV › FarmerRenderer.draw).
 interface IItemTurn {
   arms?: TSpriteRect;
+  clothes?: IMannequinClothes;
   eyes?: IEyesPlace;
   flipped?: true;
   hat?: IHatPlace;
@@ -82,13 +66,6 @@ interface IItemFlame {
   frameMs: number;
   frames: TSpriteRect[];
   offset: TPixelOffset;
-}
-
-// A cursed mannequin now and then shows its eyes, which play their frames in a
-// loop (SV › Objects.Mannequin.draw).
-interface IItemCurse {
-  eyeFrameMs: number;
-  eyeFrames: TSpriteRect[];
 }
 
 // The splash that a crab pot starts at the top of each bob, which plays its
@@ -148,10 +125,13 @@ interface IItemTapper {
 // A starter puts down full grass of its grass type, and is not left on the
 // tile (SV › Object.placementAction).
 interface IItemSkin {
+  boots?: IItemBoots;
   buy?: Partial<Record<string, IShopOffer>>;
+  colour?: TRgba;
   crabPot?: true;
   crowRange?: IItemRange;
   curse?: IItemCurse;
+  dyeable?: true;
   fence?: IFenceSkin;
   flame?: IItemFlame;
   flavoured?: true;
@@ -162,13 +142,17 @@ interface IItemSkin {
   heldTorch?: IHeldTorch;
   icon: TSpriteRect;
   itemId: string;
+  keyColours?: TRgba[];
   mannequin?: true;
+  menuOffset?: TPixelOffset;
   name: string;
   onPedestal?: true;
+  pants?: IItemPants;
   passable?: boolean;
   pedestal?: IItemPedestal;
   plantParts?: IPlantParts;
   prismatic?: true;
+  shirt?: IItemShirt;
   sign?: true;
   size?: { height: number; width: number };
   splash?: IItemSplash;
@@ -242,12 +226,18 @@ interface IItem {
   floorDrawing?: IFloorDrawing;
   kind:
     | "bigCraftable"
+    | "boots"
     | "fence"
     | "floor"
     | "furniture"
     | "grass"
     | "hat"
-    | "object";
+    | "object"
+    | "pants"
+    | "ring"
+    | "shirt"
+    | "tool"
+    | "weapon";
   name: string;
   skinOrder: string[];
   skins: Partial<Record<string, IItemSkin>>;

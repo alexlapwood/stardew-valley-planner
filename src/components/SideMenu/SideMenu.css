@@ -96,69 +96,14 @@
     padding: 2px;
   }
 
-  .SignTextMenu {
+  .SignTextMenu,
+  .DyeMenu {
     background: #ffd284;
     border-image: url("../../images/list-item-border.png") 5 stretch;
     border-style: solid;
     border-width: 5px;
     margin: -1px 0;
     padding: 2px;
-  }
-
-  .PaintMenu--region {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .PaintMenu--heading,
-  .PaintMenu--no-paint,
-  .PaintMenu--slider-row {
-    align-items: center;
-    display: flex;
-    gap: 4px;
-  }
-
-  .PaintMenu--no-paint {
-    cursor: pointer;
-  }
-
-  .PaintMenu--swatch {
-    background-clip: padding-box;
-    border-image: url("../../images/list-item-icon-border.png") 1 stretch;
-    border-style: solid;
-    border-width: 1px;
-    flex-shrink: 0;
-    height: 12px;
-    width: 12px;
-  }
-
-  .PaintMenu--letter {
-    flex-shrink: 0;
-    width: 8px;
-  }
-
-  /* The game draws each track in the colours that the slider gives, so the
-     track is taller than the plain slider to show them. */
-  .PaintMenu--slider {
-    flex: 1;
-    min-width: 0;
-
-    &::-webkit-slider-runnable-track {
-      background: var(--track);
-      background-clip: padding-box;
-      height: 8px;
-    }
-
-    &::-moz-range-track {
-      background: var(--track);
-      background-clip: padding-box;
-      height: 8px;
-    }
-
-    &::-webkit-slider-thumb {
-      margin: -1px 0;
-    }
   }
 
   .EquipmentMenuItem--name,

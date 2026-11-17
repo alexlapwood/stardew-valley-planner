@@ -616,6 +616,65 @@ describe("drawPlan with a thing in hand", () => {
     },
   );
 
+  describe("a piece of clothes in hand on a mannequin", () => {
+    const mannequin = installed("mannequin_m", 5, 5);
+    const wornOn = (
+      equipmentId: string,
+      slot: THeldSlot,
+      day: number,
+    ): IInstalledEquipment => ({
+      ...installed(equipmentId, 5, 5, day),
+      slot,
+    });
+    const day = 3;
+    const [plainX, plainY] =
+      items.backpack_shirt.skins.backpack_shirt?.shirt?.plain ?? [];
+    const shirtFront = [plainX, plainY, 8, 8].join();
+
+    it.each<[string, IInstalledEquipment[], string, THeldSlot]>([
+      [
+        "a shirt on a mannequin that wears nothing",
+        [],
+        "backpack_shirt",
+        "shirt",
+      ],
+      [
+        "a shirt on a mannequin that wears a hat",
+        [wornOn("cowboy_hat", "hat", 0)],
+        "backpack_shirt",
+        "shirt",
+      ],
+      [
+        "a hat on a mannequin that wears a shirt and boots",
+        [
+          wornOn("backpack_shirt", "shirt", 0),
+          wornOn("work_boots", "boots", 0),
+        ],
+        "cowboy_hat",
+        "hat",
+      ],
+    ])(
+      "draws %s as the click puts it down, so each layer of the outfit draws once",
+      (_, worn, equipmentId, slot) => {
+        const inHand = itemStepsOf({
+          date: day,
+          equipment: at(mannequin, ...worn),
+          region: cursorOn(5, 5),
+          selectedItem: { id: equipmentId, type: "equipment" },
+        });
+        const placed = itemStepsOf({
+          date: day,
+          equipment: at(mannequin, ...worn, wornOn(equipmentId, slot, day)),
+        });
+
+        expect(inHand).toEqual(placed);
+        expect(
+          inHand.filter((step) => step.slice(1, 5).join() === shirtFront),
+        ).toHaveLength(1);
+      },
+    );
+  });
+
   it("draws only a red tile for a held-only object in hand over the ground", () => {
     const names = drawHand({
       region: cursorOn(20, 20),

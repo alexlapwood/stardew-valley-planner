@@ -621,7 +621,7 @@ describe("Plan store", () => {
       });
     });
 
-    it("saves the plan as version 7 with its bushes, so that the next load does not give it the bushes again", async () => {
+    it("saves the plan as the version of the planner with its bushes, so that the next load does not give it the bushes again", async () => {
       await putOldPlan({}, [{ ...goodCut, dateCut: 0 }]);
       const first = createPlanStore(storage, undefined, undefined, loadBushes);
       await first.start();
@@ -631,7 +631,7 @@ describe("Plan store", () => {
       const second = createPlanStore(storage, undefined, undefined, loadMap);
       await second.start();
 
-      expect(storage.records.get("a")).toMatchObject({ version: 7 });
+      expect(storage.records.get("a")).toMatchObject({ version: 8 });
       expect(storage.records.get("a")).not.toHaveProperty("cutBushes");
       expect(loadMap).not.toHaveBeenCalled();
       expect(second.crops()).toEqual({

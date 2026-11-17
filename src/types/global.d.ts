@@ -5,42 +5,6 @@ interface IPlannedUpgrade {
   datePlaced: number;
 }
 
-// The game has no skin id for the look with no skin, so the planner uses the
-// id of the building for it.
-interface IPlannedPaint {
-  datePainted: number;
-  skin: string;
-}
-
-// The values of the game's paint sliders (SV › BuildingPaintColor).
-// lightness is in the range of the region in the building's paint data.
-interface IPaintColor {
-  hue: number;
-  lightness: number;
-  saturation: number;
-}
-
-// The keys are the region ids of the building's paint data. A region with no
-// colour has no paint, as with the game's default button.
-type TPaintColors = Partial<Record<string, IPaintColor>>;
-
-// The colours that the building has from datePainted.
-interface IPlannedColorPaint {
-  colors: TPaintColors;
-  datePainted: number;
-}
-
-// lightness is the place of the slider from 0 to 100, because each building
-// has its own lightness range for a region, as the game does for a saved
-// colour (SV › BuildingPaintMenu.receiveLeftClick).
-interface IBrushColor {
-  hue: number;
-  lightness: number;
-  saturation: number;
-}
-
-type TBrushColors = Partial<Record<string, IBrushColor>>;
-
 // buildingId is the lowest tier. Each upgrade is the next tier, in order.
 // skin is the look picked for the order, and each paint is a later change of
 // look, in date order. Each colour paint is a later change of colours, in
@@ -153,7 +117,20 @@ interface IPlantPartIndexes {
 // each have 1 place for any thing that they take, and Rarecrow #126 and a
 // mannequin have 1 place for a hat. A sprinkler has 1 place for a part and 1
 // for a torch, a fence 1 for a torch, and a wild tree 1 for a tapper.
-type THeldSlot = "hat" | "held" | "tapper" | "torch";
+type THeldSlot =
+  | "boots"
+  | "hat"
+  | "held"
+  | "pants"
+  | "shirt"
+  | "tapper"
+  | "torch";
+
+interface IDyeColor {
+  blue: number;
+  green: number;
+  red: number;
+}
 
 // turn is the place of the look of a thing, such as a piece of furniture or a
 // mannequin, in the turns of its skin. The plan keeps no turn for the front,
@@ -164,6 +141,7 @@ type THeldSlot = "hat" | "held" | "tapper" | "torch";
 interface IInstalledEquipment {
   dateInstalled: number;
   dateDestroyed?: number;
+  dye?: IDyeColor;
   equipmentId: string;
   parts?: IPlantPartIndexes;
   skin: string;
@@ -182,6 +160,7 @@ interface IInstalledEquipment {
 // the user types it.
 interface ISelectedItem {
   colors?: TBrushColors;
+  dye?: IDyeColor;
   id: string;
   skin?: string;
   text?: string;

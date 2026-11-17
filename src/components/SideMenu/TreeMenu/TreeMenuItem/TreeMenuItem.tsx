@@ -2,22 +2,26 @@ import cn from "clsx";
 import { createSignal, For, Show } from "solid-js";
 
 import { trees } from "../../../../data/game/trees.json";
-import { atlasSprite } from "../../../../helpers/atlas";
 import { createClickAway } from "../../../../helpers/clickAway";
 import { getSeasonName } from "../../../../helpers/date";
 import { getIncomeTooltip } from "../../../../helpers/income";
 import { createEscapeKey } from "../../../../helpers/keyboard";
 import { getSaplingCost, getTreeIncome } from "../../../../helpers/treeIncome";
 import BigText from "../../../BigText/BigText";
-import FitSprite from "../../../FitSprite/FitSprite";
-import Sprite from "../../../Sprite/Sprite";
 import Tooltip from "../../../Tooltip/Tooltip";
+import PanelIcon from "../../PanelIcon/PanelIcon";
 import {
   getMatchingTreeLooks,
   getShownTreeLook,
   getTreeLookName,
   getTreeLooks,
 } from "../../sideMenuItems";
+import {
+  getGrownLook,
+  getGrownLooks,
+  getSeedLook,
+  getSeedLooks,
+} from "./treeIconLooks";
 
 interface IProps {
   date: number;
@@ -28,23 +32,6 @@ interface IProps {
   selectTree: (treeId: string) => void;
   selectedItem?: ISelectedItem;
   setIsOpen: (isOpen: boolean) => void;
-}
-
-const iconSize = 16;
-
-const getIcon = (tree: TTree) =>
-  tree.type === "wildTree" ? tree.sprites.seed : tree.sprites.sapling;
-
-// The looks of a row grow from 1 seed, so each look shows its full-grown tree
-// in the season, shrunk to fit, or its stump in a season that it is a stump.
-function getLookIcon(tree: TTree, date: number) {
-  if (tree.type !== "wildTree") {
-    return tree.sprites.sapling;
-  }
-
-  const sprites = tree.sprites.seasons[getSeasonName(date)];
-
-  return sprites?.mature ?? sprites?.stump ?? tree.sprites.seed;
 }
 
 export default function TreeMenuItem(props: IProps) {
@@ -104,7 +91,10 @@ export default function TreeMenuItem(props: IProps) {
         ref={rowRef}
       >
         <div class="sdv-list-item-icon">
-          <Sprite {...atlasSprite("trees", getIcon(shownTree()))} />
+          <PanelIcon
+            look={getSeedLook(shownTree())}
+            looks={getSeedLooks(props.rowKey)}
+          />
         </div>
         <div class="TreeMenuItem--name flex">
           <BigText>{shownTree().name}</BigText>
@@ -141,12 +131,12 @@ export default function TreeMenuItem(props: IProps) {
                 }}
               >
                 <div class="sdv-list-item-icon">
-                  <FitSprite
-                    {...atlasSprite(
-                      "trees",
-                      getLookIcon(trees[treeId], props.date),
+                  <PanelIcon
+                    look={getGrownLook(
+                      trees[treeId],
+                      getSeasonName(props.date),
                     )}
-                    size={iconSize}
+                    looks={getGrownLooks(props.rowKey)}
                   />
                 </div>
                 <div class="TreeMenuItem--name flex">

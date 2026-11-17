@@ -8,7 +8,6 @@ import {
   Show,
 } from "solid-js";
 
-import { imageUrls } from "../../__helpers__/images";
 import DatePicker from "../../components/DatePicker/DatePicker";
 import Farm from "../../components/Farm/Farm";
 import Header from "../../components/Header/Header";
@@ -16,10 +15,7 @@ import PlanView from "../../components/PlanView/PlanView";
 import SideMenu from "../../components/SideMenu/SideMenu";
 import { isInSeasonInHand } from "../../components/SideMenu/sideMenuItems";
 import Toolbar from "../../components/Toolbar/Toolbar";
-import {
-  hasDevFarmSwitch,
-  parseDevFarmSwitch,
-} from "../../helpers/devFarmSwitch";
+import { findAtlas } from "../../helpers/atlas";
 import { pickEquipment, turnItemInHand } from "../../helpers/handTurn";
 import {
   date,
@@ -28,7 +24,8 @@ import {
   savePlanFile,
   setDate,
 } from "../../state/farm";
-import { defaultPlanName } from "../../state/plan";
+import { loadImages } from "./loadImages";
+import { loadPlans } from "./loadPlans";
 
 interface Props extends JSX.HTMLAttributes<HTMLDivElement> {}
 
@@ -46,26 +43,6 @@ document.addEventListener("DOMContentLoaded", onResize);
 
 const plannerHeight = () => (800 * windowHeight()) / windowWidth();
 const plannerScale = () => windowWidth() / 800;
-
-// A new browser, like a headless one that takes screenshots, opens on the New
-// plan page and cannot click, so in development ?farm=beach adds a plan for
-// that farm and opens it in the editor.
-async function addDevFarmPlan() {
-  if (!import.meta.env.DEV || !hasDevFarmSwitch(window.location.search)) {
-    return;
-  }
-
-  const farm = parseDevFarmSwitch(window.location.search);
-
-  await planStore.addNewPlan(farm, defaultPlanName(farm, planStore.plans()));
-  // A reload must not add the plan again.
-  window.history.replaceState(null, "", window.location.pathname);
-}
-
-async function loadPlans() {
-  await planStore.start();
-  await addDevFarmPlan();
-}
 
 export const StardewValleySeasonalPlanner: Component<Props> = ({
   class: className,
@@ -89,29 +66,13 @@ export const StardewValleySeasonalPlanner: Component<Props> = ({
     }
   }
 
-  const imagePromises = imageUrls.map(async (imageUrl) => {
-    const image = new Image();
-    image.src = imageUrl;
-
-    await new Promise<void>((resolve, reject) => {
-      image.onerror = () => {
-        reject(new Error(`Could not load image ${imageUrl}`));
-      };
-      image.onload = () => {
-        resolve();
-      };
-    });
-
-    return image;
-  });
-
-  async function loadImages() {
-    setImages(await Promise.all(imagePromises));
+  async function showImages() {
+    setImages(await loadImages());
   }
 
   async function loadPage() {
     const [imagesResult, plansResult] = await Promise.allSettled([
-      loadImages(),
+      showImages(),
       loadPlans(),
     ]);
 
@@ -194,6 +155,7 @@ export const StardewValleySeasonalPlanner: Component<Props> = ({
                 <div style={{ width: "200px" }}>
                   <SideMenu
                     date={date()}
+                    itemsImage={findAtlas(images(), "items")}
                     selectBuilding={(buildingId: string, skin?: string) => {
                       setSelectedItem({
                         id: buildingId,
@@ -208,9 +170,10 @@ export const StardewValleySeasonalPlanner: Component<Props> = ({
                       id: string,
                       skin: string,
                       text?: string,
+                      dye?: IDyeColor,
                     ) => {
                       setSelectedItem(
-                        pickEquipment(selectedItem(), id, skin, text),
+                        pickEquipment(selectedItem(), id, skin, text, dye),
                       );
                     }}
                     selectItem={(item: ISelectedItem) => {

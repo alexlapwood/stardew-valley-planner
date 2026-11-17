@@ -1,5 +1,6 @@
 import { trees } from "../data/game/trees.json";
 import { getBoxSize } from "./furniture";
+import { heldSlots } from "./heldSlots";
 import { isHeldTorch } from "./heldTorch";
 import { getItem, getItemSkin, isHatItem } from "./items";
 import { isSprinklerPart } from "./sprinklerParts";
@@ -22,21 +23,6 @@ export type THolderKind =
   | "sprinkler"
   | "table"
   | "tree";
-
-export const heldSlot: THeldSlot = "held";
-const hatSlot: THeldSlot = "hat";
-const tapperSlot: THeldSlot = "tapper";
-const torchSlot: THeldSlot = "torch";
-
-const heldSlots: readonly THeldSlot[] = [
-  hatSlot,
-  heldSlot,
-  tapperSlot,
-  torchSlot,
-];
-
-export const isHeldSlot = (value: unknown): value is THeldSlot =>
-  heldSlots.some((slot) => slot === value);
 
 export function isHeldOnlyItem(itemId: string) {
   const item = getItem(itemId);
@@ -95,16 +81,26 @@ function canTableHold(thing: TBoxedItem) {
 // items that an Item Pedestal takes
 // (SV › Objects.ItemPedestal.performObjectDropInAction), and Rarecrow #126
 // takes only a hat (SV › Object.CheckForActionOnScarecrow). A mannequin also
-// takes clothes, which the plan does not have yet
+// takes clothes
 // (SV › Objects.Mannequin.performObjectDropInAction). A sprinkler takes 1 of
 // its parts and a torch beside it, and a fence that is not a gate takes a
 // torch (SV › Object.performObjectDropInAction,
 // Fence.performObjectDropInAction). A wild tree takes a tapper.
 const takesHat: TTakes = ({ equipmentId }) => isHatItem(equipmentId);
 
+const takesKind =
+  (kind: IItem["kind"]): TTakes =>
+  ({ equipmentId }) =>
+    getItem(equipmentId)?.kind === kind;
+
 const holderSlots: Record<THolderKind, Partial<Record<THeldSlot, TTakes>>> = {
   fence: { torch: isHeldTorch },
-  mannequin: { hat: takesHat },
+  mannequin: {
+    boots: takesKind("boots"),
+    hat: takesHat,
+    pants: takesKind("pants"),
+    shirt: takesKind("shirt"),
+  },
   pedestal: {
     held: ({ equipmentId, skin }) =>
       getItemSkin(equipmentId, skin)?.onPedestal === true,

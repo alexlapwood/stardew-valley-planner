@@ -1,22 +1,35 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { type ComponentProps, createSignal } from "solid-js";
 
+import {
+  recordCanvases,
+  signFrontDraws,
+} from "../../../../__mocks__/testCanvases";
 import { torchIds } from "../../../../__mocks__/testPlantAndFlames";
 import { items } from "../../../../data/game/items.json";
+import type { IDyeChoice } from "../../../../helpers/clothesDye";
 import { pickEquipment, turnItemInHand } from "../../../../helpers/handTurn";
 import EquipmentMenuItem from "./EquipmentMenuItem";
 
 type TItemProps = ComponentProps<typeof EquipmentMenuItem>;
+
+const itemsImage = document.createElement("canvas");
 
 // The hand changes as the page changes it, so a test can start with a piece in
 // hand.
 function renderItem(props: Partial<TItemProps> = {}, inHand?: ISelectedItem) {
   const [isOpen, setIsOpen] = createSignal(false);
   const [selectedItem, setSelectedItem] = createSignal(inHand);
+  const [dye, setDye] = createSignal<IDyeChoice>();
   const selectEquipment = vitest.fn(
-    (equipmentId: string, skin: string, text?: string) => {
+    (
+      equipmentId: string,
+      skin: string,
+      text?: string,
+      dyeColor?: IDyeColor,
+    ) => {
       setSelectedItem((current) =>
-        pickEquipment(current, equipmentId, skin, text),
+        pickEquipment(current, equipmentId, skin, text, dyeColor),
       );
     },
   );
@@ -26,9 +39,12 @@ function renderItem(props: Partial<TItemProps> = {}, inHand?: ISelectedItem) {
 
   const result = render(() => (
     <EquipmentMenuItem
+      changeDye={setDye}
       date={0}
+      dye={dye()}
       equipmentId="scarecrow"
       isOpen={isOpen()}
+      itemsImage={itemsImage}
       selectEquipment={selectEquipment}
       selectedItem={selectedItem()}
       setIsOpen={setIsOpen}
@@ -37,7 +53,14 @@ function renderItem(props: Partial<TItemProps> = {}, inHand?: ISelectedItem) {
     />
   ));
 
-  return { ...result, isOpen, selectedItem, selectEquipment, turnEquipment };
+  return {
+    ...result,
+    dye,
+    isOpen,
+    selectedItem,
+    selectEquipment,
+    turnEquipment,
+  };
 }
 
 function trigger() {
@@ -60,11 +83,11 @@ function clickTurn(equipmentId: string) {
 
 function iconBox(container: HTMLElement) {
   const box = shownRow(container).querySelector<HTMLElement>(
-    ".sdv-list-item-icon > .FitSprite",
+    ".sdv-list-item-icon > .PanelIcon",
   );
 
   if (box === null) {
-    throw new Error("The row has no fitted icon.");
+    throw new Error("The row has no icon slot.");
   }
 
   return box;
@@ -102,16 +125,10 @@ const mannequinInHand = (turn?: number): ISelectedItem => ({
   ...(turn === undefined ? {} : { turn }),
 });
 
-// A mannequin is not furniture, so its row shows its sprite with no fit box.
 const iconPosition = () =>
   screen
     .getByTestId("equipment-mannequin_m--mannequin_m")
     .querySelector<HTMLElement>(".sprite")?.style.backgroundPosition;
-
-const spriteOf = (equipmentId: string) =>
-  screen
-    .getByTestId(`equipment-${equipmentId}--${equipmentId}`)
-    .querySelector<HTMLElement>(".sprite");
 
 function shownRow(container: HTMLElement) {
   const row = container.querySelector<HTMLElement>(":scope > div > div");
@@ -124,8 +141,18 @@ function shownRow(container: HTMLElement) {
 }
 
 function options(container: HTMLElement) {
-  return container.querySelectorAll(".margin-left > .sdv-list-item");
+  return container.querySelectorAll<HTMLElement>(
+    ".margin-left > .sdv-list-item",
+  );
 }
+
+const spritesOf = (equipmentId: string, skin: string) =>
+  Array.from(
+    screen
+      .getByTestId(`equipment-${equipmentId}--${skin}`)
+      .querySelectorAll<HTMLElement>(".sdv-list-item-icon .sprite"),
+    (sprite) => sprite.style.backgroundPosition,
+  );
 
 const signInHand = (skin: string): ISelectedItem => ({
   id: "sign",
@@ -149,6 +176,46 @@ function typeText(text: string) {
 function pickSignSkin(skin: string) {
   fireEvent.click(trigger());
   fireEvent.click(screen.getByTestId(`equipment-sign--${skin}`));
+}
+
+const pieceInHand = (equipmentId: string, skin = equipmentId) => ({
+  id: equipmentId,
+  skin,
+  type: "equipment" as const,
+});
+
+const dyeMenu = () => screen.queryByTestId("dye-menu");
+
+const dyeSlider = (equipmentId: string, channel: string) =>
+  screen.getByTestId<HTMLInputElement>(
+    `dye-slider--${equipmentId}--${channel}`,
+  );
+
+const noDyeBox = (equipmentId: string) =>
+  screen.getByTestId<HTMLInputElement>(`dye-no-dye--${equipmentId}`);
+
+const sliderValues = (equipmentId: string) =>
+  ["hue", "saturation", "value"].map(
+    (channel) => dyeSlider(equipmentId, channel).value,
+  );
+
+function moveDyeSlider(equipmentId: string, channel: string, value: number) {
+  fireEvent.input(dyeSlider(equipmentId, channel), { target: { value } });
+}
+
+const findDyedIcon = (equipmentId: string) =>
+  screen
+    .getByTestId(`equipment-${equipmentId}--${equipmentId}`)
+    .querySelector("canvas");
+
+function dyedIcon(equipmentId: string) {
+  const canvas = findDyedIcon(equipmentId);
+
+  if (canvas === null) {
+    throw new Error("The row has no dyed icon.");
+  }
+
+  return canvas;
 }
 
 describe("<EquipmentMenuItem />", () => {
@@ -516,29 +583,62 @@ describe("<EquipmentMenuItem />", () => {
   });
 
   describe("hat row", () => {
-    it("tints the icon of a Prismatic hat in the colours of the game menu, cut to its own pixels (SV › Hat.drawInMenu)", () => {
+    it("draws the icon of a Prismatic hat on a canvas in the colour of the time, as the map does (SV › Hat.drawInMenu)", () => {
+      recordCanvases();
       renderItem({ equipmentId: "magic_turban" });
 
-      const sprite = spriteOf("magic_turban");
-      const position = spritePosition(
-        items.magic_turban.skins.magic_turban?.icon,
-      );
-
-      expect(sprite?.classList.contains("prismatic")).toBe(true);
-      expect(sprite?.style.backgroundPosition).toBe(position);
-      expect(sprite?.style.getPropertyValue("mask-image")).toBe(
-        sprite?.style.backgroundImage,
-      );
-      expect(sprite?.style.getPropertyValue("mask-position")).toBe(position);
+      expect(spritesOf("magic_turban", "magic_turban")).toEqual([]);
+      expect(findDyedIcon("magic_turban")).not.toBeNull();
     });
 
-    it("keeps the icon of a hat that is not Prismatic in its own colours, with no mask", () => {
+    it("keeps the icon of a hat that is not Prismatic in its own colours, from the items image", () => {
       renderItem({ equipmentId: "cowboy_hat" });
 
-      const sprite = spriteOf("cowboy_hat");
+      expect(spritesOf("cowboy_hat", "cowboy_hat")).toEqual([
+        spritePosition(items.cowboy_hat.skins.cowboy_hat?.icon),
+      ]);
+      expect(findDyedIcon("cowboy_hat")).toBeNull();
+    });
+  });
 
-      expect(sprite?.className).toBe("sprite");
-      expect(sprite?.style.getPropertyValue("mask-image")).toBe("");
+  describe("clothes rows", () => {
+    it('shows the 98 looks of "Shirt" in the skins of 1 row, from "Shirt 1" to "Shirt 98"', () => {
+      const { container } = renderItem({ equipmentId: "shirt" });
+
+      expect(screen.getByLabelText("Skins for Shirt 1")).toBeDefined();
+      fireEvent.click(trigger());
+      expect(options(container)).toHaveLength(98);
+      expect(options(container)[97]?.dataset.testid).toBe(
+        "equipment-shirt--shirt_1182",
+      );
+      expect(items.shirt.skins.shirt_1182?.name).toBe("Shirt 98");
+    });
+
+    it("draws the 8 px icon of the shirt on the row and of each shirt in its skins at its own size, not grown to the 16 px slot", () => {
+      const { container } = renderItem({ equipmentId: "shirt" });
+
+      fireEvent.click(trigger());
+
+      const boxes = Array.from(
+        container.querySelectorAll<HTMLElement>(".PanelIcon > div"),
+      );
+
+      expect(boxes).toHaveLength(99);
+      expect(new Set(boxes.map((box) => box.style.transform))).toEqual(
+        new Set(["scale(1)"]),
+      );
+    });
+
+    it("shows the icon of a shirt, pants and boots in the colours of the game menu", () => {
+      renderItem({ equipmentId: "shirt" });
+      renderItem({ equipmentId: "baggy_pants" });
+
+      expect(spritesOf("shirt", "shirt_1001")).toEqual([
+        spritePosition(items.shirt.skins.shirt_1001?.icon),
+      ]);
+      expect(spritesOf("baggy_pants", "baggy_pants")).toEqual([
+        spritePosition(items.baggy_pants.skins.baggy_pants?.icon),
+      ]);
     });
   });
 
@@ -687,6 +787,275 @@ describe("<EquipmentMenuItem />", () => {
         text: "Melons",
       });
       expect(textField()?.value).toBe("Melons");
+    });
+  });
+
+  describe("the dye panel", () => {
+    // jsdom has no 2D context.
+    beforeEach(() => {
+      vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it.each([
+      ["a shirt that can be dyed", "backpack_shirt"],
+      ["pants that can be dyed", "baggy_pants"],
+    ])(
+      "opens under the row of %s in hand, as the field of a Text Sign",
+      (_, equipmentId) => {
+        renderItem({ equipmentId }, pieceInHand(equipmentId));
+
+        expect(dyeMenu()?.previousElementSibling).toBe(
+          screen.getByTestId(`equipment-${equipmentId}--${equipmentId}`),
+        );
+      },
+    );
+
+    it.each([
+      ["a shirt that cannot be dyed", "shirt", "shirt_1001"],
+      [
+        "the skin of a row that cannot be dyed",
+        "heart_shirt",
+        "heart_shirt_1028",
+      ],
+      ["a prismatic shirt", "prismatic_shirt", "prismatic_shirt_1223"],
+      ["prismatic pants", "prismatic_pants", "prismatic_pants"],
+      ["boots", "work_boots", "work_boots"],
+      ["a hat", "cowboy_hat", "cowboy_hat"],
+    ])("does not open for %s in hand", (_, equipmentId, skin) => {
+      renderItem({ equipmentId }, pieceInHand(equipmentId, skin));
+
+      expect(dyeMenu()).toBeNull();
+    });
+
+    it("does not open on a row that can be dyed and is not in hand", () => {
+      renderItem({ equipmentId: "backpack_shirt" }, pieceInHand("baggy_pants"));
+
+      expect(dyeMenu()).toBeNull();
+    });
+
+    it('has the label "Dye", a hidden swatch, "No dye" checked and H, S and V sliders from 0 to 100 at the colour of the piece', () => {
+      const { selectedItem } = renderItem(
+        { equipmentId: "backpack_shirt" },
+        pieceInHand("backpack_shirt"),
+      );
+
+      expect(screen.getByRole("group").getAttribute("aria-label")).toBe("Dye");
+      expect(noDyeBox("backpack_shirt").checked).toBe(true);
+      expect(
+        screen.getByTestId("dye-swatch--backpack_shirt").classList,
+      ).toContain("hidden");
+      expect(
+        ["hue", "saturation", "value"].map((channel) => {
+          const { max, min } = dyeSlider("backpack_shirt", channel);
+
+          return [
+            dyeSlider("backpack_shirt", channel).getAttribute("aria-label"),
+            min,
+            max,
+          ];
+        }),
+      ).toEqual([
+        ["Dye hue", "0", "100"],
+        ["Dye saturation", "0", "100"],
+        ["Dye value", "0", "100"],
+      ]);
+      expect(sliderValues("backpack_shirt")).toEqual(["0", "100", "100"]);
+      expect(selectedItem()).not.toHaveProperty("dye");
+    });
+
+    it("puts the colour of the sliders in the hand with the piece from the first move of a slider", () => {
+      const { selectedItem } = renderItem(
+        { equipmentId: "backpack_shirt" },
+        pieceInHand("backpack_shirt"),
+      );
+
+      moveDyeSlider("backpack_shirt", "hue", 50);
+
+      expect(selectedItem()).toEqual({
+        ...pieceInHand("backpack_shirt"),
+        dye: { blue: 255, green: 255, red: 0 },
+      });
+      expect(noDyeBox("backpack_shirt").checked).toBe(false);
+      expect(
+        screen.getByTestId("dye-swatch--backpack_shirt").style.backgroundColor,
+      ).toBe("rgb(0, 255, 255)");
+
+      moveDyeSlider("backpack_shirt", "value", 50);
+
+      expect(selectedItem()?.dye).toEqual({ blue: 127, green: 127, red: 0 });
+    });
+
+    it('gives the piece in hand its own colour with "No dye", and keeps the sliders where the user put them', () => {
+      const { selectedItem } = renderItem(
+        { equipmentId: "baggy_pants" },
+        pieceInHand("baggy_pants"),
+      );
+
+      moveDyeSlider("baggy_pants", "hue", 30);
+      moveDyeSlider("baggy_pants", "saturation", 70);
+
+      const moved = sliderValues("baggy_pants");
+
+      fireEvent.click(noDyeBox("baggy_pants"));
+
+      expect(selectedItem()).toEqual(pieceInHand("baggy_pants"));
+      expect(noDyeBox("baggy_pants").checked).toBe(true);
+      expect(moved).toEqual(["30", "70", "100"]);
+      expect(sliderValues("baggy_pants")).toEqual(moved);
+    });
+
+    it('puts the colour of the sliders back in the hand when "No dye" is unticked, and does not move them', () => {
+      const { selectedItem } = renderItem(
+        { equipmentId: "baggy_pants" },
+        pieceInHand("baggy_pants"),
+      );
+
+      moveDyeSlider("baggy_pants", "hue", 30);
+
+      const { dye } = selectedItem() ?? {};
+      const moved = sliderValues("baggy_pants");
+
+      fireEvent.click(noDyeBox("baggy_pants"));
+      fireEvent.click(noDyeBox("baggy_pants"));
+
+      expect(dye).toBeDefined();
+      expect(selectedItem()).toEqual({ ...pieceInHand("baggy_pants"), dye });
+      expect(noDyeBox("baggy_pants").checked).toBe(false);
+      expect(sliderValues("baggy_pants")).toEqual(moved);
+    });
+
+    it("keeps the dye for a skin that can be dyed, and gives none to a skin that cannot", () => {
+      const { container, selectedItem } = renderItem(
+        { equipmentId: "heart_shirt" },
+        pieceInHand("heart_shirt", "heart_shirt_1210"),
+      );
+      const pickHeartShirt = (skin: string) => {
+        fireEvent.click(trigger());
+        Array.from(options(container))
+          .find(
+            (option) =>
+              option.dataset.testid === `equipment-heart_shirt--${skin}`,
+          )
+          ?.click();
+      };
+
+      moveDyeSlider("heart_shirt", "hue", 50);
+
+      const { dye } = selectedItem() ?? {};
+
+      pickHeartShirt("heart_shirt_1028");
+
+      expect(selectedItem()).toEqual(
+        pieceInHand("heart_shirt", "heart_shirt_1028"),
+      );
+      expect(dyeMenu()).toBeNull();
+
+      pickHeartShirt("heart_shirt_1210");
+
+      expect(selectedItem()).toEqual({
+        ...pieceInHand("heart_shirt", "heart_shirt_1210"),
+        dye,
+      });
+      expect(dyeSlider("heart_shirt", "hue").value).toBe("50");
+    });
+  });
+
+  describe("the icon of a dyed piece in hand", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it.each([
+      ["a shirt: its plain front, then its mask front", "backpack_shirt"],
+      ["pants: their sprite before the colour", "baggy_pants"],
+    ])("draws %s in the dye, as a sign draws it", (_, equipmentId) => {
+      const canvases = recordCanvases();
+      const atlas = document.createElement("canvas");
+      const { selectedItem } = renderItem(
+        { equipmentId, itemsImage: atlas },
+        pieceInHand(equipmentId),
+      );
+
+      moveDyeSlider(equipmentId, "hue", 50);
+
+      const dye = selectedItem()?.dye;
+      const icon = canvases.of(dyedIcon(equipmentId)).draws;
+      const sign = signFrontDraws(atlas, {
+        dateInstalled: 0,
+        dye,
+        equipmentId,
+        skin: equipmentId,
+        slot: "held",
+        type: "equipment",
+        x: 0,
+        y: 0,
+      });
+      const tint = icon.at(-1)?.[0];
+
+      expect(dye).toBeDefined();
+      expect(icon.map((draw) => draw.slice(1, 5))).toEqual(
+        sign.map((draw) => draw.slice(1, 5)),
+      );
+      expect(icon.every(([image], index) => image === sign[index]?.[0])).toBe(
+        true,
+      );
+      expect(
+        tint instanceof HTMLCanvasElement ? canvases.of(tint).pixels : [],
+      ).toEqual([[dye?.red, dye?.green, dye?.blue, 255]]);
+    });
+
+    it('shows the icon of no dye before a slider moves, and again with "No dye"', () => {
+      recordCanvases();
+      renderItem(
+        { equipmentId: "backpack_shirt" },
+        pieceInHand("backpack_shirt"),
+      );
+
+      const undyed = [
+        spritePosition(items.backpack_shirt.skins.backpack_shirt?.icon),
+      ];
+      expect(spritesOf("backpack_shirt", "backpack_shirt")).toEqual(undyed);
+      expect(findDyedIcon("backpack_shirt")).toBeNull();
+
+      moveDyeSlider("backpack_shirt", "hue", 50);
+
+      expect(spritesOf("backpack_shirt", "backpack_shirt")).toEqual([]);
+      expect(findDyedIcon("backpack_shirt")).not.toBeNull();
+
+      fireEvent.click(noDyeBox("backpack_shirt"));
+
+      expect(spritesOf("backpack_shirt", "backpack_shirt")).toEqual(undyed);
+      expect(findDyedIcon("backpack_shirt")).toBeNull();
+    });
+
+    it("keeps the icons of the other rows, and of the other skins of the row in hand", () => {
+      recordCanvases();
+      const dyed = {
+        ...pieceInHand("heart_shirt", "heart_shirt_1210"),
+        dye: { blue: 255, green: 255, red: 0 },
+      };
+      const { container } = renderItem({ equipmentId: "heart_shirt" }, dyed);
+
+      renderItem({ equipmentId: "baggy_pants" }, dyed);
+      fireEvent.click(trigger());
+
+      expect(
+        Array.from(options(container), (option) => [
+          option.dataset.testid,
+          option.querySelector("canvas") !== null,
+        ]),
+      ).toEqual([
+        ["equipment-heart_shirt--heart_shirt_1028", false],
+        ["equipment-heart_shirt--heart_shirt_1210", true],
+      ]);
+      expect(shownRow(container).querySelector("canvas")).toBeNull();
+      expect(spritesOf("baggy_pants", "baggy_pants")).toEqual([
+        spritePosition(items.baggy_pants.skins.baggy_pants?.icon),
+      ]);
     });
   });
 

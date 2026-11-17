@@ -1,6 +1,8 @@
+import { readDye } from "../helpers/clothesDye";
 import { isStoredVariant } from "../helpers/floorVariant";
 import { isStoredTurn } from "../helpers/furniture";
-import { canBeHeld, isHeldSlot } from "../helpers/holders";
+import { isHeldSlot } from "../helpers/heldSlots";
+import { canBeHeld } from "../helpers/holders";
 import { isStoredPlantParts } from "../helpers/plantParts";
 import { getSignText } from "../helpers/signText";
 
@@ -118,8 +120,25 @@ function withCleanText(cell: Cell) {
   return kept === undefined ? rest : { ...rest, text: kept };
 }
 
+function withCleanDye(cell: Cell) {
+  if (cell.dye === undefined) {
+    return cell;
+  }
+
+  const { dye, ...rest } = cell;
+  const { equipmentId, skin } = cell;
+  const kept =
+    typeof equipmentId === "string" && typeof skin === "string"
+      ? readDye({ equipmentId, skin }, dye)
+      : undefined;
+
+  return kept === undefined ? rest : { ...rest, dye: kept };
+}
+
 export function cleanEquipmentCell(cell: Cell) {
-  return withCleanText(
-    withoutBadSlot(withoutBadParts(withoutBadTurn(withoutBadVariant(cell)))),
+  return withCleanDye(
+    withCleanText(
+      withoutBadSlot(withoutBadParts(withoutBadTurn(withoutBadVariant(cell)))),
+    ),
   );
 }

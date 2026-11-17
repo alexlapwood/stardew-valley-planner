@@ -1,23 +1,34 @@
-import cn from "clsx";
-import { createSignal, Show } from "solid-js";
+import { createSignal, Match, Switch } from "solid-js";
 
 import { items } from "../../../../data/game/items.json";
 import { createClickAway } from "../../../../helpers/clickAway";
-import { getLookCount } from "../../../../helpers/furniture";
+import {
+  getHandDye,
+  type IDyeChoice,
+  isDyeable,
+} from "../../../../helpers/clothesDye";
 import { createEscapeKey } from "../../../../helpers/keyboard";
 import { isTextSign } from "../../../../helpers/signText";
-import BigText from "../../../BigText/BigText";
 import SignTextField from "../../../SignTextField/SignTextField";
 import { getMatchingSkins, getShownSkin } from "../../sideMenuItems";
-import EquipmentIcon from "./EquipmentIcon/EquipmentIcon";
+import DyeMenu from "./DyeMenu/DyeMenu";
+import EquipmentRow from "./EquipmentRow/EquipmentRow";
 
 interface IProps {
+  changeDye: (dye?: IDyeChoice) => void;
   date: number;
+  dye?: IDyeChoice;
   equipmentId: string;
   isHidden?: boolean;
   isOpen: boolean;
+  itemsImage: CanvasImageSource;
   search?: string;
-  selectEquipment: (equipmentId: string, skin: string, text?: string) => void;
+  selectEquipment: (
+    equipmentId: string,
+    skin: string,
+    text?: string,
+    dye?: IDyeColor,
+  ) => void;
   selectedItem?: ISelectedItem;
   setIsOpen: (isOpen: boolean) => void;
   turnEquipment: () => void;
@@ -27,7 +38,6 @@ export default function EquipmentMenuItem(props: IProps) {
   let rootRef: HTMLDivElement | undefined;
 
   const item = () => items[props.equipmentId];
-  const hasSkins = () => item().skinOrder.length > 1;
   const [pickedSkin, setPickedSkin] = createSignal<string>();
   const [signText, setSignText] = createSignal("");
   const currentSkin = () => pickedSkin() ?? item().skinOrder[0];
@@ -45,10 +55,13 @@ export default function EquipmentMenuItem(props: IProps) {
   const isTextSkin = (skinKey: string) =>
     isTextSign({ equipmentId: props.equipmentId, skin: skinKey });
 
-  const textSkinInHand = () => {
+  const isDyeableSkin = (skinKey: string) =>
+    isDyeable({ equipmentId: props.equipmentId, skin: skinKey });
+
+  const skinInHandThat = (isGood: (skinKey: string) => boolean) => {
     const skinKey = props.selectedItem?.skin;
 
-    return skinKey !== undefined && isInHand(skinKey) && isTextSkin(skinKey)
+    return skinKey !== undefined && isInHand(skinKey) && isGood(skinKey)
       ? skinKey
       : undefined;
   };
@@ -56,6 +69,16 @@ export default function EquipmentMenuItem(props: IProps) {
   const close = () => {
     if (props.isOpen) {
       props.setIsOpen(false);
+    }
+  };
+
+  const selectDyed = (skinKey: string, dye: IDyeChoice | undefined) => {
+    const colour = getHandDye(dye);
+
+    if (colour === undefined) {
+      props.selectEquipment(props.equipmentId, skinKey);
+    } else {
+      props.selectEquipment(props.equipmentId, skinKey, undefined, colour);
     }
   };
 
@@ -68,13 +91,18 @@ export default function EquipmentMenuItem(props: IProps) {
     if (isTextSkin(skinKey)) {
       props.selectEquipment(props.equipmentId, skinKey, signText());
     } else {
-      props.selectEquipment(props.equipmentId, skinKey);
+      selectDyed(skinKey, isDyeableSkin(skinKey) ? props.dye : undefined);
     }
   };
 
   const changeSignText = (skinKey: string, text: string) => {
     setSignText(text);
     props.selectEquipment(props.equipmentId, skinKey, text);
+  };
+
+  const changeDye = (skinKey: string, dye?: IDyeChoice) => {
+    props.changeDye(dye);
+    selectDyed(skinKey, dye);
   };
 
   // As the arrows of a building row do, the button also picks its row, so the
@@ -101,72 +129,25 @@ export default function EquipmentMenuItem(props: IProps) {
       <div class="margin-left">{renderPickItem(skin)}</div>
     ));
 
-  const renderPickItem = (skinKey: string, isTrigger?: boolean) => {
-    const skin = item().skins[skinKey];
-
-    if (skin === undefined) {
-      return undefined;
-    }
-
-    return (
-      <div
-        class={cn("sdv-list-item", "flex-horizontal", {
-          selected: isInHand(skinKey),
-        })}
-        data-testid={`equipment-${props.equipmentId}--${skinKey}`}
-        onClick={() => {
-          select(skinKey);
-        }}
-      >
-        <div class="sdv-list-item-icon">
-          <EquipmentIcon
-            date={props.date}
-            equipmentId={props.equipmentId}
-            skin={skin}
-            skinKey={skinKey}
-            turn={isInHand(skinKey) ? props.selectedItem?.turn : undefined}
-          />
-        </div>
-        <div class="EquipmentMenuItem--name flex">
-          <BigText>{skin.name}</BigText>
-        </div>
-
-        {isTrigger === true && (
-          <>
-            {getLookCount(props.equipmentId, skinKey) > 1 && (
-              <button
-                aria-label="Turn"
-                class="EquipmentMenuItem--turn"
-                data-testid={`equipment-turn--${props.equipmentId}`}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  turn(skinKey);
-                }}
-                type="button"
-              >
-                <span aria-hidden="true">⟳</span>
-              </button>
-            )}
-            {hasSkins() && (
-              <button
-                aria-expanded={props.isOpen}
-                aria-label={`Skins for ${skin.name}`}
-                class={cn("EquipmentMenuItem--toggle", {
-                  "sdv-button-down": !props.isOpen,
-                  "sdv-button-up": props.isOpen,
-                })}
-                data-testid="equipment-dropdown--trigger"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  props.setIsOpen(!props.isOpen);
-                }}
-              />
-            )}
-          </>
-        )}
-      </div>
-    );
-  };
+  const renderPickItem = (skinKey: string, isTrigger?: boolean) => (
+    <EquipmentRow
+      date={props.date}
+      equipmentId={props.equipmentId}
+      isInHand={isInHand(skinKey)}
+      isOpen={props.isOpen}
+      isTrigger={isTrigger}
+      itemsImage={props.itemsImage}
+      select={() => {
+        select(skinKey);
+      }}
+      selectedItem={props.selectedItem}
+      setIsOpen={props.setIsOpen}
+      skinKey={skinKey}
+      turn={() => {
+        turn(skinKey);
+      }}
+    />
+  );
 
   // The plan does not change the text of a sign that is down, so the text
   // goes in the sign in hand, before it goes down.
@@ -182,12 +163,26 @@ export default function EquipmentMenuItem(props: IProps) {
     </div>
   );
 
+  const renderDyeOptions = (skinKey: () => string) => (
+    <DyeMenu
+      changeDye={(dye) => {
+        changeDye(skinKey(), dye);
+      }}
+      dye={props.dye}
+      equipmentId={props.equipmentId}
+      skinKey={skinKey()}
+    />
+  );
+
   return (
     <div classList={{ hidden: props.isHidden === true }} ref={rootRef}>
       {renderPickItem(shownSkin(), true)}
-      <Show when={textSkinInHand()}>
-        {(skinKey) => renderTextOptions(skinKey())}
-      </Show>
+      <Switch>
+        <Match when={skinInHandThat(isTextSkin)}>
+          {(skinKey) => renderTextOptions(skinKey())}
+        </Match>
+        <Match when={skinInHandThat(isDyeableSkin)}>{renderDyeOptions}</Match>
+      </Switch>
       {props.isOpen && renderPicklist()}
     </div>
   );

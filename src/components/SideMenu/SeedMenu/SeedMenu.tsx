@@ -3,13 +3,13 @@ import { For } from "solid-js";
 
 import { crops } from "../../../data/game/crops.json";
 import { giantCrops } from "../../../data/game/giantCrops.json";
-import { atlasSprite } from "../../../helpers/atlas";
 import { getSeedCost } from "../../../helpers/crop";
 import { getCropIncome, getCropProfit } from "../../../helpers/cropIncome";
+import { toIconLook } from "../../../helpers/iconFit";
 import { getIncomeTooltip } from "../../../helpers/income";
 import BigText from "../../BigText/BigText";
-import Sprite from "../../Sprite/Sprite";
 import Tooltip from "../../Tooltip/Tooltip";
+import PanelIcon from "../PanelIcon/PanelIcon";
 import { getCropRows, type ICropRow } from "../sideMenuItems";
 
 interface IProps {
@@ -51,7 +51,7 @@ export default function SeedMenu(props: IProps) {
           ref={rowRef}
         >
           <div class="sdv-list-item-icon">
-            <Sprite {...atlasSprite("crops", crops[row.id].sprites.seed)} />
+            <PanelIcon look={toIconLook("crops", crops[row.id].sprites.seed)} />
           </div>
           <div>
             <BigText>{crops[row.id].name}</BigText>
@@ -71,7 +71,7 @@ export default function SeedMenu(props: IProps) {
       }}
     >
       <div class="sdv-list-item-icon">
-        <Sprite {...atlasSprite("giantCrops", giantCrops[row.id].icon)} />
+        <PanelIcon look={toIconLook("giantCrops", giantCrops[row.id].icon)} />
       </div>
       <div>
         <BigText>{giantCrops[row.id].name}</BigText>

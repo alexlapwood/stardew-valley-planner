@@ -1,11 +1,13 @@
+import { getBackSprites, getIconSources } from "./clothesIcons";
 import {
   getSignDisplay,
   type IDisplayBox,
   type ISignDisplay,
 } from "./displayedItems";
-import { getPrismaticSource, type ISpriteSource } from "./prismaticSprites";
+import { getPrismaticSource } from "./prismaticSprites";
 import { getSignCopy, getSignPlantDisplays, hasFaintBack } from "./signCopies";
 import { canSilhouette, getSilhouette } from "./silhouette";
+import type { ISpriteSource } from "./spriteCopies";
 
 const signBackAlpha = 0.45;
 
@@ -43,6 +45,18 @@ function getBackImage(
   return canSilhouette(itemsImage) ? getSilhouette(itemsImage) : undefined;
 }
 
+// A silhouette stays black in any colour, so only a faint copy is tinted.
+function getBackSource(
+  backImage: CanvasImageSource,
+  copy: IInstalledEquipment,
+  sprite: TSpriteRect,
+  time: number | undefined,
+): ISpriteSource {
+  return hasFaintBack(copy)
+    ? getPrismaticSource(backImage, copy, sprite, time)
+    : { image: backImage, sprite };
+}
+
 // The game draws the copy behind the item as the item tinted black, which is
 // the silhouette of its sprite, or faint for an item that keeps its own
 // colours (signCopies). All of the copy goes under all of the item
@@ -63,21 +77,21 @@ export function renderOnSign(
     context.globalAlpha = globalAlpha * signBackAlpha;
     displays.forEach(({ back, sprite }) => {
       if (back !== undefined) {
-        drawInBox(
-          context,
-          getPrismaticSource(backImage, copy, sprite, time),
-          back,
-        );
+        getBackSprites(copy, sprite).forEach((backSprite) => {
+          drawInBox(
+            context,
+            getBackSource(backImage, copy, backSprite, time),
+            back,
+          );
+        });
       }
     });
     context.globalAlpha = globalAlpha;
   }
 
   displays.forEach(({ front, sprite }) => {
-    drawInBox(
-      context,
-      getPrismaticSource(itemsImage, copy, sprite, time),
-      front,
-    );
+    getIconSources(itemsImage, copy, sprite, time).forEach((source) => {
+      drawInBox(context, source, front);
+    });
   });
 }

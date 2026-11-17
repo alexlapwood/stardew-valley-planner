@@ -17,7 +17,9 @@ import {
 // map clock, and with no time, a flame is still.
 export interface IHeldScene {
   date: number;
+  drawn?: IFarmItems<TFarmItem[]>;
   fenceMap?: string[][];
+  hand?: IFarmItems<TFarmItem[]>;
   holders?: IFarmItems<TFarmItem[]>;
   time?: number;
 }

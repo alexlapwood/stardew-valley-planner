@@ -1,12 +1,9 @@
-import { drawSprite, drawSpriteFlipped, drawSpriteOnTile } from "./atlas";
-import { getPedestalDisplay } from "./displayedItems";
+import { drawSprite, drawSpriteOnTile } from "./atlas";
 import { getHeldDepth } from "./drawDepths";
 import { isFurnitureItem } from "./furniture";
 import { findHolderOf, type THolder } from "./holderFinds";
 import { getHolderKind } from "./holders";
 import { getItemSkin } from "./items";
-import { getMannequinArmsPieces, getMannequinHatPieces } from "./mannequinHat";
-import { isFlippedOnPedestal } from "./pedestalFlip";
 import { getPrismaticSource } from "./prismaticSprites";
 import { renderFurnitureAt } from "./renderFurniture";
 import {
@@ -15,10 +12,13 @@ import {
   renderOnFence,
   renderOnSprinkler,
 } from "./renderHeldParts";
+import { renderWornDraw } from "./renderMannequin";
+import { renderOnPedestal } from "./renderPedestal";
 import { renderOnSign } from "./renderSign";
 import type { ISortedDraw } from "./renderSorted";
 import { getScarecrowHatPieces } from "./scarecrowHat";
 import { getHeldFurnitureBox, getHeldObjectPlace } from "./tablePlaces";
+import { planWornDraw } from "./wornDraws";
 
 // A table draws an object that it holds over a shadow, and a piece of
 // furniture with no shadow and no flame (SV › Furniture.draw,
@@ -54,40 +54,6 @@ function renderOnTable(
   }
 
   drawSprite(context, itemsImage, sprite, object.x, object.y);
-}
-
-function renderOnPedestal(
-  context: CanvasRenderingContext2D,
-  itemsImage: CanvasImageSource,
-  held: IInstalledEquipment,
-  pedestal: IInstalledEquipment,
-) {
-  const display = getPedestalDisplay(held, pedestal);
-
-  if (display === undefined) {
-    return;
-  }
-
-  const { object, shadow } = display;
-  const drawObject = isFlippedOnPedestal(held) ? drawSpriteFlipped : drawSprite;
-
-  if (shadow !== undefined) {
-    drawSprite(
-      context,
-      itemsImage,
-      shadow.sprite,
-      shadow.offset.x,
-      shadow.offset.y,
-    );
-  }
-
-  drawObject(
-    context,
-    itemsImage,
-    object.sprite,
-    object.offset.x,
-    object.offset.y,
-  );
 }
 
 function renderHatPieces(
@@ -152,19 +118,36 @@ export function renderHeldToContext(
       scene.time,
     );
   } else if (kind === "mannequin") {
-    renderHatPieces(
-      context,
-      itemsImage,
-      held,
-      getMannequinHatPieces(held, holder),
-      scene.time,
-    );
-    getMannequinArmsPieces(holder).forEach(({ offset, sprite }) => {
-      drawSprite(context, itemsImage, sprite, offset.x, offset.y);
-    });
+    const wornDraw = planWornDraw(held, holder, scene);
+
+    if (wornDraw !== undefined) {
+      renderWornDraw(context, itemsImage, holder, wornDraw, scene.time);
+    }
   } else {
     renderOnTable(context, itemsImage, held, holder);
   }
+}
+
+type THeldDraw = Pick<ISortedDraw, "depth" | "draw" | "layer">;
+
+function getMannequinDraw(
+  context: CanvasRenderingContext2D,
+  itemsImage: CanvasImageSource,
+  held: IInstalledEquipment,
+  mannequin: IInstalledEquipment,
+  scene: IHeldScene,
+): THeldDraw | undefined {
+  const wornDraw = planWornDraw(held, mannequin, scene);
+
+  return wornDraw === undefined
+    ? undefined
+    : {
+        depth: getHeldDepth(held, mannequin),
+        draw: () => {
+          renderWornDraw(context, itemsImage, mannequin, wornDraw, scene.time);
+        },
+        layer: "held",
+      };
 }
 
 export function getHeldDraw(
@@ -172,15 +155,21 @@ export function getHeldDraw(
   itemsImage: CanvasImageSource,
   held: IInstalledEquipment,
   scene: IHeldScene & Pick<Required<IHeldScene>, "holders">,
-): Pick<ISortedDraw, "depth" | "draw" | "layer"> | undefined {
+): THeldDraw | undefined {
   const holder = findHolderOf(scene.holders, held, scene.date);
 
   if (holder === undefined) {
     return undefined;
   }
 
+  const kind = holder.type === "tree" ? "tree" : getHolderKind(holder);
+
+  if (holder.type === "equipment" && kind === "mannequin") {
+    return getMannequinDraw(context, itemsImage, held, holder, scene);
+  }
+
   const torchPlace =
-    holder.type === "equipment" && getHolderKind(holder) === "sprinkler"
+    holder.type === "equipment" && kind === "sprinkler"
       ? getSprinklerPlace(held, holder, scene)
       : undefined;
 

@@ -233,12 +233,12 @@ describe("the read of a plan file and the bushes", () => {
     },
   );
 
-  it("gives a version 7 file no cuts, so its bushes never come again, and drops its cutBushes", () => {
+  it("gives a version 7 file no cuts, so its bushes never come again, drops its cutBushes, and saves it with the version of the planner", () => {
     const read = readFarmData(fileOf(7));
 
     expect(read).toEqual({ badItems: [], data: newFarmData("forest") });
     expect(JSON.parse(toSavedFarmData(newFarmData("forest")))).toMatchObject({
-      version: 7,
+      version: 8,
     });
   });
 

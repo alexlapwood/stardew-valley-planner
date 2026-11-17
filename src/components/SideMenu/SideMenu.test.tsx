@@ -7,10 +7,22 @@ import { crops } from "../../data/game/crops.json";
 import { items } from "../../data/game/items.json";
 import { getLookCount, isRugItem } from "../../helpers/furniture";
 import { pickEquipment, turnItemInHand } from "../../helpers/handTurn";
+import { getTabGroup, type TTabGroup } from "./itemTabGroups";
 import SideMenu from "./SideMenu";
-import { getTabGroup, type TTabGroup } from "./sideMenuItems";
 
-const tabGroups: readonly TTabGroup[] = ["ground", "heldOnly", "hat"];
+const tabGroups: readonly TTabGroup[] = [
+  "ground",
+  "heldOnly",
+  "hat",
+  "shirt",
+  "pants",
+  "boots",
+  "ring",
+  "tool",
+  "weapon",
+];
+
+const itemsImage = document.createElement("canvas");
 
 const spring = 0;
 const summer = 28;
@@ -21,6 +33,7 @@ function renderSideMenu(date = spring) {
   return render(() => (
     <SideMenu
       date={date}
+      itemsImage={itemsImage}
       selectBuilding={vitest.fn()}
       selectCrop={vitest.fn()}
       selectEquipment={vitest.fn()}
@@ -249,6 +262,7 @@ function renderWithBuildingSelect() {
   render(() => (
     <SideMenu
       date={spring}
+      itemsImage={itemsImage}
       selectBuilding={selectBuilding}
       selectCrop={vitest.fn()}
       selectEquipment={vitest.fn()}
@@ -268,10 +282,11 @@ function renderWithHand() {
   render(() => (
     <SideMenu
       date={spring}
+      itemsImage={itemsImage}
       selectBuilding={vitest.fn()}
       selectCrop={vitest.fn()}
-      selectEquipment={(id, skin) => {
-        setSelectedItem(pickEquipment(selectedItem(), id, skin));
+      selectEquipment={(id, skin, text, dye) => {
+        setSelectedItem(pickEquipment(selectedItem(), id, skin, text, dye));
       }}
       selectItem={vitest.fn()}
       selectTree={vitest.fn()}
@@ -284,6 +299,20 @@ function renderWithHand() {
 
   return selectedItem;
 }
+
+function pick(itemId: string) {
+  fireEvent.click(screen.getByTestId(`equipment-${itemId}--${itemId}`));
+}
+
+const sliders = (itemId: string) =>
+  ["hue", "saturation", "value"].map(
+    (channel) =>
+      screen.getByTestId<HTMLInputElement>(`dye-slider--${itemId}--${channel}`)
+        .value,
+  );
+
+const noDyeBox = (itemId: string) =>
+  screen.getByTestId<HTMLInputElement>(`dye-no-dye--${itemId}`);
 
 function turnButtonRows(tabId: string) {
   return shownRows(tabId)
@@ -301,7 +330,7 @@ function clickTurn(itemId: string) {
 
 function rowIcon(itemId: string) {
   const icon = shownRow(itemId, "furniture").querySelector<HTMLElement>(
-    ".sdv-list-item-icon > .FitSprite",
+    ".sdv-list-item-icon > .PanelIcon",
   );
 
   return {
@@ -511,7 +540,7 @@ describe("<SideMenu />", { timeout: 10_000 }, () => {
 
       const icons = shownRows("furniture").map(
         (row) =>
-          row.querySelector<HTMLElement>(".sdv-list-item-icon > .FitSprite")
+          row.querySelector<HTMLElement>(".sdv-list-item-icon > .PanelIcon")
             ?.style.width,
       );
 
@@ -525,6 +554,7 @@ describe("<SideMenu />", { timeout: 10_000 }, () => {
       render(() => (
         <SideMenu
           date={spring}
+          itemsImage={itemsImage}
           selectBuilding={vitest.fn()}
           selectCrop={vitest.fn()}
           selectEquipment={selectEquipment}
@@ -675,6 +705,7 @@ describe("<SideMenu />", { timeout: 10_000 }, () => {
       render(() => (
         <SideMenu
           date={spring}
+          itemsImage={itemsImage}
           selectBuilding={vitest.fn()}
           selectCrop={vitest.fn()}
           selectEquipment={vitest.fn()}
@@ -745,6 +776,7 @@ describe("<SideMenu />", { timeout: 10_000 }, () => {
     render(() => (
       <SideMenu
         date={spring}
+        itemsImage={itemsImage}
         selectBuilding={vitest.fn()}
         selectCrop={vitest.fn()}
         selectEquipment={vitest.fn()}
@@ -771,7 +803,7 @@ describe("<SideMenu />", { timeout: 10_000 }, () => {
   });
 
   it.each(["items", "decorations", "furniture"])(
-    "shows the %s A-Z by the name on the row, with the held-only objects and then the hats after the others",
+    "shows the %s A-Z by the name on the row, with the held-only objects and then the hats, shirts, pants, boots, rings, tools and weapons after the others",
     (tabId) => {
       renderSideMenu();
       openTab(tabId);
@@ -832,6 +864,7 @@ describe("<SideMenu />", { timeout: 10_000 }, () => {
     render(() => (
       <SideMenu
         date={date()}
+        itemsImage={itemsImage}
         selectBuilding={vitest.fn()}
         selectCrop={vitest.fn()}
         selectEquipment={vitest.fn()}
@@ -907,6 +940,7 @@ describe("<SideMenu />", { timeout: 10_000 }, () => {
       render(() => (
         <SideMenu
           date={spring}
+          itemsImage={itemsImage}
           selectBuilding={selectBuilding}
           selectCrop={vitest.fn()}
           selectEquipment={vitest.fn()}
@@ -996,6 +1030,7 @@ describe("<SideMenu />", { timeout: 10_000 }, () => {
       render(() => (
         <SideMenu
           date={spring}
+          itemsImage={itemsImage}
           selectBuilding={selectBuilding}
           selectCrop={vitest.fn()}
           selectEquipment={vitest.fn()}
@@ -1063,6 +1098,7 @@ describe("<SideMenu />", { timeout: 10_000 }, () => {
       render(() => (
         <SideMenu
           date={spring}
+          itemsImage={itemsImage}
           selectBuilding={vitest.fn()}
           selectCrop={vitest.fn()}
           selectEquipment={vitest.fn()}
@@ -1400,6 +1436,7 @@ describe("<SideMenu />", { timeout: 10_000 }, () => {
       render(() => (
         <SideMenu
           date={spring}
+          itemsImage={itemsImage}
           selectBuilding={vitest.fn()}
           selectCrop={vitest.fn()}
           selectEquipment={selectEquipment}
@@ -1431,6 +1468,7 @@ describe("<SideMenu />", { timeout: 10_000 }, () => {
       render(() => (
         <SideMenu
           date={spring}
+          itemsImage={itemsImage}
           selectBuilding={vitest.fn()}
           selectCrop={vitest.fn()}
           selectEquipment={selectEquipment}
@@ -1504,6 +1542,7 @@ describe("<SideMenu />", { timeout: 10_000 }, () => {
       render(() => (
         <SideMenu
           date={spring}
+          itemsImage={itemsImage}
           selectBuilding={vitest.fn()}
           selectCrop={selectCrop}
           selectEquipment={vitest.fn()}
@@ -1608,6 +1647,80 @@ describe("<SideMenu />", { timeout: 10_000 }, () => {
 
       expect(searchBox().value).toBe("keg");
       expect(visibleItemIds("items")).toEqual(["keg"]);
+    });
+  });
+
+  describe("the dye", () => {
+    // jsdom has no 2D context.
+    beforeEach(() => {
+      vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("is 1 dye for all the rows, which stays while the hand changes, so a shirt and pants take the same dye", () => {
+      const selectedItem = renderWithHand();
+
+      openTab("items");
+      pick("backpack_shirt");
+      fireEvent.input(screen.getByTestId("dye-slider--backpack_shirt--hue"), {
+        target: { value: 50 },
+      });
+
+      const { dye } = selectedItem() ?? {};
+
+      expect(dye).toEqual({ blue: 255, green: 255, red: 0 });
+
+      pick("baggy_pants");
+
+      expect(selectedItem()?.dye).toEqual(dye);
+      expect(
+        screen.getByTestId<HTMLInputElement>("dye-slider--baggy_pants--hue")
+          .value,
+      ).toBe("50");
+
+      pick("cowboy_hat");
+
+      expect(selectedItem()).not.toHaveProperty("dye");
+      expect(screen.queryByTestId("dye-menu")).toBeNull();
+
+      pick("backpack_shirt");
+
+      expect(selectedItem()?.dye).toEqual(dye);
+    });
+
+    it('starts the sliders at the colour of each piece, and once the user moves them, keeps them for each row, also while "No dye" is ticked', () => {
+      const selectedItem = renderWithHand();
+
+      openTab("items");
+      pick("backpack_shirt");
+
+      expect(sliders("backpack_shirt")).toEqual(["0", "100", "100"]);
+
+      pick("baggy_pants");
+
+      expect(sliders("baggy_pants")).toEqual(["10", "20", "100"]);
+
+      fireEvent.input(screen.getByTestId("dye-slider--baggy_pants--hue"), {
+        target: { value: 50 },
+      });
+      fireEvent.click(noDyeBox("baggy_pants"));
+      pick("backpack_shirt");
+
+      expect(noDyeBox("backpack_shirt").checked).toBe(true);
+      expect(sliders("backpack_shirt")).toEqual(["50", "20", "100"]);
+      expect(selectedItem()).not.toHaveProperty("dye");
+
+      pick("baggy_pants");
+
+      expect(sliders("baggy_pants")).toEqual(["50", "20", "100"]);
+
+      fireEvent.click(noDyeBox("baggy_pants"));
+
+      expect(selectedItem()?.dye).toEqual({ blue: 255, green: 255, red: 204 });
+      expect(sliders("baggy_pants")).toEqual(["50", "20", "100"]);
     });
   });
 });

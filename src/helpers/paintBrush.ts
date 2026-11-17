@@ -1,5 +1,6 @@
 import { buildings } from "../data/game/buildings.json";
 import { hslToRgb } from "./paintedSprites";
+import { toCssRgb } from "./sliderTracks";
 
 export interface IPaintRegionName {
   id: string;
@@ -56,14 +57,49 @@ export const paintRegions: readonly IPaintRegionName[] = [
   ).values(),
 ];
 
-// As in the game, a region with no paint shows the sliders at the first hue,
-// the most saturation and the middle lightness (SV ›
+// As in the game, the sliders of a region start at the first hue, the most
+// saturation and the middle lightness (SV ›
 // BuildingPaintMenu.ColorSliderPanel.Reposition).
 export const defaultBrushColor: IBrushColor = {
   hue: brushRanges.hue.min,
   lightness: (brushRanges.lightness.min + brushRanges.lightness.max) / 2,
   saturation: brushRanges.saturation.max,
 };
+
+// "No paint" keeps the sliders where the user put them, so that a paint comes
+// back as it was.
+export interface IPaintChoice {
+  isPainted: boolean;
+  sliders: IBrushColor;
+}
+
+export type TPaintChoices = Partial<Record<string, IPaintChoice>>;
+
+export function choosePaint(
+  choice: IPaintChoice | undefined,
+  sliders: IBrushColor | undefined,
+): IPaintChoice | undefined {
+  if (sliders !== undefined) {
+    return { isPainted: true, sliders };
+  }
+
+  return choice === undefined ? undefined : { ...choice, isPainted: false };
+}
+
+export const getPaintedSliders = (choice: IPaintChoice | undefined) =>
+  choice?.isPainted === true ? choice.sliders : undefined;
+
+export function toBrushColors(choices: TPaintChoices): TBrushColors {
+  return Object.fromEntries(
+    Object.entries(choices).flatMap(
+      ([regionId, choice]): [string, IBrushColor][] => {
+        const sliders = getPaintedSliders(choice);
+
+        return sliders === undefined ? [] : [[regionId, sliders]];
+      },
+    ),
+  );
+}
 
 const clamp = (value: number, { max, min }: IPaintRange) =>
   Math.min(Math.max(value, min), max);
@@ -103,9 +139,6 @@ export function toPaintColors(
   );
 }
 
-const toCss = ([red, green, blue]: readonly number[]) =>
-  `rgb(${red}, ${green}, ${blue})`;
-
 const lerp = (start: number, end: number, share: number) =>
   start + (end - start) * share;
 
@@ -114,7 +147,7 @@ const lerp = (start: number, end: number, share: number) =>
 export function getBrushSwatch({ hue, lightness, saturation }: IBrushColor) {
   const { max, min } = brushRanges.lightness;
 
-  return toCss(
+  return toCssRgb(
     hslToRgb(
       hue,
       saturation / 100,
@@ -134,20 +167,11 @@ export function getTrackColors(channel: TBrushChannel, color: IBrushColor) {
     const value = lerp(min, max, block / trackBlocks);
 
     if (channel === "hue") {
-      return toCss(hslToRgb(value, 1, 0.5));
+      return toCssRgb(hslToRgb(value, 1, 0.5));
     }
 
     return channel === "saturation"
-      ? toCss(hslToRgb(color.hue, value / 100, 0.5))
+      ? toCssRgb(hslToRgb(color.hue, value / 100, 0.5))
       : getBrushSwatch({ ...color, lightness: value });
   });
-}
-
-export function getTrackGradient(colors: readonly string[]) {
-  const width = 100 / colors.length;
-  const stops = colors.map(
-    (color, index) => `${color} ${index * width}% ${(index + 1) * width}%`,
-  );
-
-  return `linear-gradient(to right, ${stops.join(", ")})`;
 }

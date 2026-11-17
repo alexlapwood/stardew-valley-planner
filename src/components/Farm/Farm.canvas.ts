@@ -248,6 +248,8 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
           getScheduleOf,
           fenceMap,
           motion,
+          planItems,
+          hand.equipment,
         ),
         ...getDefaultBuildingDraws(
           context,

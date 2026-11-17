@@ -55,7 +55,7 @@ interface IFarmShape {
 
 type Cell = Record<string, unknown>;
 
-export const farmDataVersion = 7;
+export const farmDataVersion = 8;
 
 // migratePlanFile has no farm map, so it stops at version 6, and the load of
 // the plan makes the version 6 bush layer into things of the plan.
@@ -247,8 +247,8 @@ function isFarmShape(value: unknown): value is IFarmShape {
   );
 }
 
-// A version 7 file keeps the bushes of its farm map in the crops, so it has
-// no bushCuts, and its cutBushes, if any, go.
+// A file of version 7 or later keeps the bushes of its farm map in the
+// crops, so it has no bushCuts, and its cutBushes, if any, go.
 export function readFarmData(value: unknown): IFarmRead<IFarmData> | undefined {
   value = migratePlanFile(value);
 

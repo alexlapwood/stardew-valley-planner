@@ -3,6 +3,8 @@ import { createSignal } from "solid-js";
 
 import EquipmentMenu from "./EquipmentMenu";
 
+const itemsImage = document.createElement("canvas");
+
 function openSkins(container: HTMLElement) {
   return Array.from(
     container.querySelectorAll<HTMLElement>(".margin-left > .sdv-list-item"),
@@ -14,8 +16,10 @@ describe("<EquipmentMenu />", () => {
   it("renders correctly", () => {
     const { container } = render(() => (
       <EquipmentMenu
+        changeDye={vitest.fn()}
         date={0}
         equipmentIds={["scarecrow", "sprinkler", "fence"]}
+        itemsImage={itemsImage}
         selectEquipment={vitest.fn()}
         setOpenDropdownId={vitest.fn()}
         turnEquipment={vitest.fn()}
@@ -30,8 +34,10 @@ describe("<EquipmentMenu />", () => {
 
     const { container } = render(() => (
       <EquipmentMenu
+        changeDye={vitest.fn()}
         date={0}
         equipmentIds={equipmentIds}
+        itemsImage={itemsImage}
         selectEquipment={vitest.fn()}
         setOpenDropdownId={vitest.fn()}
         turnEquipment={vitest.fn()}
@@ -46,8 +52,10 @@ describe("<EquipmentMenu />", () => {
   it("opens only the dropdown of the open id", () => {
     const { container } = render(() => (
       <EquipmentMenu
+        changeDye={vitest.fn()}
         date={0}
         equipmentIds={["scarecrow", "sprinkler", "fence"]}
+        itemsImage={itemsImage}
         openDropdownId="sprinkler"
         selectEquipment={vitest.fn()}
         setOpenDropdownId={vitest.fn()}
@@ -70,8 +78,10 @@ describe("<EquipmentMenu />", () => {
 
     const { container } = render(() => (
       <EquipmentMenu
+        changeDye={vitest.fn()}
         date={0}
         equipmentIds={["scarecrow", "sprinkler", "fence"]}
+        itemsImage={itemsImage}
         openDropdownId={openDropdownId()}
         selectEquipment={vitest.fn()}
         setOpenDropdownId={changeOpenDropdownId}

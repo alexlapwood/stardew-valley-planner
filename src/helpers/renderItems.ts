@@ -1,8 +1,4 @@
-import { crops } from "../data/game/crops.json";
-import { drawSpriteOnTile } from "./atlas";
 import { isBushHereToday } from "./bushes";
-import { getCropSprites } from "./crop";
-import { getSeasonName } from "./date";
 import { getEquipmentDepth, getMiddleDepth } from "./drawDepths";
 import {
   forEachFarmItem,
@@ -14,6 +10,7 @@ import { isGiantCropHereToday } from "./giantCrops";
 import { getItem } from "./items";
 import { isHeldThing, isRugThing } from "./planThings";
 import { getBushDraw } from "./renderBushes";
+import { renderCropToContext } from "./renderCrops";
 import { type IItemMotion, renderEquipmentToContext } from "./renderEquipment";
 import { renderFenceToContext } from "./renderFences";
 import { renderFurnitureToContext } from "./renderFurniture";
@@ -143,9 +140,18 @@ export function getItemDraws(
   fenceMap = getFenceMap(farmItems, date),
   motion: IItemMotion = {},
   holders = farmItems,
+  hand?: IFarmItems<TFarmItem[]>,
 ) {
   const draws: ISortedDraw[] = [];
-  const scene = { ...motion, date, fenceMap, getTreeSchedule, holders };
+  const scene = {
+    ...motion,
+    date,
+    drawn: farmItems,
+    fenceMap,
+    getTreeSchedule,
+    hand,
+    holders,
+  };
 
   forEachFarmItem<TFarmItem>(farmItems, (farmItem) => {
     const itemDraw = getItemDraw(context, images, farmItem, scene);
@@ -156,25 +162,6 @@ export function getItemDraws(
   });
 
   return draws;
-}
-
-export function renderCropToContext(
-  context: CanvasRenderingContext2D,
-  cropsImage: CanvasImageSource,
-  plantedCrop: IPlantedCrop,
-  date: number,
-) {
-  const { cropId, datePlanted, x, y } = plantedCrop;
-
-  getCropSprites(
-    crops[cropId],
-    date - datePlanted,
-    x,
-    y,
-    getSeasonName(date),
-  ).forEach((rect) => {
-    drawSpriteOnTile(context, cropsImage, rect, x, y);
-  });
 }
 
 // The game draws the rugs with the floors, after them, so a rug is under the

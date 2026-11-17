@@ -2,7 +2,6 @@ import { crops } from "../../data/game/crops.json";
 import { giantCrops } from "../../data/game/giantCrops.json";
 import { items } from "../../data/game/items.json";
 import { trees } from "../../data/game/trees.json";
-import { getItemTabId, type TItemTabId } from "../../data/itemTabs";
 import { getSkinKeys, getSkinName } from "../../helpers/buildingSkins";
 import { isInSeedMenu } from "../../helpers/crop";
 import { getSeasonName } from "../../helpers/date";
@@ -11,8 +10,6 @@ import {
   isGiantCropId,
   isGiantCropInSeason,
 } from "../../helpers/giantCrops";
-import { isHeldOnlyItem } from "../../helpers/holders";
-import { isHatItem } from "../../helpers/items";
 
 // The game gives secret items names like "??HMTGF??", which would sort before
 // "A", so they go last to keep the real names at the top of the list.
@@ -240,33 +237,4 @@ export function getShownBuildingSkin(
     ),
     pickedSkin,
   );
-}
-
-export type TTabGroup = "ground" | "hat" | "heldOnly";
-
-// The held-only objects go after the other items, and the hats after them,
-// each group A-Z on its own, so that the hundreds of them do not hide the
-// items that go on the ground.
-const tabGroupOrder: Record<TTabGroup, number> = {
-  ground: 0,
-  hat: 2,
-  heldOnly: 1,
-};
-
-export function getTabGroup(itemId: string): TTabGroup {
-  if (isHatItem(itemId)) {
-    return "hat";
-  }
-
-  return isHeldOnlyItem(itemId) ? "heldOnly" : "ground";
-}
-
-export function getTabItemIds(tabId: TItemTabId) {
-  return Object.keys(items)
-    .filter((itemId) => getItemTabId(itemId) === tabId)
-    .toSorted(
-      (a, b) =>
-        tabGroupOrder[getTabGroup(a)] - tabGroupOrder[getTabGroup(b)] ||
-        compareNames(getItemName(a), getItemName(b)),
-    );
 }

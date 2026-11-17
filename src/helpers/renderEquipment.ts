@@ -1,12 +1,15 @@
 import { drawSprite, drawSpriteOnTile } from "./atlas";
+import { getStandSprite } from "./clothesPieces";
 import { getSeasonName } from "./date";
 import { getFurnitureLook, isStoredTurn } from "./furniture";
 import { getTorchPoint } from "./heldTorch";
 import { getItemSkin } from "./items";
+import { toOutfit, wearsClothes } from "./mannequinClothes";
 import { getMannequinEyesPiece } from "./mannequinLook";
 import { type IPotWater, renderCrabPotToContext } from "./renderCrabPot";
 import { renderTorchAt } from "./renderTorch";
 import { getEquipmentSprite } from "./signText";
+import { findWornWithHand } from "./wornDraws";
 
 // time is the time of the map clock: with no time, the things are still.
 // water is the farm water, which a crab pot floats in.
@@ -17,18 +20,36 @@ export interface IItemMotion {
 
 interface IEquipmentScene extends IItemMotion {
   date: number;
+  hand?: IFarmItems<TFarmItem[]>;
+  holders?: IFarmItems<TFarmItem[]>;
 }
 
 const tileTopLeft: TPixelOffset = [0, 0];
 
+// The body of a dressed mannequin draws with its clothes (renderMannequin).
+const isDressed = (mannequin: IInstalledEquipment, scene: IEquipmentScene) =>
+  wearsClothes(toOutfit(findWornWithHand(scene, mannequin)));
+
 // An item that turns, such as a mannequin, draws the sprite of its turn
 // (SV › Object.draw).
-function getGroundSprite(installed: IInstalledEquipment, season: string) {
+function getGroundSprite(
+  installed: IInstalledEquipment,
+  scene: IEquipmentScene,
+) {
   const { equipmentId, skin, turn } = installed;
+  const stand =
+    getItemSkin(equipmentId, skin)?.mannequin === true &&
+    isDressed(installed, scene)
+      ? getStandSprite(installed)
+      : undefined;
+
+  if (stand !== undefined) {
+    return stand;
+  }
 
   return isStoredTurn(equipmentId, skin, turn)
     ? getFurnitureLook(installed).sprite
-    : getEquipmentSprite(installed, season);
+    : getEquipmentSprite(installed, getSeasonName(scene.date));
 }
 
 function renderCursedMannequin(
@@ -51,8 +72,9 @@ export function renderEquipmentToContext(
   context: CanvasRenderingContext2D,
   itemsImage: CanvasImageSource,
   installedEquipment: IInstalledEquipment,
-  { date, time, water }: IEquipmentScene,
+  scene: IEquipmentScene,
 ) {
+  const { time, water } = scene;
   const { x, y } = installedEquipment;
   const itemSkin = getItemSkin(
     installedEquipment.equipmentId,
@@ -73,7 +95,7 @@ export function renderEquipmentToContext(
     return;
   }
 
-  const rect = getGroundSprite(installedEquipment, getSeasonName(date));
+  const rect = getGroundSprite(installedEquipment, scene);
 
   if (rect === undefined) {
     return;

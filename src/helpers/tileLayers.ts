@@ -6,6 +6,7 @@ import type { IDragRegion } from "./dragPlacement";
 import { forEachTileInRegion, getEquipmentAtLocation } from "./farm";
 import { getErasableSpots, type TFixedSpot } from "./fixedBuildingErase";
 import { getEquipmentOn, getPlantedOn } from "./furniture";
+import { byTakeOffOrder } from "./heldSlots";
 import { isHolder } from "./holderFinds";
 import { findCropToDestroy, findEquipmentToDestroy } from "./itemErase";
 import type { ICurrentItems } from "./itemPlacement";
@@ -103,7 +104,9 @@ const findHeld: TFindLayer = (scene, tile) => {
             scene.currentItems.currentEquipment,
             holder.x,
             holder.y,
-          ).filter((installed) => getEquipmentLayer(installed) === "held"),
+          )
+            .filter((installed) => getEquipmentLayer(installed) === "held")
+            .toSorted(byTakeOffOrder),
           scene.date,
           scene.daysOf,
         ),

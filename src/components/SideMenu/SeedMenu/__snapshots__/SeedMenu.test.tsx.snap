@@ -76,9 +76,22 @@ exports[`<SeedMenu /> > renders correctly 1`] = `
         class="sdv-list-item-icon"
       >
         <div
-          class="sprite"
-          style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -128px -32px; height: 16px; width: 16px;"
-        />
+          class="PanelIcon"
+          style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+        >
+          <div
+            style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+          >
+            <div
+              style="left: 0px; position: absolute; top: 0px;"
+            >
+              <div
+                class="sprite"
+                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -128px -32px; height: 16px; width: 16px;"
+              />
+            </div>
+          </div>
+        </div>
       </div>
       <div>
         <div
@@ -151,9 +164,22 @@ exports[`<SeedMenu /> > renders correctly 1`] = `
         class="sdv-list-item-icon"
       >
         <div
-          class="sprite"
-          style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -128px; height: 16px; width: 16px;"
-        />
+          class="PanelIcon"
+          style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+        >
+          <div
+            style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+          >
+            <div
+              style="left: 0px; position: absolute; top: 0px;"
+            >
+              <div
+                class="sprite"
+                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -128px; height: 16px; width: 16px;"
+              />
+            </div>
+          </div>
+        </div>
       </div>
       <div>
         <div
@@ -210,9 +236,22 @@ exports[`<SeedMenu /> > renders correctly 1`] = `
         class="sdv-list-item-icon"
       >
         <div
-          class="sprite"
-          style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -80px -288px; height: 16px; width: 16px;"
-        />
+          class="PanelIcon"
+          style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+        >
+          <div
+            style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+          >
+            <div
+              style="left: 0px; position: absolute; top: 0px;"
+            >
+              <div
+                class="sprite"
+                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -80px -288px; height: 16px; width: 16px;"
+              />
+            </div>
+          </div>
+        </div>
       </div>
       <div>
         <div
@@ -257,9 +296,22 @@ exports[`<SeedMenu /> > renders correctly 1`] = `
         class="sdv-list-item-icon"
       >
         <div
-          class="sprite"
-          style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -320px; height: 16px; width: 16px;"
-        />
+          class="PanelIcon"
+          style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+        >
+          <div
+            style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+          >
+            <div
+              style="left: 0px; position: absolute; top: 0px;"
+            >
+              <div
+                class="sprite"
+                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -320px; height: 16px; width: 16px;"
+              />
+            </div>
+          </div>
+        </div>
       </div>
       <div>
         <div
@@ -324,9 +376,22 @@ exports[`<SeedMenu /> > renders correctly 1`] = `
         class="sdv-list-item-icon"
       >
         <div
-          class="sprite"
-          style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -128px -352px; height: 16px; width: 16px;"
-        />
+          class="PanelIcon"
+          style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+        >
+          <div
+            style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+          >
+            <div
+              style="left: 0px; position: absolute; top: 0px;"
+            >
+              <div
+                class="sprite"
+                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -128px -352px; height: 16px; width: 16px;"
+              />
+            </div>
+          </div>
+        </div>
       </div>
       <div>
         <div
@@ -391,9 +456,22 @@ exports[`<SeedMenu /> > renders correctly 1`] = `
         class="sdv-list-item-icon"
       >
         <div
-          class="sprite"
-          style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -288px -512px; height: 16px; width: 16px;"
-        />
+          class="PanelIcon"
+          style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+        >
+          <div
+            style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+          >
+            <div
+              style="left: 0px; position: absolute; top: 0px;"
+            >
+              <div
+                class="sprite"
+                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -288px -512px; height: 16px; width: 16px;"
+              />
+            </div>
+          </div>
+        </div>
       </div>
       <div>
         <div
@@ -434,9 +512,22 @@ exports[`<SeedMenu /> > renders correctly 1`] = `
         class="sdv-list-item-icon"
       >
         <div
-          class="sprite"
-          style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -96px -544px; height: 16px; width: 16px;"
-        />
+          class="PanelIcon"
+          style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+        >
+          <div
+            style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+          >
+            <div
+              style="left: 0px; position: absolute; top: 0px;"
+            >
+              <div
+                class="sprite"
+                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -96px -544px; height: 16px; width: 16px;"
+              />
+            </div>
+          </div>
+        </div>
       </div>
       <div>
         <div
@@ -481,9 +572,22 @@ exports[`<SeedMenu /> > renders correctly 1`] = `
         class="sdv-list-item-icon"
       >
         <div
-          class="sprite"
-          style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -128px -608px; height: 16px; width: 16px;"
-        />
+          class="PanelIcon"
+          style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+        >
+          <div
+            style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+          >
+            <div
+              style="left: 0px; position: absolute; top: 0px;"
+            >
+              <div
+                class="sprite"
+                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -128px -608px; height: 16px; width: 16px;"
+              />
+            </div>
+          </div>
+        </div>
       </div>
       <div>
         <div
@@ -544,9 +648,22 @@ exports[`<SeedMenu /> > renders correctly 1`] = `
         class="sdv-list-item-icon"
       >
         <div
-          class="sprite"
-          style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -96px -704px; height: 16px; width: 16px;"
-        />
+          class="PanelIcon"
+          style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+        >
+          <div
+            style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+          >
+            <div
+              style="left: 0px; position: absolute; top: 0px;"
+            >
+              <div
+                class="sprite"
+                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -96px -704px; height: 16px; width: 16px;"
+              />
+            </div>
+          </div>
+        </div>
       </div>
       <div>
         <div
@@ -583,9 +700,22 @@ exports[`<SeedMenu /> > renders correctly 1`] = `
         class="sdv-list-item-icon"
       >
         <div
-          class="sprite"
-          style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -96px -768px; height: 16px; width: 16px;"
-        />
+          class="PanelIcon"
+          style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+        >
+          <div
+            style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+          >
+            <div
+              style="left: 0px; position: absolute; top: 0px;"
+            >
+              <div
+                class="sprite"
+                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -96px -768px; height: 16px; width: 16px;"
+              />
+            </div>
+          </div>
+        </div>
       </div>
       <div>
         <div
@@ -634,9 +764,22 @@ exports[`<SeedMenu /> > renders correctly 1`] = `
         class="sdv-list-item-icon"
       >
         <div
-          class="sprite"
-          style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -864px; height: 16px; width: 16px;"
-        />
+          class="PanelIcon"
+          style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+        >
+          <div
+            style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+          >
+            <div
+              style="left: 0px; position: absolute; top: 0px;"
+            >
+              <div
+                class="sprite"
+                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -864px; height: 16px; width: 16px;"
+              />
+            </div>
+          </div>
+        </div>
       </div>
       <div>
         <div
@@ -681,9 +824,22 @@ exports[`<SeedMenu /> > renders correctly 1`] = `
         class="sdv-list-item-icon"
       >
         <div
-          class="sprite"
-          style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -1024px; height: 16px; width: 16px;"
-        />
+          class="PanelIcon"
+          style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+        >
+          <div
+            style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+          >
+            <div
+              style="left: 0px; position: absolute; top: 0px;"
+            >
+              <div
+                class="sprite"
+                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -1024px; height: 16px; width: 16px;"
+              />
+            </div>
+          </div>
+        </div>
       </div>
       <div>
         <div
@@ -732,9 +888,22 @@ exports[`<SeedMenu /> > renders correctly 1`] = `
         class="sdv-list-item-icon"
       >
         <div
-          class="sprite"
-          style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -128px -1088px; height: 16px; width: 16px;"
-        />
+          class="PanelIcon"
+          style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+        >
+          <div
+            style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+          >
+            <div
+              style="left: 0px; position: absolute; top: 0px;"
+            >
+              <div
+                class="sprite"
+                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -128px -1088px; height: 16px; width: 16px;"
+              />
+            </div>
+          </div>
+        </div>
       </div>
       <div>
         <div
@@ -795,9 +964,22 @@ exports[`<SeedMenu /> > renders correctly 1`] = `
         class="sdv-list-item-icon"
       >
         <div
-          class="sprite"
-          style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -1312px; height: 16px; width: 16px;"
-        />
+          class="PanelIcon"
+          style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+        >
+          <div
+            style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+          >
+            <div
+              style="left: 0px; position: absolute; top: 0px;"
+            >
+              <div
+                class="sprite"
+                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -112px -1312px; height: 16px; width: 16px;"
+              />
+            </div>
+          </div>
+        </div>
       </div>
       <div>
         <div
@@ -838,9 +1020,22 @@ exports[`<SeedMenu /> > renders correctly 1`] = `
         class="sdv-list-item-icon"
       >
         <div
-          class="sprite"
-          style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -96px -1344px; height: 16px; width: 16px;"
-        />
+          class="PanelIcon"
+          style="height: 16px; overflow: hidden; position: relative; width: 16px;"
+        >
+          <div
+            style="position: absolute; transform-origin: top left; left: 0px; top: 0px; transform: scale(1);"
+          >
+            <div
+              style="left: 0px; position: absolute; top: 0px;"
+            >
+              <div
+                class="sprite"
+                style="display: inline-block; vertical-align: top; background-image: url("images/game/crops.png"); background-position: -96px -1344px; height: 16px; width: 16px;"
+              />
+            </div>
+          </div>
+        </div>
       </div>
       <div>
         <div

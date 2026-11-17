@@ -40,7 +40,7 @@ function createDocumentHidden() {
   return hidden;
 }
 
-function createReducedMotion(): Accessor<boolean> {
+export function createReducedMotion(): Accessor<boolean> {
   // jsdom has no matchMedia.
   if ((window as Partial<Window>).matchMedia === undefined) {
     return () => false;

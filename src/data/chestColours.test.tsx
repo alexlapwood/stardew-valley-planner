@@ -70,12 +70,15 @@ const heldChest = (skin: string) =>
 function renderChestRow() {
   const [isOpen, setIsOpen] = createSignal(false);
   const selectEquipment = vitest.fn();
+  const itemsImage = document.createElement("canvas");
 
   render(() => (
     <EquipmentMenuItem
+      changeDye={vitest.fn()}
       date={0}
       equipmentId="chest"
       isOpen={isOpen()}
+      itemsImage={itemsImage}
       selectEquipment={selectEquipment}
       setIsOpen={setIsOpen}
       turnEquipment={vitest.fn()}

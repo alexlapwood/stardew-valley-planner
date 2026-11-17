@@ -15,8 +15,7 @@ import {
   peekFarmScene,
   type TFarmId,
 } from "../../helpers/farmMapLoader";
-import { createFrameTime, createMapClock } from "../../helpers/mapClock";
-import { earliestChange, noChange } from "../../helpers/mapFrames";
+import { noChange } from "../../helpers/mapFrames";
 import { getMapSlots, type IMapSlots } from "../../helpers/mapSlots";
 import { createRandomPicker } from "../../helpers/randomPicker";
 import {
@@ -32,6 +31,7 @@ import { placeTooltip, TooltipBox } from "../Tooltip/Tooltip";
 import { createBuildAnimations } from "./Farm.build";
 import { getPlanNextChange } from "./Farm.buildings";
 import { drawMap, drawPlan, getMapNextChange } from "./Farm.canvas";
+import { createFarmClock } from "./Farm.clock";
 import { applyItem } from "./Farm.edit";
 import { getPlanNotice } from "./Farm.notice";
 import { createFarmPointer } from "./Farm.pointer";
@@ -215,13 +215,11 @@ export default function Farm(props: IProps) {
       : getPlanNextChange(state, buildingPreview());
   });
 
-  const clock = createMapClock(
-    () => earliestChange([mapNextChange(), planNextChange()]),
-    builds.nextChange,
-  );
-  const mapTime = createFrameTime(clock.motionTime, mapNextChange);
-  const planTime = createFrameTime(clock.motionTime, planNextChange);
-  const buildTime = createFrameTime(clock.time, builds.nextChange);
+  const { buildTime, clock, mapTime, planTime } = createFarmClock({
+    build: builds.nextChange,
+    map: mapNextChange,
+    plan: planNextChange,
+  });
 
   const planNotice = createMemo(() => {
     const state = previewState();

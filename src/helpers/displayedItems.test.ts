@@ -1,11 +1,13 @@
 import { sameItemImages } from "../__helpers__/itemImages";
 import { testFarmMap } from "../__mocks__/testFarmMap";
+import { mockTintCanvas } from "../__mocks__/testTint";
 import { items } from "../data/game/items.json";
-import { getPedestalDisplay, getSignDisplay } from "./displayedItems";
+import { getSignDisplay } from "./displayedItems";
 import { describeEarlyEnds } from "./earlyEndReasons";
 import { checkEquipmentDrag, equipmentForRegion } from "./equipmentPlacement";
 import { canHold, getHolderKind } from "./holders";
 import type { ICurrentItems } from "./itemPlacement";
+import { getHandItems, previewItems } from "./itemPreview";
 import { getThingTiles } from "./planThings";
 import { planRegionErase } from "./regionErase";
 import { renderHeldToContext } from "./renderHeld";
@@ -120,6 +122,30 @@ function drawCallsOf(equipment: IInstalledEquipment[], date = 5) {
   return drawImage.mock.calls.map((call) => call.slice(1));
 }
 
+function signDrawsOf(equipmentId: string) {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    drawImage: vi.fn(),
+    fillRect: vi.fn(),
+  } as unknown as CanvasRenderingContext2D);
+  const itemsImage = document.createElement("canvas");
+  const context = { globalAlpha: 1 } as CanvasRenderingContext2D;
+  const draws: unknown[][] = [];
+
+  context.drawImage = vi.fn((...args: unknown[]) => {
+    draws.push([args[0] === itemsImage, context.globalAlpha, ...args.slice(5)]);
+  });
+
+  renderHeldToContext(
+    context,
+    itemsImage,
+    heldOn(equipmentId, 5, signTile),
+    signOn(0),
+    { date: 5 },
+  );
+
+  return { context, draws };
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -145,6 +171,9 @@ describe("the signs and the Item Pedestal of the game data", () => {
     ["a floor", "flooring", true],
     ["a sign", "sign", true],
     ["a hat", "cowboy_hat", true],
+    ["a ring", "small_glow_ring", true],
+    ["a tool", "watering_can", true],
+    ["a weapon", "iron_dirk", true],
   ])("tells that a sign takes %s", (_, equipmentId, expected) => {
     expect(canHold(signOn(0), thing(equipmentId, signTile, 0))).toBe(expected);
   });
@@ -160,10 +189,24 @@ describe("the signs and the Item Pedestal of the game data", () => {
     ["a piece of furniture", "oak_chair", false],
     ["an Item Pedestal", "item_pedestal", false],
     ["a hat, which is not an object", "cowboy_hat", false],
+    ["a ring, which is not an object", "amethyst_ring", false],
+    ["a tool, which is not an object", "axe", false],
+    ["a weapon, which is not an object", "iron_dirk", false],
   ])("tells if an Item Pedestal takes %s", (_, equipmentId, expected) => {
     expect(canHold(pedestalOn(0), thing(equipmentId, pedestalTile, 0))).toBe(
       expected,
     );
+  });
+
+  it.each([
+    ["a held-only object", "wine", true],
+    ["a ring, which is not an object", "amethyst_ring", false],
+    ["a tool, which is not an object", "watering_can", false],
+    ["a weapon, which is not an object", "iron_dirk", false],
+  ])("tells if a table takes %s", (_, equipmentId, expected) => {
+    expect(
+      canHold(thing("oak_table", signTile, 0), thing(equipmentId, signTile, 0)),
+    ).toBe(expected);
   });
 });
 
@@ -221,7 +264,15 @@ describe("a thing put in a sign or on an Item Pedestal", () => {
   });
 
   it("refuses on an Item Pedestal an item that it does not take (🚫)", () => {
-    ["wine", "torch", "oak_chair", "cowboy_hat"].forEach((equipmentId) => {
+    [
+      "wine",
+      "torch",
+      "oak_chair",
+      "cowboy_hat",
+      "amethyst_ring",
+      "axe",
+      "iron_dirk",
+    ].forEach((equipmentId) => {
       const check = drag(
         inHand(equipmentId),
         cursorOn(pedestalTile),
@@ -329,6 +380,75 @@ describe("a thing put in a sign or on an Item Pedestal", () => {
   });
 });
 
+describe("a ring, a tool or a weapon in hand", () => {
+  const otherSignTile = { x: 12, y: 20 };
+
+  it.each(["small_glow_ring", "watering_can", "iron_dirk"])(
+    "shows %s in the sign under the cursor in the preview, and puts it there with a click",
+    (equipmentId) => {
+      const plan = planOf(signOn(0));
+      const inSign = heldOn(equipmentId, 5, signTile);
+      const preview = previewItems({
+        currentItems: plan,
+        date: 5,
+        farmMap: testFarmMap,
+        region: cursorOn(signTile),
+        selectedItem: inHand(equipmentId),
+      });
+
+      expect(preview?.placed).toEqual([inSign]);
+      expect(getHandItems(preview).equipment).toEqual(byTile([inSign]));
+      expect(
+        drag(inHand(equipmentId), cursorOn(signTile), 5, plan)
+          .installableEquipment,
+      ).toEqual([inSign]);
+    },
+  );
+
+  it("fills each sign of a drag, and puts nothing on the ground between them (🚫)", () => {
+    const check = drag(
+      inHand("iron_dirk"),
+      { x1: 12, x2: 10, y1: 20, y2: 20 },
+      5,
+      planOf(signOn(0), thing("sign", otherSignTile, 0)),
+    );
+
+    expect(check.installableEquipment).toEqual([
+      heldOn("iron_dirk", 5, signTile),
+      heldOn("iron_dirk", 5, otherSignTile),
+    ]);
+    expect(check.blockedTiles).toEqual([{ x: 11, y: 20 }]);
+  });
+
+  it("refuses a ring, a tool and a weapon on a table (🚫)", () => {
+    ["amethyst_ring", "axe", "iron_dirk"].forEach((equipmentId) => {
+      expect(
+        drag(
+          inHand(equipmentId),
+          cursorOn(signTile),
+          5,
+          planOf(thing("oak_table", signTile, 0)),
+        ).installableEquipment,
+      ).toEqual([]);
+    });
+  });
+
+  it("takes the ring first with an erase, and the sign with the next erase", () => {
+    const ring = heldOn("amethyst_ring", 3, signTile);
+    const plan = planOf(signOn(0), ring);
+    const first = planRegionErase(plan, testFarmMap, cursorOn(signTile), 6);
+    const second = planRegionErase(
+      { ...plan, currentEquipment: first.equipment },
+      testFarmMap,
+      cursorOn(signTile),
+      6,
+    );
+
+    expect(first.erasedItems).toEqual([ring]);
+    expect(second.erasedItems).toEqual([signOn(0)]);
+  });
+});
+
 describe("drawing a thing in a sign", () => {
   it.each([
     [
@@ -361,6 +481,42 @@ describe("drawing a thing in a sign", () => {
       { height: 11, width: 11, x: 163, y: 312 },
       { height: 11, width: 11, x: 163, y: 313 },
     ],
+    [
+      "a ring in the place of a ring, 2 screen pixels left of an object, then half a pixel up and left by its menu offset",
+      "small_glow_ring",
+      { height: 12, width: 12, x: 161, y: 312 },
+      { height: 12, width: 12, x: 161, y: 313 },
+    ],
+    [
+      "a tool in the place of an object",
+      "axe",
+      { height: 12, width: 12, x: 162, y: 312 },
+      { height: 12, width: 12, x: 162, y: 313 },
+    ],
+    [
+      "a watering can 3 pixels up, by its menu offset",
+      "watering_can",
+      { height: 12, width: 12, x: 162, y: 309 },
+      { height: 12, width: 12, x: 162, y: 310 },
+    ],
+    [
+      "a weapon in the place of an object",
+      "claymore",
+      { height: 12, width: 12, x: 162, y: 312 },
+      { height: 12, width: 12, x: 162, y: 313 },
+    ],
+    [
+      "a dagger up and to the right, by its menu offset",
+      "iron_dirk",
+      { height: 12, width: 12, x: 164, y: 310 },
+      { height: 12, width: 12, x: 164, y: 311 },
+    ],
+    [
+      "a slingshot 0.75 of a pixel up, by its menu offset",
+      "slingshot",
+      { height: 12, width: 12, x: 162, y: 311 },
+      { height: 12, width: 12, x: 162, y: 312 },
+    ],
   ])("draws %s, at whole pixels", (_, equipmentId, front, back) => {
     const display = getSignDisplay(heldOn(equipmentId, 5, signTile), signTile);
 
@@ -380,35 +536,20 @@ describe("drawing a thing in a sign", () => {
   });
 
   it("draws the black copy from the black silhouette of the items image at 0.45 alpha, then the item over it", () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-      drawImage: vi.fn(),
-      fillRect: vi.fn(),
-    } as unknown as CanvasRenderingContext2D);
-    const itemsImage = document.createElement("canvas");
-    const context = { globalAlpha: 1 } as CanvasRenderingContext2D;
-    const draws: unknown[][] = [];
-
-    context.drawImage = vi.fn((...args: unknown[]) => {
-      draws.push([
-        args[0] === itemsImage,
-        context.globalAlpha,
-        ...args.slice(5),
-      ]);
-    });
-
-    renderHeldToContext(
-      context,
-      itemsImage,
-      heldOn("parsnip", 5, signTile),
-      signOn(0),
-      { date: 5 },
-    );
+    const { context, draws } = signDrawsOf("parsnip");
 
     expect(draws).toEqual([
       [false, 0.45, 162, 313, 12, 12],
       [true, 1, 162, 312, 12, 12],
     ]);
     expect(context.globalAlpha).toBe(1);
+  });
+
+  it("moves the item and its black copy by the menu offset of the item", () => {
+    expect(signDrawsOf("iron_dirk").draws).toEqual([
+      [false, 0.45, 164, 311, 12, 12],
+      [true, 1, 164, 310, 12, 12],
+    ]);
   });
 
   it("sorts the thing over the sign, in the row of the sign", () => {
@@ -420,31 +561,145 @@ describe("drawing a thing in a sign", () => {
   });
 });
 
+const lookOf = (rect: TSpriteRect | undefined): TSpriteRect => {
+  const [x, y] = rect ?? [0, 0];
+
+  return [x, y, 8, 8];
+};
+
+function clothesDrawsOf(held: IInstalledEquipment, time?: number) {
+  const { context: tint } = mockTintCanvas();
+  const itemsImage = document.createElement("canvas");
+  const context = { globalAlpha: 1 } as CanvasRenderingContext2D;
+  const draws: unknown[][] = [];
+
+  context.drawImage = vi.fn((...args: unknown[]) => {
+    draws.push([args[0] === itemsImage, context.globalAlpha, ...args.slice(1)]);
+  });
+  renderHeldToContext(context, itemsImage, held, signOn(0), {
+    date: 5,
+    time,
+  });
+
+  return { draws, tint };
+}
+
+describe("a shirt, pants or boots in a sign", () => {
+  const shirtSkin = items.shirt.skins.shirt_1001;
+
+  it.each(["shirt", "baggy_pants", "work_boots"])(
+    "puts %s in the sign under the cursor",
+    (equipmentId) => {
+      expect(
+        drag(inHand(equipmentId), cursorOn(signTile), 5, planOf(signOn(0)))
+          .installableEquipment,
+      ).toEqual([heldOn(equipmentId, 5, signTile)]);
+    },
+  );
+
+  it.each(["oak_table", "item_pedestal"])(
+    "refuses a shirt, pants and boots on a %s (🚫)",
+    (holderId) => {
+      ["shirt", "baggy_pants", "work_boots"].forEach((equipmentId) => {
+        expect(
+          drag(
+            inHand(equipmentId),
+            cursorOn(signTile),
+            5,
+            planOf(thing(holderId, signTile, 0)),
+          ).installableEquipment,
+        ).toEqual([]);
+      });
+    },
+  );
+
+  it.each([
+    [
+      "the 8 by 8 front of a shirt at the scale of an object",
+      "shirt",
+      { height: 6, width: 6, x: 165, y: 315 },
+      { height: 6, width: 6, x: 165, y: 316 },
+    ],
+    [
+      "pants at the scale of an object",
+      "baggy_pants",
+      { height: 12, width: 12, x: 162, y: 312 },
+      { height: 12, width: 12, x: 162, y: 313 },
+    ],
+    [
+      "boots half a pixel up and left, by their menu offset",
+      "work_boots",
+      { height: 12, width: 12, x: 162, y: 312 },
+      { height: 12, width: 12, x: 162, y: 312 },
+    ],
+  ])("draws %s, in the place of an object", (_, equipmentId, front, back) => {
+    const held = heldOn(equipmentId, 5, signTile);
+
+    expect(getSignDisplay(held, signTile)).toEqual({
+      back,
+      front,
+      sprite: items[equipmentId].skins[held.skin]?.icon,
+    });
+  });
+
+  it("draws the black copy of a shirt in 2 passes, its plain front and then its mask front, and then its icon in the colour of no dye", () => {
+    const { draws } = clothesDrawsOf(heldOn("shirt", 5, signTile));
+    const back = [165, 316, 6, 6];
+
+    expect(draws).toEqual([
+      [false, 0.45, ...lookOf(shirtSkin?.shirt?.plain), ...back],
+      [false, 0.45, ...lookOf(shirtSkin?.shirt?.mask), ...back],
+      [true, 1, ...(shirtSkin?.icon ?? []), 165, 315, 6, 6],
+    ]);
+  });
+
+  it("draws 1 black copy of pants and boots", () => {
+    ["baggy_pants", "work_boots"].forEach((equipmentId) => {
+      const { draws } = clothesDrawsOf(heldOn(equipmentId, 5, signTile));
+
+      expect(draws.map(([isItems, alpha]) => [isItems, alpha])).toEqual([
+        [false, 0.45],
+        [true, 1],
+      ]);
+    });
+  });
+
+  it("draws a prismatic shirt with a black copy, and its plain front and its mask front in the colour of the time", () => {
+    const prismatic = heldOn("prismatic_shirt", 5, signTile);
+    const prismaticSkin = items.prismatic_shirt.skins.prismatic_shirt_1223;
+    const { draws, tint } = clothesDrawsOf(prismatic, 4500);
+
+    expect(draws.map((draw) => draw.slice(0, 2))).toEqual([
+      [false, 0.45],
+      [false, 0.45],
+      [true, 1],
+      [false, 1],
+    ]);
+    expect(draws[2]?.slice(2, 6)).toEqual(lookOf(prismaticSkin?.shirt?.plain));
+    expect(tint.putImageData.mock.lastCall?.[0]).toEqual({
+      data: Uint8ClampedArray.from([0, 255, 0, 255]),
+    });
+  });
+
+  it("draws prismatic pants from their sprite before the colour, in the colour of the time", () => {
+    const prismatic = heldOn("prismatic_pants", 5, signTile);
+    const { draws, tint } = clothesDrawsOf(prismatic, 4500);
+
+    expect(
+      tint.drawImage.mock.calls.map((call: unknown[]) => call.slice(1)),
+    ).toContainEqual([
+      ...(items.prismatic_pants.skins.prismatic_pants?.pants?.icon ?? []),
+      0,
+      0,
+      16,
+      16,
+    ]);
+    expect(draws.at(-1)?.slice(0, 2)).toEqual([false, 1]);
+  });
+});
+
 describe("drawing a thing on an Item Pedestal", () => {
   const shadow = items.item_pedestal.skins.item_pedestal?.pedestal?.heldShadow;
-
-  it("draws an object 1.2 tiles up, on the shadow of the game, at whole pixels", () => {
-    expect(
-      getPedestalDisplay(
-        heldOn("parsnip_seeds", 5, pedestalTile),
-        pedestalOn(0),
-      ),
-    ).toEqual({
-      object: {
-        offset: { x: 192, y: 301 },
-        sprite: items.parsnip_seeds.skins.parsnip_seeds?.icon,
-      },
-      shadow: { offset: { x: 194, y: 312 }, sprite: shadow },
-    });
-  });
-
-  it("draws a big craftable 1 tile higher, with no shadow", () => {
-    expect(
-      getPedestalDisplay(heldOn("keg", 5, pedestalTile), pedestalOn(0)),
-    ).toEqual({
-      object: { offset: { x: 192, y: 285 }, sprite: items.keg.skins.keg?.icon },
-    });
-  });
 
   it("draws the shadow, then the object, over the pedestal", () => {
     const [sx, sy, width, height] =

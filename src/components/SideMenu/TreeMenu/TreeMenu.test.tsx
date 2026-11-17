@@ -246,7 +246,7 @@ describe("<TreeMenu />", () => {
       expect(
         lookRows().map(
           (row) =>
-            row.querySelector<HTMLElement>(".sdv-list-item-icon > .FitSprite")
+            row.querySelector<HTMLElement>(".sdv-list-item-icon > .PanelIcon")
               ?.style.width,
         ),
       ).toEqual(["16px", "16px", "16px"]);

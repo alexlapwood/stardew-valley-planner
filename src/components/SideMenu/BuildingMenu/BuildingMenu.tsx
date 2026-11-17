@@ -1,23 +1,21 @@
 import cn from "clsx";
 import { createSignal, For, Show } from "solid-js";
 
-import { buildings } from "../../../data/game/buildings.json";
-import { atlasSprite } from "../../../helpers/atlas";
-import { getBackgroundPieces } from "../../../helpers/buildingBackgrounds";
 import {
+  getSkinKeys,
   getSkinName,
   hasSkins,
   stepSkin,
 } from "../../../helpers/buildingSkins";
 import { getBuildingTooltip } from "../../../helpers/buildingTooltip";
 import { getSeasonName } from "../../../helpers/date";
-import { getBuildingSprite } from "../../../helpers/defaultBuildings";
 import BigText from "../../BigText/BigText";
-import FitSprite from "../../FitSprite/FitSprite";
 import Tooltip from "../../Tooltip/Tooltip";
 import { buildingRows, type IBuildingRow, paintRow } from "../buildingRows";
+import PanelIcon from "../PanelIcon/PanelIcon";
 import { getShownBuildingSkin } from "../sideMenuItems";
-import PaintMenu from "./PaintMenu/PaintMenu";
+import { getBuildingLook, getBuildingLooks } from "./buildingIconLooks";
+import PaintRow from "./PaintRow/PaintRow";
 
 interface IProps {
   date: number;
@@ -27,8 +25,6 @@ interface IProps {
   shownKeys?: ReadonlySet<string>;
 }
 
-const iconSize = 16;
-
 const skinSteps = [
   { label: "Previous look", name: "previous", step: -1 },
   { label: "Next look", name: "next", step: 1 },
@@ -37,25 +33,21 @@ const skinSteps = [
 const hasSkinPicker = ({ buildingId, item }: IBuildingRow) =>
   item?.type === "building" && hasSkins(buildingId);
 
-const paintItem: ISelectedItem = { id: paintRow.key, type: "paint" };
+const getLooks = (row: IBuildingRow) =>
+  getBuildingLooks(
+    row.buildingId,
+    hasSkinPicker(row) ? getSkinKeys(row.buildingId) : [row.lookKey],
+  );
 
 export default function BuildingMenu(props: IProps) {
   const [pickedSkins, setPickedSkins] = createSignal<
     Readonly<Partial<Record<string, string>>>
   >({});
-  const [brushColors, setBrushColors] = createSignal<TBrushColors>({});
 
   const isSelected = ({ item }: IBuildingRow) =>
     item !== undefined &&
     props.selectedItem?.type === item.type &&
     props.selectedItem.id === item.id;
-
-  const isPaintSelected = () => props.selectedItem?.type === paintItem.type;
-
-  const selectPaint = (colors = brushColors()) => {
-    setBrushColors(colors);
-    props.selectItem({ ...paintItem, colors });
-  };
 
   const getShownSkin = (row: IBuildingRow) =>
     hasSkinPicker(row)
@@ -77,23 +69,12 @@ export default function BuildingMenu(props: IProps) {
       ? []
       : getBuildingTooltip({ ...row.item, skin: getShownSkin(row) });
 
-  // As in the game menu, the icon has the background layers under the sprite
-  // (SV › Building.drawInMenu).
-  const getIcon = (row: IBuildingRow) => {
-    const building = buildings[row.buildingId];
-    const season = getSeasonName(props.date);
-    const lookKey = getShownSkin(row) ?? row.lookKey;
-    const { offset, rect } = getBuildingSprite(building, season, lookKey);
-
-    return {
-      ...atlasSprite("buildings", rect),
-      under: getBackgroundPieces(building, season, lookKey).map((piece) => ({
-        ...atlasSprite("buildings", piece.sprite),
-        dx: piece.offset.x - offset.x,
-        dy: piece.offset.y - offset.y,
-      })),
-    };
-  };
+  const getLook = (row: IBuildingRow) =>
+    getBuildingLook(
+      row.buildingId,
+      getSeasonName(props.date),
+      getShownSkin(row) ?? row.lookKey,
+    );
 
   // As for an item, picking a skin also selects the row, so the next click on
   // the farm uses that skin.
@@ -113,27 +94,11 @@ export default function BuildingMenu(props: IProps) {
 
   return (
     <div class="BuildingMenu">
-      <div classList={{ hidden: props.shownKeys?.has(paintRow.key) === false }}>
-        <div
-          class={cn("sdv-list-item", { selected: isPaintSelected() })}
-          data-testid={paintRow.key}
-          onClick={() => {
-            selectPaint();
-          }}
-        >
-          <div class="sdv-list-item-icon">
-            <span aria-hidden="true" class="BuildingMenu--paint-icon">
-              🎨
-            </span>
-          </div>
-          <div>
-            <BigText>{paintRow.name}</BigText>
-          </div>
-        </div>
-        <Show when={isPaintSelected()}>
-          <PaintMenu changeColors={selectPaint} colors={brushColors()} />
-        </Show>
-      </div>
+      <PaintRow
+        isHidden={props.shownKeys?.has(paintRow.key) === false}
+        selectItem={props.selectItem}
+        selectedItem={props.selectedItem}
+      />
       <For each={buildingRows}>
         {(row) => {
           let rowRef: HTMLDivElement | undefined;
@@ -158,7 +123,7 @@ export default function BuildingMenu(props: IProps) {
                 ref={rowRef}
               >
                 <div class="sdv-list-item-icon">
-                  <FitSprite {...getIcon(row)} size={iconSize} />
+                  <PanelIcon look={getLook(row)} looks={getLooks(row)} />
                 </div>
                 <div class={hasSkinPicker(row) ? "flex" : undefined}>
                   <BigText>{getName(row)}</BigText>

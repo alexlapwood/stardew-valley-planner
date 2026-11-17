@@ -11,12 +11,21 @@ exports[`<EquipmentMenuItem /> > renders correctly 1`] = `
         class="sdv-list-item-icon"
       >
         <div
-          style="height: 16px; transform: scale(0.5); transform-origin: top center; white-space: nowrap; width: 16px;"
+          class="PanelIcon"
+          style="height: 16px; overflow: hidden; position: relative; width: 16px;"
         >
           <div
-            class="sprite"
-            style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -96px -64px; height: 32px; width: 16px;"
-          />
+            style="position: absolute; transform-origin: top left; left: 4px; top: 0px; transform: scale(0.5);"
+          >
+            <div
+              style="left: 0px; position: absolute; top: 0px;"
+            >
+              <div
+                class="sprite"
+                style="display: inline-block; vertical-align: top; background-image: url("images/game/items.png"); background-position: -96px -64px; height: 32px; width: 16px;"
+              />
+            </div>
+          </div>
         </div>
       </div>
       <div
