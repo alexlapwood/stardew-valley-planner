@@ -186,16 +186,66 @@ describe("previewErase on a bush of the farm map", () => {
 describe("getEraseMarks", () => {
   const preview: IErasePreview = {
     emptyTiles: [{ x: 1, y: 1 }],
+    endTiles: [{ x: 7, y: 2 }],
     goneItems: [table],
     goneTiles: [{ x: 2, y: 1 }],
     wholeTiles: [{ x: 3, y: 5 }],
   };
 
-  it("puts all the tiles at the top: the grey tiles, then the red tiles of the things that go and of the things that go as a whole", () => {
+  it("puts all the tiles at the top: the grey tiles, then the red tiles of the things that go and of the things that go as a whole, then the amber tiles of the things that end (⏳)", () => {
     expect(getEraseMarks(preview)).toEqual([
       { colour: "grey", depth: "top", tile: { x: 1, y: 1 } },
       { colour: "red", depth: "top", tile: { x: 2, y: 1 } },
       { colour: "red", depth: "top", tile: { x: 3, y: 5 } },
+      { colour: "amber", depth: "top", tile: { x: 7, y: 2 } },
+    ]);
+  });
+});
+
+const treeOn = (
+  treeId: string,
+  { x, y }: IFarmTile,
+  datePlanted: number,
+): IPlantedTree => ({ datePlanted, treeId, type: "tree", x, y });
+
+describe("previewErase on a full-grown wild tree that lets a tree grow which keeps the tree of a tapper small", () => {
+  // The oak at 8, 20 keeps the maple at 9, 21 small, so the oak at 10, 20
+  // grows on day 5, and takes the tapper of day 12. The erase of the first
+  // oak on day 3 lets the maple grow, which keeps the other oak small.
+  const tappedTile = { x: 10, y: 20 };
+  const tapper: IInstalledEquipment = {
+    ...table,
+    dateInstalled: 12,
+    equipmentId: "tapper",
+    skin: "tapper",
+    slot: "tapper",
+    ...tappedTile,
+  };
+  const plan: ICurrentItems = {
+    currentBuildings: [],
+    currentCrops: {
+      20: {
+        8: [treeOn("oak_tree", { x: 8, y: 20 }, 0)],
+        10: [treeOn("oak_tree", tappedTile, 5)],
+      },
+      21: { 9: [treeOn("maple_tree", { x: 9, y: 21 }, 2)] },
+    },
+    currentEquipment: { 20: { 10: [tapper] } },
+  };
+
+  it("gives the tile of the tapper in the region, where the oak is not yet, as an amber end tile and not as a grey empty tile", () => {
+    const preview = previewErase(
+      plan,
+      testFarmMap,
+      3,
+      { x1: 8, x2: 10, y1: 20, y2: 20 },
+      pickAxe,
+    );
+
+    expect(preview === undefined ? [] : getEraseMarks(preview)).toEqual([
+      { colour: "grey", depth: "top", tile: { x: 9, y: 20 } },
+      { colour: "red", depth: "top", tile: { x: 8, y: 20 } },
+      { colour: "amber", depth: "top", tile: tappedTile },
     ]);
   });
 });

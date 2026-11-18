@@ -1,5 +1,6 @@
 import type { IDaySpan } from "./daySpan";
 import {
+  findEndedThings,
   findNewThingCauses,
   getFirstCutDay,
   type IEndCause,
@@ -260,16 +261,30 @@ export function getShownDays(plan: IPlanThings, thing: TPlanThing): IDaySpan {
   return withCut(thing, getCutDay(plan, thing));
 }
 
+// The day that a later thing, the end of its holder or a small tree ends the
+// thing, when that day is before its stored end and its natural end.
+export function getEarlyEndDay(plan: IPlanThings, thing: TPlanThing) {
+  return getEarlierEnd(thing, getCutDay(plan, thing));
+}
+
+// The things of the plan that a thing of the plan ends on its start day.
+export function findThingsEndedBy(plan: IPlanThings, thing: TPlanThing) {
+  return findEndedThings(getBuildingCuts(plan), thing);
+}
+
+// All the later things that end a thing which is not in the plan yet, on any
+// day.
+function findNewThingEnds(plan: IPlanThings, thing: TPlanThing) {
+  return findNewThingCauses(getBuildingCuts(plan), thing);
+}
+
 // The days that a thing which is not in the plan yet shows once it goes down,
 // with the same cuts as the things of the plan.
 export function getNewThingDays(
   plan: IPlanThings,
   thing: TPlanThing,
 ): IDaySpan {
-  return withCut(
-    thing,
-    getFirstCutDay(findNewThingCauses(getBuildingCuts(plan), thing)),
-  );
+  return withCut(thing, getFirstCutDay(findNewThingEnds(plan, thing)));
 }
 
 // cause is the first of the later things that end a thing which is not in
@@ -284,7 +299,7 @@ export function findEarlyEnd(
   plan: IPlanThings,
   thing: TPlanThing,
 ): IEarlyEnd | undefined {
-  const causes = findNewThingCauses(getBuildingCuts(plan), thing);
+  const causes = findNewThingEnds(plan, thing);
   const day = getEarlierEnd(thing, getFirstCutDay(causes));
   const firstCauses = causes.filter((cause) => cause.day === day);
   const tiles = new Map(

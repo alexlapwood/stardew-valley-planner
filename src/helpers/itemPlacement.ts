@@ -42,11 +42,13 @@ type TTileRule<T> = (
 // start day of the item is in its way, so the item ends no thing on its own
 // tiles. A new wild tree can still keep a tree beside it small, which ends
 // the tapper on that tree (tapperCuts). currentItems are the things as they
-// show.
+// show, and isReplaced finds the old things that the item takes the place of,
+// which are not in its way.
 function findInTheWayAt(
   currentItems: ICurrentItems,
   farmItem: TFarmItem,
   tile: IFarmTile,
+  isReplaced: (old: TFarmItem) => boolean = () => false,
 ): TPlanThing | undefined {
   const date = getStartDay(farmItem);
   const buildings = currentItems.currentBuildings ?? [];
@@ -54,8 +56,8 @@ function findInTheWayAt(
     isOnDay(days, date) && isInTheWayOf(old, farmItem, tile);
 
   return (
-    getFarmItemsOn(currentItems, tile).find((old) =>
-      isInTheWay(old, getFarmItemDays(old)),
+    getFarmItemsOn(currentItems, tile).find(
+      (old) => !isReplaced(old) && isInTheWay(old, getFarmItemDays(old)),
     ) ??
     buildings.find(
       (old) =>
@@ -66,9 +68,13 @@ function findInTheWayAt(
   );
 }
 
-export function findInTheWay(currentItems: ICurrentItems, farmItem: TFarmItem) {
+export function findInTheWay(
+  currentItems: ICurrentItems,
+  farmItem: TFarmItem,
+  isReplaced?: (old: TFarmItem) => boolean,
+) {
   for (const tile of getThingTiles(farmItem)) {
-    const old = findInTheWayAt(currentItems, farmItem, tile);
+    const old = findInTheWayAt(currentItems, farmItem, tile, isReplaced);
 
     if (old !== undefined) {
       return old;

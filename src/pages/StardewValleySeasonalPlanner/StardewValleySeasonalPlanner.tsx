@@ -2,8 +2,11 @@ import "./StardewValleySeasonalPlanner.css";
 
 import {
   type Component,
+  createEffect,
+  createResource,
   createSignal,
   type JSX,
+  on,
   onMount,
   Show,
 } from "solid-js";
@@ -16,6 +19,8 @@ import { isInSeasonInHand } from "../../components/SideMenu/cropRows";
 import SideMenu from "../../components/SideMenu/SideMenu";
 import Toolbar from "../../components/Toolbar/Toolbar";
 import { findAtlas } from "../../helpers/atlas";
+import { hasCuttableBushes } from "../../helpers/bushReturn";
+import { loadFarmMap } from "../../helpers/farmMapLoader";
 import { pickEquipment, turnItemInHand } from "../../helpers/handTurn";
 import {
   date,
@@ -55,6 +60,20 @@ export const StardewValleySeasonalPlanner: Component<Props> = ({
   const [loadingMessage, setLoadingMessage] = createSignal("loading...");
   const [selectedItem, setSelectedItem] = createSignal<ISelectedItem>();
   const [toolbarsDisabled, setToolbarsDisabled] = createSignal(false);
+  const [farmMap] = createResource(
+    () => planStore.planInfo()?.farm,
+    loadFarmMap,
+  );
+  const hasBushRow = () =>
+    farmMap.error === undefined && hasCuttableBushes(farmMap());
+
+  createEffect(
+    on(hasBushRow, (hasRow) => {
+      if (!hasRow && selectedItem()?.type === "bush") {
+        setSelectedItem(undefined);
+      }
+    }),
+  );
 
   function changeDate(date: number) {
     const currentItem = selectedItem();
@@ -155,6 +174,7 @@ export const StardewValleySeasonalPlanner: Component<Props> = ({
                 <div style={{ width: "200px" }}>
                   <SideMenu
                     date={date()}
+                    hasBushRow={hasBushRow()}
                     itemsImage={findAtlas(images(), "items")}
                     selectBuilding={(buildingId: string, skin?: string) => {
                       setSelectedItem({

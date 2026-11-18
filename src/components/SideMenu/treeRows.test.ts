@@ -1,8 +1,10 @@
 import {
+  bushRow,
   getMatchingTreeLooks,
   getShownTreeLook,
   getTreeLookName,
   getTreeLooks,
+  getTreeRowKeys,
   searchTreeRowKeys,
   treeRowKeys,
 } from "./treeRows";
@@ -33,6 +35,27 @@ describe("treeRowKeys", () => {
       "pomegranate",
       "tea_bush",
     ]);
+  });
+});
+
+describe("getTreeRowKeys", () => {
+  it("is the tree rows on a farm with no bush that the game can cut", () => {
+    expect(getTreeRowKeys(false)).toBe(treeRowKeys);
+  });
+
+  it("has the Bush row A-Z with the trees on a farm with a bush that the game can cut", () => {
+    const rowKeys = getTreeRowKeys(true);
+
+    expect(rowKeys.slice(0, 5)).toEqual([
+      "apple",
+      "apricot",
+      "banana",
+      bushRow.key,
+      "cherry",
+    ]);
+    expect(rowKeys.filter((rowKey) => rowKey !== bushRow.key)).toEqual(
+      treeRowKeys,
+    );
   });
 });
 
@@ -97,6 +120,17 @@ describe("searchTreeRowKeys", () => {
   it("finds every row with no search, and none when nothing matches", () => {
     expect(searchTreeRowKeys("")).toEqual(treeRowKeys);
     expect(searchTreeRowKeys("parsnip")).toEqual([]);
+  });
+
+  it("finds the Bush row by its name only on a farm that has it", () => {
+    expect(searchTreeRowKeys("BUSH", true)).toEqual([
+      bushRow.key,
+      "green_rain_tree",
+      "tea_bush",
+    ]);
+    expect(searchTreeRowKeys("BUSH")).toEqual(["green_rain_tree", "tea_bush"]);
+    expect(searchTreeRowKeys("", true)).toEqual(getTreeRowKeys(true));
+    expect(searchTreeRowKeys("oak", true)).toEqual(["oak_tree"]);
   });
 });
 

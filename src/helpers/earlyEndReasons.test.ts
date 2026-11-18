@@ -1,5 +1,7 @@
-import { describeEarlyEnds } from "./earlyEndReasons";
+import { planBush } from "../__helpers__/bushes";
+import { describeEarlyEnds, describeEraseEnds } from "./earlyEndReasons";
 import type { IEndCause } from "./endCauses";
+import type { IEraseEnd } from "./eraseEnds";
 import type { TPlanThing } from "./planThings";
 import type { IEarlyEnd } from "./shownDays";
 import { getTooltipText } from "./tooltip";
@@ -98,6 +100,7 @@ describe("describeEarlyEnds for 1 thing", () => {
     ["🌱", crop(0, 0)],
     ["🌳", tree("apple", 0, 0)],
     ["🌿", tree("tea_bush", 0, 0)],
+    ["🌿", planBush("medium", { x: 0, y: 0 })],
     ["🪵", woodFence(0, 0)],
     ["🧱", equipment("flooring", "wood_floor", 0, 0)],
     ["🪑", equipment("oak_chair", "oak_chair", 0, 0)],
@@ -240,10 +243,12 @@ describe("describeEarlyEnds for a drag", () => {
     ["crops", (x) => crop(x, 0)],
     ["trees", (x) => tree("apple", x, 0)],
     ["tea bushes", (x) => tree("tea_bush", x, 0)],
+    ["bushes", (x) => planBush("medium", { x: x * 2, y: 0 })],
     ["fences", (x) => equipment("fence", "gate", x, 0)],
     ["floors", (x) => equipment("flooring", "wood_floor", x, 0)],
     ["pieces of furniture", (x) => equipment("oak_chair", "oak_chair", x, 0)],
     ["items", (x) => equipment("scarecrow", "scarecrow", x, 0)],
+    ["tappers", (x) => equipment("heavy_tapper", "heavy_tapper", x, 0)],
     ["grass tiles", (x) => equipment("grass_starter", "grass_starter", x, 0)],
   ])("names the new things %s", (plural, thingAt) => {
     const newThings = [thingAt(0), thingAt(1), thingAt(2)];
@@ -255,5 +260,186 @@ describe("describeEarlyEnds for a drag", () => {
         endAt(newThings[2], coop, 10),
       ])[0],
     ).toBe(`⏳ 2 of 3 ${plural} end early`);
+  });
+});
+
+const bushAt = (size: TBushSize, x: number) => planBush(size, { x, y: 0 });
+
+describe("describeEarlyEnds for a drag of map bushes", () => {
+  const barn = building("barn", 0, 0, 10);
+  const parsnipOn19 = crop(0, 0, 19);
+
+  it("counts the bushes of a group with the plural of their size name when all are 1 size", () => {
+    const bushes = [
+      bushAt("medium", 0),
+      bushAt("medium", 2),
+      bushAt("medium", 4),
+    ];
+
+    expect(
+      linesOf(bushes, [
+        endAt(bushes[0], barn, 10),
+        endAt(bushes[1], barn, 10),
+        endAt(bushes[2], parsnipOn19, 19),
+      ]).slice(1),
+    ).toEqual([
+      "🏡 Barn · Sp 11 · 2 Medium Bushes",
+      "🌱 Parsnip · Sp 20 · 1 Medium Bush",
+    ]);
+  });
+
+  it('counts the bushes of a group as "bushes" when the drag has more than 1 size', () => {
+    const bushes = [
+      bushAt("medium", 0),
+      bushAt("small", 2),
+      bushAt("large", 3),
+    ];
+
+    expect(
+      linesOf(bushes, [
+        endAt(bushes[0], barn, 10),
+        endAt(bushes[1], barn, 10),
+        endAt(bushes[2], parsnipOn19, 19),
+      ]),
+    ).toEqual([
+      "⏳ 3 of 3 bushes end early",
+      "🏡 Barn · Sp 11 · 2 bushes",
+      "🌱 Parsnip · Sp 20 · 1 bush",
+    ]);
+  });
+});
+
+const tapperOn = (x: number, dateInstalled: number, equipmentId = "tapper") =>
+  equipment(equipmentId, equipmentId, x, 0, dateInstalled);
+
+function endOf(
+  thing: IInstalledEquipment,
+  reason: IEraseEnd["reason"] = "smallTree",
+  holder: IEraseEnd["holder"] = tree("oak_tree", thing.x, thing.y, 0),
+): IEraseEnd {
+  return { holder, reason, thing };
+}
+
+const eraseLinesOf = (ends: readonly IEraseEnd[]) =>
+  describeEraseEnds(ends).map((line) => getTooltipText([line]));
+
+const tableOn = (x: number) => equipment("oak_table", "oak_table", x, 0, 0);
+
+describe("describeEraseEnds for the things that an erase removes but does not take", () => {
+  it("gives no lines when the erase removes no thing", () => {
+    expect(eraseLinesOf([])).toEqual([]);
+  });
+
+  it("names 1 tapper that is removed, and says that its tree stays small", () => {
+    expect(eraseLinesOf([endOf(tapperOn(0, 12))])).toEqual([
+      "🗑️ A Tapper is removed",
+      "🌳 Its tree stays small",
+    ]);
+  });
+
+  it("names 1 tapper that is removed, and says that its tree goes", () => {
+    expect(eraseLinesOf([endOf(tapperOn(0, 12), "holder")])).toEqual([
+      "🗑️ A Tapper is removed",
+      "🌳 Its tree goes",
+    ]);
+  });
+
+  it("names the holder that goes of a held thing that is not a tapper", () => {
+    expect(
+      eraseLinesOf([
+        endOf(equipment("wine", "wine", 0, 0, 12), "holder", tableOn(0)),
+      ]),
+    ).toEqual(["🗑️ A Wine is removed", "🪑 Its table goes"]);
+  });
+
+  it("names the holders that go of more held things in the plural, because each has its own holder", () => {
+    expect(
+      eraseLinesOf(
+        [0, 1].map((x) =>
+          endOf(equipment("wine", "wine", x, 0, 12), "holder", tableOn(x)),
+        ),
+      ),
+    ).toEqual(["🗑️ 2 items are removed", "🪑 Their tables go · 2 Wine"]);
+  });
+
+  it("gives no start day, also for a start day that is not in the year on view", () => {
+    expect(eraseLinesOf([endOf(tapperOn(0, nextYear + 12))])[0]).toBe(
+      "🗑️ A Tapper is removed",
+    );
+  });
+
+  it("gives the count of more tappers, and 1 line for all the start days of a cause", () => {
+    expect(
+      eraseLinesOf(
+        [tapperOn(0, 14), tapperOn(1, 12), tapperOn(2, nextYear + 12)].map(
+          (tapper) => endOf(tapper),
+        ),
+      ),
+    ).toEqual([
+      "🗑️ 3 tappers are removed",
+      "🌳 Their trees stay small · 3 Tapper",
+    ]);
+  });
+
+  it('counts a Tapper and a Heavy Tapper as "tappers"', () => {
+    expect(
+      eraseLinesOf([
+        endOf(tapperOn(0, 12)),
+        endOf(tapperOn(1, 12, "heavy_tapper")),
+      ]),
+    ).toEqual([
+      "🗑️ 2 tappers are removed",
+      "🌳 Their trees stay small · 2 tappers",
+    ]);
+  });
+
+  it("gives 1 line for each cause, in the order of the first end of each, and the singular for a cause of 1 thing", () => {
+    expect(
+      eraseLinesOf([
+        endOf(tapperOn(0, 14), "holder"),
+        endOf(tapperOn(1, 12)),
+        endOf(tapperOn(2, 12), "holder"),
+      ]),
+    ).toEqual([
+      "🗑️ 3 tappers are removed",
+      "🌳 Their trees go · 2 Tapper",
+      "🌳 Its tree stays small · 1 Tapper",
+    ]);
+  });
+
+  it('counts a tapper and a thing of another kind as "items"', () => {
+    expect(
+      eraseLinesOf([
+        endOf(tapperOn(0, 12), "holder"),
+        endOf(equipment("wine", "wine", 5, 0, 12), "holder", tableOn(5)),
+      ]),
+    ).toEqual([
+      "🗑️ 2 items are removed",
+      "🌳 Its tree goes · 1 item",
+      "🪑 Its table goes · 1 item",
+    ]);
+  });
+
+  it("gives the first 3 causes, and the count of the others", () => {
+    const sign = equipment("sign", "wood_sign", 6, 0, 0);
+    const pedestal = equipment("item_pedestal", "item_pedestal", 7, 0, 0);
+    const wineIn = ({ x }: IInstalledEquipment) =>
+      equipment("wine", "wine", x, 0, 12);
+
+    expect(
+      eraseLinesOf([
+        endOf(tapperOn(0, 12)),
+        endOf(tapperOn(1, 12), "holder"),
+        ...[tableOn(5), sign, pedestal].map((holder) =>
+          endOf(wineIn(holder), "holder", holder),
+        ),
+      ]),
+    ).toEqual([
+      "🗑️ 5 items are removed",
+      "🌳 Its tree stays small · 1 item",
+      "🌳 Its tree goes · 1 item",
+      "🪑 Its table goes · 1 item",
+      "+ 2 more",
+    ]);
   });
 });

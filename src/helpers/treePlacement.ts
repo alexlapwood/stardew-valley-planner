@@ -20,6 +20,7 @@ import {
   type IPlacementDays,
 } from "./placementRules";
 import { getNewThingDays, getShownPlan } from "./shownDays";
+import { createTappedTreeCheck } from "./tappedTrees";
 import { getGrowthBlockersOn } from "./treeGrowth";
 import { getWildTreeGrowth, orderNewWildTrees } from "./wildTreeGrowth";
 import { getWildTreeGap } from "./wildTreePlacement";
@@ -147,28 +148,73 @@ function getTreeGap(
   };
 }
 
+function toShownTree(
+  plantedTree: IPlantedTree,
+  { lastDay }: IDaySpan,
+): IPlantedTree {
+  return lastDay === undefined
+    ? plantedTree
+    : { ...plantedTree, dateDestroyed: lastDay + 1 };
+}
+
+type TTappedTreeCheck = ReturnType<typeof createTappedTreeCheck>;
+
+// A tree of the drag grows or stays small with the trees of the drag before
+// it, so the tapped trees need all of them. A tree that a later thing ends
+// changes no growth after its end. shownTrees are the placed trees as they
+// show.
+function placeTrees(
+  treesToPlant: readonly IPlantedTree[],
+  mapPlan: ICurrentItems & { farmMap: IFarmMap },
+  keepsTappedTrees: TTappedTreeCheck,
+) {
+  const { farmMap } = mapPlan;
+  const currentItems = getShownPlan(mapPlan);
+  const shownTrees: IPlantedTree[] = [];
+  const dragged = placeAlongDrag(treesToPlant, {
+    canPlace: (treeToPlant, placedInDrag) => {
+      const days = getNewThingDays(mapPlan, treeToPlant);
+      const check: ITreeCheck = {
+        currentItems,
+        days,
+        farmMap,
+        placedInDrag,
+        tree: trees[treeToPlant.treeId],
+        treeToPlant,
+      };
+      const shownTree = toShownTree(treeToPlant, days);
+      const canPlace =
+        treeRules.every((rule) => rule(check)) &&
+        keepsTappedTrees([...shownTrees, shownTree]);
+
+      if (canPlace) {
+        shownTrees.push(shownTree);
+      }
+
+      return canPlace;
+    },
+    gap: getTreeGap(treesToPlant, currentItems, farmMap),
+  });
+
+  return { ...dragged, shownTrees };
+}
+
+const keepsAll: TTappedTreeCheck = () => true;
+
+// A growth check of all the trees costs as much as a check of 1 tree, and
+// most drags keep every tapped tree full-grown, so each tree gets its own
+// check only when the whole drag does not.
 export function checkTreesToPlant(
   treesToPlant: readonly IPlantedTree[],
   plan: ICurrentItems,
   farmMap: IFarmMap,
 ) {
   const mapPlan = { ...plan, farmMap };
-  const currentItems = getShownPlan(mapPlan);
-  const { placed, refused, skipped } = placeAlongDrag(treesToPlant, {
-    canPlace: (treeToPlant, placedInDrag) => {
-      const check: ITreeCheck = {
-        currentItems,
-        days: getNewThingDays(mapPlan, treeToPlant),
-        farmMap,
-        placedInDrag,
-        tree: trees[treeToPlant.treeId],
-        treeToPlant,
-      };
-
-      return treeRules.every((rule) => rule(check));
-    },
-    gap: getTreeGap(treesToPlant, currentItems, farmMap),
-  });
+  const keepsTappedTrees = createTappedTreeCheck(mapPlan);
+  const unchecked = placeTrees(treesToPlant, mapPlan, keepsAll);
+  const { placed, refused, skipped } = keepsTappedTrees(unchecked.shownTrees)
+    ? unchecked
+    : placeTrees(treesToPlant, mapPlan, keepsTappedTrees);
 
   return {
     plantableTrees: orderNewWildTrees(plan.currentCrops, placed),

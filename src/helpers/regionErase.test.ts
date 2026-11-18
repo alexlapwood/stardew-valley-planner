@@ -80,6 +80,8 @@ function takenInTurn(plan: ICurrentItems, tile: IFarmTile, turns: number) {
 const planOfBushes = (...bushes: IPlantedBush[]) =>
   planWith({ currentCrops: { 40: { 20: bushes } } });
 
+const onTile = ({ x, y }: IFarmTile) => ({ x1: x, x2: x, y1: y, y2: y });
+
 describe("planRegionErase", () => {
   it("leaves the plan that it reads as it is, because the preview runs it for each frame", () => {
     const crop = parsnip(19, 0);
@@ -319,6 +321,62 @@ describe("planRegionErase", () => {
       });
 
       expect(takenInTurn(plan, { x: 35, y: 48 }, 2)).toEqual([[barn], [rug]]);
+    });
+  });
+
+  describe("with a thing that ended an earlier thing", () => {
+    it("keeps the end of a Keg put down before a later Chest on its tile, when the erase takes the Chest out of the plan", () => {
+      const laterChest = chest(21, 20);
+      const keg = { ...chest(21, 5), equipmentId: "keg", skin: "keg" };
+      const plan = planWith({
+        currentEquipment: { 40: { 21: [laterChest, keg] } },
+      });
+
+      const erase = planRegionErase(
+        plan,
+        farmMap,
+        onTile({ x: 21, y: 40 }),
+        20,
+      );
+
+      expect(erase.erasedItems).toEqual([laterChest]);
+      expect(erase.equipment).toEqual({ 40: { 21: [endedOn(keg, 20)] } });
+      expect(keg.dateDestroyed).toBeUndefined();
+    });
+
+    describe("on grass under a later barn", () => {
+      // The barn at 34, 47 covers x 34-40 and y 47-50.
+      const barn: IPlannedBuilding = {
+        buildingId: "barn",
+        datePlaced: 20,
+        x: 34,
+        y: 47,
+      };
+      const grass: IInstalledEquipment = {
+        ...chest(35, 5, 48),
+        equipmentId: "grass_starter",
+        skin: "grass_starter",
+      };
+      const plan = planWith({
+        currentBuildings: [barn],
+        currentEquipment: { 48: { 35: [grass] } },
+      });
+      const onGrass = onTile(grass);
+
+      it("ends the grass on the day of the barn, when the erase takes the barn out of the plan on that day", () => {
+        const erase = planRegionErase(plan, farmMap, onGrass, 20);
+
+        expect(erase.erasedBuildings).toEqual([barn]);
+        expect(erase.buildings).toEqual([]);
+        expect(erase.equipment).toEqual({ 48: { 35: [endedOn(grass, 20)] } });
+      });
+
+      it("changes nothing for the grass when the erase ends the barn on a later day", () => {
+        const erase = planRegionErase(plan, farmMap, onGrass, 25);
+
+        expect(erase.buildings).toEqual([endedOn(barn, 25)]);
+        expect(erase.equipment).toBe(plan.currentEquipment);
+      });
     });
   });
 

@@ -5,7 +5,7 @@ import { trees } from "../data/game/trees.json";
 import { getTierOn } from "./buildingTiers";
 import { getBushKind } from "./bushes";
 import { isFurnitureItem } from "./furniture";
-import { getHolderKind, type THolderKind } from "./holders";
+import { getHolderKind, isTapper, type THolderKind } from "./holders";
 import { getItem, getItemSkin, isFenceItem, isFloorItem } from "./items";
 import { isBuilding, isGrassThing, type TPlanThing } from "./planThings";
 
@@ -19,24 +19,33 @@ type TThingKind =
   | "giantCrop"
   | "grass"
   | "item"
+  | "tapper"
+  | "teaBush"
   | "tree";
 
 interface IKindWords {
   icon: string;
+  one: string;
   plural: string;
 }
 
 export const kindWords: Record<TThingKind, IKindWords> = {
-  building: { icon: "🏡", plural: "buildings" },
-  bush: { icon: "🌿", plural: "tea bushes" },
-  crop: { icon: "🌱", plural: "crops" },
-  fence: { icon: "🪵", plural: "fences" },
-  floor: { icon: "🧱", plural: "floors" },
-  furniture: { icon: "🪑", plural: "pieces of furniture" },
-  giantCrop: { icon: "🎃", plural: "giant crops" },
-  grass: { icon: "🌾", plural: "grass tiles" },
-  item: { icon: "📦", plural: "items" },
-  tree: { icon: "🌳", plural: "trees" },
+  building: { icon: "🏡", one: "building", plural: "buildings" },
+  bush: { icon: "🌿", one: "bush", plural: "bushes" },
+  crop: { icon: "🌱", one: "crop", plural: "crops" },
+  fence: { icon: "🪵", one: "fence", plural: "fences" },
+  floor: { icon: "🧱", one: "floor", plural: "floors" },
+  furniture: {
+    icon: "🪑",
+    one: "piece of furniture",
+    plural: "pieces of furniture",
+  },
+  giantCrop: { icon: "🎃", one: "giant crop", plural: "giant crops" },
+  grass: { icon: "🌾", one: "grass tile", plural: "grass tiles" },
+  item: { icon: "📦", one: "item", plural: "items" },
+  tapper: { icon: "📦", one: "tapper", plural: "tappers" },
+  teaBush: { icon: "🌿", one: "tea bush", plural: "tea bushes" },
+  tree: { icon: "🌳", one: "tree", plural: "trees" },
 };
 
 const holderWords: Record<THolderKind, string> = {
@@ -64,7 +73,11 @@ export function getKind(thing: TPlanThing): TThingKind {
   }
 
   if (thing.type === "tree") {
-    return trees[thing.treeId].type === "teaBush" ? "bush" : "tree";
+    return trees[thing.treeId].type === "teaBush" ? "teaBush" : "tree";
+  }
+
+  if (isTapper(thing)) {
+    return "tapper";
   }
 
   if (isFurnitureItem(thing.equipmentId)) {
@@ -80,6 +93,16 @@ export function getKind(thing: TPlanThing): TThingKind {
   }
 
   return isFenceItem(thing.equipmentId) ? "fence" : "item";
+}
+
+// An erase can end things of more than 1 kind, as a tapper and a piece of
+// furniture on a table, and the player holds all of them, so they are items.
+export function getKindWords(things: readonly TPlanThing[]) {
+  const [kind, ...otherKinds] = things.map(getKind);
+
+  return kind !== undefined && otherKinds.every((other) => other === kind)
+    ? kindWords[kind]
+    : kindWords.item;
 }
 
 // date picks the tier of a building.
@@ -113,8 +136,9 @@ export function getName(thing: TPlanThing, date: number) {
   );
 }
 
-// The line names the kind of the holder, not its skin, as "Its table goes".
-export function describeHolderGoes(holder: TPlanThing) {
+// The word names the kind of the holder, not its skin, as "table". Each
+// holder word takes an "s" for more than 1 (tables).
+export function getHolderWord(holder: TPlanThing, count = 1) {
   const kind =
     !isBuilding(holder) &&
     holder.type !== "bush" &&
@@ -122,9 +146,14 @@ export function describeHolderGoes(holder: TPlanThing) {
     holder.type !== "giantCrop"
       ? getHolderKind(holder)
       : undefined;
+  const word = kind === undefined ? "holder" : holderWords[kind];
 
+  return count === 1 ? word : `${word}s`;
+}
+
+export function describeHolderGoes(holder: TPlanThing) {
   return {
     icon: kindWords[getKind(holder)].icon,
-    text: `Its ${kind === undefined ? "holder" : holderWords[kind]} goes`,
+    text: `Its ${getHolderWord(holder)} goes`,
   };
 }

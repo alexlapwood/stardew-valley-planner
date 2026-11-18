@@ -10,7 +10,8 @@ interface IPlannedUpgrade {
 // look, in date order. Each colour paint is a later change of colours, in
 // date order. A starter building is on the farm when the game starts, so the
 // player does not pay for it (SV › Farm.onNewGame). dateDestroyed is the day
-// of the erase that demolishes it.
+// of the erase that demolishes it, or the end that a later thing gave it
+// before an erase took that thing away (keptEnds).
 interface IPlannedBuilding {
   buildingId: string;
   colorPaints?: IPlannedColorPaint[];
@@ -84,9 +85,9 @@ interface IPlantedGiantCrop {
 }
 
 // A bush of the farm map, which the game makes with the farm, before the
-// first day. The plan has no way to put a bush down. The game cannot cut a
-// bush that is not destroyable (SV › Bush.isDestroyable), so no erase and no
-// later thing ends it.
+// first day. The plan puts a bush down only on its tile of the farm map, from
+// day 0 (bushReturn). The game cannot cut a bush that is not destroyable
+// (SV › Bush.isDestroyable), so no erase and no later thing ends it.
 interface IPlantedBush extends IFarmBush {
   dateDestroyed?: number;
   datePlanted: number;
@@ -100,8 +101,10 @@ type TPlantedItem =
   | IPlantedGiantCrop
   | IPlantedTree;
 
-// dateDestroyed is the day of the erase that ends the thing. The plan stores
-// no other end, because a later thing on the tile ends it (shownDays).
+// dateDestroyed is the day of the erase that ends the thing, or the end that a
+// later thing gave it before an erase took that thing away (keptEnds). The
+// plan stores no other end, because a later thing on the tile ends it
+// (shownDays).
 type TFarmItem = TPlantedItem | IInstalledEquipment;
 
 // The places of the parts of a plant in the parts of its skin (plantParts),
@@ -167,6 +170,7 @@ interface ISelectedItem {
   turn?: number;
   type:
     | "building"
+    | "bush"
     | "crop"
     | "equipment"
     | "giantCrop"

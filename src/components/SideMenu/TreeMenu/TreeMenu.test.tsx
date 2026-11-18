@@ -3,7 +3,8 @@ import { type ComponentProps, createSignal } from "solid-js";
 
 import { readTooltip } from "../../../__helpers__/tooltip";
 import { wildTree } from "../../../__helpers__/trees";
-import { treeRowKeys } from "../treeRows";
+import { bushes as bushKinds } from "../../../data/game/bushes.json";
+import { bushRow, treeRowKeys } from "../treeRows";
 import TreeMenu from "./TreeMenu";
 
 type TMenuProps = ComponentProps<typeof TreeMenu>;
@@ -28,11 +29,15 @@ function renderTreeMenu(props: Partial<TMenuProps> = {}) {
   const selectTree = vitest.fn((treeId: string) => {
     setSelectedItem({ id: treeId, type: "tree" });
   });
+  const selectBush = vitest.fn(() => {
+    setSelectedItem({ id: "bush", type: "bush" });
+  });
 
   const result = render(() => (
     <TreeMenu
       date={spring}
       openDropdownId={openDropdownId()}
+      selectBush={selectBush}
       selectTree={selectTree}
       selectedItem={selectedItem()}
       setOpenDropdownId={setOpenDropdownId}
@@ -40,7 +45,7 @@ function renderTreeMenu(props: Partial<TMenuProps> = {}) {
     />
   ));
 
-  return { ...result, selectedItem, selectTree };
+  return { ...result, selectBush, selectedItem, selectTree };
 }
 
 function tooltip(treeId: string, date: number) {
@@ -66,6 +71,10 @@ function greenRainRow() {
   }
 
   return row;
+}
+
+function bushRowOf() {
+  return screen.getByTestId(`tree--${bushRow.key}`);
 }
 
 function openLooks() {
@@ -194,6 +203,51 @@ describe("<TreeMenu />", () => {
       expect(readTooltip(row)).toBeNull();
     },
   );
+
+  describe("Bush", () => {
+    it("has no row on a farm with no bush that the game can cut", () => {
+      renderTreeMenu();
+
+      expect(screen.queryByTestId(`tree--${bushRow.key}`)).toBeNull();
+    });
+
+    it("has a row A-Z with the trees, with the icon of a medium bush in the season, and no tooltip", () => {
+      renderTreeMenu({ date: fall, hasBushRow: true });
+
+      expect(rows().map(readName).slice(2, 5)).toEqual([
+        "Banana",
+        "Bush",
+        "Cherry",
+      ]);
+      expect(iconPosition(bushRowOf())).toBe(
+        spritePosition(bushKinds.medium.sprite.seasons?.fall ?? [0, 0, 0, 0]),
+      );
+      expect(readTooltip(bushRowOf())).toBeNull();
+    });
+
+    it("puts the bush in hand, and shows the row picked while it is in hand", () => {
+      const { selectBush, selectedItem } = renderTreeMenu({ hasBushRow: true });
+
+      fireEvent.click(bushRowOf());
+
+      expect(selectBush).toHaveBeenCalledOnce();
+      expect(selectedItem()).toEqual({ id: "bush", type: "bush" });
+      expect(bushRowOf().classList).toContain("selected");
+
+      fireEvent.click(screen.getByTestId("tree--apple"));
+
+      expect(bushRowOf().classList).not.toContain("selected");
+    });
+
+    it("hides its row when the search does not find it", () => {
+      renderTreeMenu({
+        hasBushRow: true,
+        shownRowKeys: new Set(["apple"]),
+      });
+
+      expect(bushRowOf().parentElement?.classList).toContain("hidden");
+    });
+  });
 
   it("never shows profit", () => {
     renderTreeMenu();

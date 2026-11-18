@@ -5,6 +5,7 @@ import {
   isTooClose,
 } from "./endRules";
 import { findStoredHolder } from "./holderFinds";
+import { getDoorTile } from "./plannedBuildings";
 import {
   getStartDay,
   getThingTiles,
@@ -89,6 +90,49 @@ export function findNewThingCauses(found: IBuildingCuts, thing: TPlanThing) {
   }
 
   return causes;
+}
+
+// The things of the plan that a thing ends on its own start day, the other way
+// round from findNewThingCauses. A holder ends what it holds when it goes, not
+// when it starts, so a held thing is not here for its holder.
+export function findEndedThings(found: IBuildingCuts, thing: TPlanThing) {
+  const { buildings, itemCuts } = found;
+  const ended = new Set<TPlanThing>();
+  const thingsOn = (tile: IFarmTile) => [
+    ...thingsAt(itemCuts.items, tile),
+    ...thingsAt(buildings, tile),
+  ];
+
+  getThingTiles(thing).forEach((tile) => {
+    thingsOn(tile).forEach((earlier) => {
+      if (isEndedOnTile(earlier, thing, tile)) {
+        ended.add(earlier);
+      }
+    });
+  });
+
+  if (isBuilding(thing)) {
+    const doorTile = getDoorTile(thing);
+
+    if (doorTile !== undefined) {
+      thingsOn(doorTile).forEach((earlier) => {
+        if (isEndedAtDoor(earlier, thing, doorTile)) {
+          ended.add(earlier);
+        }
+      });
+    }
+  } else if (thing.type === "tree") {
+    forEachTreeNear(itemCuts.items, thing, (earlier) => {
+      if (
+        thing.datePlanted > earlier.datePlanted &&
+        isTooClose(earlier, thing)
+      ) {
+        ended.add(earlier);
+      }
+    });
+  }
+
+  return [...ended];
 }
 
 export function getFirstCutDay(causes: readonly IEndCause[]) {

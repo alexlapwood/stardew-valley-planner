@@ -44,9 +44,25 @@ export function getTreeLookName(treeId: string) {
   return getTreeLook(treeId)?.name ?? trees[treeId].name;
 }
 
-export const treeRowKeys: readonly string[] = Object.keys(treeLooks).toSorted(
-  (a, b) => compareNames(getTreeRowName(a), getTreeRowName(b)),
+// The Bush row puts back the bushes of the farm map (bushReturn), so the tab
+// has it only on a farm with a bush that the game can cut.
+export const bushRow = { key: "bush", name: "Bush" };
+
+const getRowName = (rowKey: string) =>
+  rowKey === bushRow.key ? bushRow.name : getTreeRowName(rowKey);
+
+const sortRowKeys = (rowKeys: readonly string[]) =>
+  rowKeys.toSorted((a, b) => compareNames(getRowName(a), getRowName(b)));
+
+export const treeRowKeys: readonly string[] = sortRowKeys(
+  Object.keys(treeLooks),
 );
+
+const treeAndBushRowKeys = sortRowKeys([...treeRowKeys, bushRow.key]);
+
+export function getTreeRowKeys(hasBushRow: boolean) {
+  return hasBushRow ? treeAndBushRowKeys : treeRowKeys;
+}
 
 // A look has only a short name, such as "Fern", so a search for the name of
 // the row finds all of its looks.
@@ -58,11 +74,16 @@ export function getMatchingTreeLooks(rowKey: string, search: string) {
     : looks.filter((treeId) => matchesSearch(getTreeLookName(treeId), search));
 }
 
+const matchesRow = (rowKey: string, search: string) =>
+  rowKey === bushRow.key
+    ? matchesSearch(bushRow.name, search)
+    : getMatchingTreeLooks(rowKey, search).length > 0;
+
 // The game lets a sapling or a seed be planted in any season, so the list does
 // not change with the date.
-export function searchTreeRowKeys(search: string) {
-  return treeRowKeys.filter(
-    (rowKey) => getMatchingTreeLooks(rowKey, search).length > 0,
+export function searchTreeRowKeys(search: string, hasBushRow = false) {
+  return getTreeRowKeys(hasBushRow).filter((rowKey) =>
+    matchesRow(rowKey, search),
   );
 }
 

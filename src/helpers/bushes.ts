@@ -78,7 +78,7 @@ export function findBushOn(
   return undefined;
 }
 
-export function getBushSprite(bush: IFarmBush, season: string) {
+export function getBushSprite(bush: Pick<IFarmBush, "size">, season: string) {
   const { offset, seasons, sprite } = getBushKind(bush).sprite;
 
   return { offset, rect: seasons?.[season] ?? sprite };

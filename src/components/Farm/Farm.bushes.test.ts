@@ -4,6 +4,7 @@ import { makeTestFarmMapFile } from "../../__mocks__/testFarmMap";
 import { bushes as bushKinds } from "../../data/game/bushes.json";
 import { atlasUrls, findAtlas } from "../../helpers/atlas";
 import { decodeFarmMap } from "../../helpers/farmMap";
+import { ghostAlpha, redGhostAlpha } from "../../helpers/renderBushGhosts";
 import { getPassCanvas } from "../../helpers/renderFarmMap";
 import { getRedTint } from "../../helpers/silhouette";
 import { drawPlan } from "./Farm.canvas";
@@ -29,8 +30,9 @@ const mockContext = {
 const medium = planBush("medium", { x: 10, y: 20 });
 const fixedSmall = planBush("small", { x: 15, y: 20 }, { destroyable: false });
 
-function makeScene(): IFarmScene {
+function makeScene(mapBushes: IFarmBush[] = []): IFarmScene {
   const file = makeTestFarmMapFile(40, 40);
+  file.farm.bushes = mapBushes;
   file.farm.spots = {
     farmhouse: { height: 5, width: 9, x: 30, y: 33 },
     greenhouse: { height: 6, width: 7, x: 30, y: 20 },
@@ -61,7 +63,9 @@ interface IDrawOptions {
   date?: number;
   equipment?: IInstalledEquipment[];
   highlightedRegion?: { x1: number; x2: number; y1: number; y2: number };
+  mapBushes?: IFarmBush[];
   selectedItem?: ISelectedItem;
+  trees?: IPlantedTree[];
 }
 
 const shadowRects = new Set(
@@ -95,10 +99,12 @@ function draw({
   date = 0,
   equipment = [],
   highlightedRegion,
+  mapBushes,
   selectedItem,
+  trees = [],
 }: IDrawOptions = {}) {
   const equipmentByTile: IFarmEquipment = {};
-  const scene = makeScene();
+  const scene = makeScene(mapBushes);
 
   drawImage.mockClear();
   equipment.forEach((installed) => {
@@ -109,7 +115,7 @@ function draw({
   });
   drawPlan(document.createElement("canvas"), {
     buildings: [],
-    crops: byTile<TPlantedItem>(bushes),
+    crops: byTile<TPlantedItem>([...bushes, ...trees]),
     date,
     equipment: equipmentByTile,
     highlightedRegion,
@@ -308,5 +314,182 @@ describe("drawPlan with the bushes of the farm map", () => {
 
     expect(names).toContain("grey 15,20");
     expect(names.filter((name) => name.startsWith("red"))).toEqual([]);
+  });
+});
+
+const cursorOn = (x: number) => ({ x1: x, x2: x, y1: 20, y2: 20 });
+
+const markNames = (names: readonly string[]) =>
+  names.filter((name) => /^(red|green|grey|amber)/u.test(name));
+
+describe("drawPlan with the Bush row in hand", () => {
+  const bushInHand: ISelectedItem = { id: "bush", type: "bush" };
+  const mapBushes: IFarmBush[] = [
+    { destroyable: true, size: "medium", x: 10, y: 20 },
+    { destroyable: false, size: "small", x: 15, y: 20 },
+  ];
+  const onMediumBush = { x1: 11, x2: 11, y1: 20, y2: 20 };
+
+  // An erase on day 0 took the medium bush out of the plan.
+  const ghostOptions: IDrawOptions = {
+    bushes: [fixedSmall],
+    mapBushes,
+    selectedItem: bushInHand,
+  };
+
+  // A chest on day 0 is on a tile of the medium bush.
+  const redGhostOptions: IDrawOptions = {
+    ...ghostOptions,
+    equipment: [chest(11, 20)],
+  };
+
+  it("draws the missing bush that the game can cut as a faint ghost, with no shadow", () => {
+    const { bushAlphas, names } = drawWithBushAlphas(ghostOptions);
+
+    expect(bushAlphas.toSorted((a, b) => a - b)).toEqual([ghostAlpha, 1]);
+    expect(names.filter((name) => name === "shadow")).toHaveLength(1);
+  });
+
+  it("draws no ghost when the Bush row is not in hand", () => {
+    const { bushAlphas } = drawWithBushAlphas({
+      ...ghostOptions,
+      selectedItem: { id: "sprinkler", type: "equipment" },
+    });
+
+    expect(bushAlphas).toEqual([1]);
+  });
+
+  it("draws the ghost under the cursor as the bush that the click puts back: its full sprite and its shadow, over green tiles", () => {
+    const { bushAlphas, names } = drawWithBushAlphas({
+      ...ghostOptions,
+      highlightedRegion: onMediumBush,
+    });
+
+    expect(bushAlphas).toEqual([1, 1]);
+    expect(names.filter((name) => name === "shadow")).toHaveLength(2);
+    expect(names.filter((name) => name.startsWith("green"))).toEqual([
+      "green 10,20",
+      "green 11,20",
+    ]);
+    expect(names.indexOf("green 11,20")).toBeLessThan(names.indexOf("bush"));
+  });
+
+  it.each([
+    ["a tile with no bush", 5],
+    ["a bush that is still on the farm", 15],
+  ])(
+    "refuses the cursor on %s as other things in hand: the red box of a medium bush over all the map, and no bush in hand",
+    (_, x) => {
+      const { bushAlphas, names } = drawWithBushAlphas({
+        ...ghostOptions,
+        highlightedRegion: cursorOn(x),
+      });
+
+      expect(markNames(names)).toEqual([`red ${x},20`, `red ${x + 1},20`]);
+      expect(names.indexOf(`red ${x},20`)).toBeGreaterThan(
+        names.indexOf("above"),
+      );
+      expect(bushAlphas.toSorted((a, b) => a - b)).toEqual([ghostAlpha, 1]);
+      expect(names.filter((name) => name === "shadow")).toHaveLength(1);
+    },
+  );
+
+  // The apple at 12, 21 is beside 11, 20 of the medium bush.
+  it.each([
+    ["the cursor on", onMediumBush],
+    ["a drag over", { x1: 13, x2: 8, y1: 20, y2: 20 }],
+  ])(
+    "draws %s the ghost beside a fruit tree with amber blocker tiles over all the map: the tile of the bush beside the tree, and the tree",
+    (_, highlightedRegion) => {
+      const apple: IPlantedTree = {
+        datePlanted: 0,
+        treeId: "apple",
+        type: "tree",
+        x: 12,
+        y: 21,
+      };
+      const names = draw({
+        ...ghostOptions,
+        highlightedRegion,
+        trees: [apple],
+      });
+      const amber = names.filter((name) => name.startsWith("amber"));
+
+      expect(amber.toSorted()).toEqual(["amber 11,20", "amber 12,21"]);
+      expect(names.indexOf("amber 11,20")).toBeGreaterThan(
+        names.indexOf("above"),
+      );
+    },
+  );
+
+  it("keeps the ghost beside the cursor out of the red box", () => {
+    expect(
+      markNames(draw({ ...ghostOptions, highlightedRegion: cursorOn(9) })),
+    ).toEqual(["red 9,20"]);
+  });
+
+  it("draws a drag as a tree drag: green under the bush that comes back, red on a refused start, and grey on the other tiles", () => {
+    const { bushAlphas, names } = drawWithBushAlphas({
+      ...ghostOptions,
+      highlightedRegion: { x1: 13, x2: 8, y1: 20, y2: 20 },
+    });
+
+    expect(markNames(names).toSorted()).toEqual(
+      [
+        "green 10,20",
+        "green 11,20",
+        "grey 12,20",
+        "grey 13,20",
+        "red 8,20",
+        "red 9,20",
+      ].toSorted(),
+    );
+    expect(bushAlphas).toEqual([1, 1]);
+  });
+
+  it("draws the red tiles of a red ghost over all the map, also out of the box, and no bush in hand or green tile on it", () => {
+    const names = draw(redGhostOptions);
+    const hovered = draw({
+      ...redGhostOptions,
+      highlightedRegion: onMediumBush,
+    });
+
+    expect(names.slice(-2)).toEqual(["red 10,20", "red 11,20"]);
+    expect(names.indexOf("red 10,20")).toBeGreaterThan(names.indexOf("above"));
+    expect(hovered.filter((name) => /^(red|green)/u.test(name))).toEqual([
+      "red 10,20",
+      "red 11,20",
+    ]);
+    expect(hovered.filter((name) => name === "shadow")).toHaveLength(1);
+  });
+
+  it("draws a red ghost as the faint red copy of the bush", () => {
+    const bushesImage = findAtlas(mockImages, "bushes");
+    const redAlphas: number[] = [];
+
+    Object.defineProperty(bushesImage, "naturalHeight", {
+      configurable: true,
+      value: 16,
+    });
+    Object.defineProperty(bushesImage, "naturalWidth", {
+      configurable: true,
+      value: 16,
+    });
+
+    const redBushes = getRedTint(bushesImage);
+    const { bushAlphas } = drawWithBushAlphas(redGhostOptions);
+
+    drawImage.mockImplementation((image) => {
+      if (image === redBushes) {
+        redAlphas.push(mockContext.globalAlpha);
+      }
+    });
+    draw(redGhostOptions);
+    Reflect.deleteProperty(bushesImage, "naturalHeight");
+    Reflect.deleteProperty(bushesImage, "naturalWidth");
+
+    expect(redBushes).toBeDefined();
+    expect(redAlphas).toEqual([redGhostAlpha]);
+    expect(bushAlphas).toEqual([1]);
   });
 });

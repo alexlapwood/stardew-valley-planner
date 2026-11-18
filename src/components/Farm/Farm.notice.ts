@@ -1,10 +1,15 @@
 import { describeRefusal } from "../../helpers/buildingReasons";
 import type { TBuildingRefusal } from "../../helpers/buildingRules";
-import { describeEarlyEnds } from "../../helpers/earlyEndReasons";
+import {
+  describeEarlyEnds,
+  describeEraseEnds,
+} from "../../helpers/earlyEndReasons";
 import { previewItems } from "../../helpers/itemPreview";
+import { planRegionErase } from "../../helpers/regionErase";
 import { getShownPlan } from "../../helpers/shownDays";
 import { findSignTextOn } from "../../helpers/signText";
 import type { ITooltipLine } from "../../helpers/tooltip";
+import { pickAxe } from "./Farm.drag";
 import {
   getBuildingPreview,
   type IBuildingPreview,
@@ -24,12 +29,28 @@ function describeRefusalOf(refusal: TBuildingRefusal): ITooltipLine[] {
   return line === undefined ? [] : [line];
 }
 
+// An erase ends no thing that it does not take, but for the held things whose
+// holders it takes before their start day, and the tappers whose trees it
+// keeps small.
+function describeEraseEndsOf(
+  { currentItems, date, farmMap }: IPreviewState,
+  region: IRegion,
+): ITooltipLine[] {
+  return describeEraseEnds(
+    planRegionErase(currentItems, farmMap, region, date).ends,
+  );
+}
+
 function describeEarlyEndsOf(
   state: IPreviewState,
   region: IRegion,
   preview: IBuildingPreview | undefined,
 ): ITooltipLine[] {
   const { currentItems, date, farmMap, selectedItem } = state;
+
+  if (selectedItem?.type === "tool" && selectedItem.id === pickAxe.id) {
+    return describeEraseEndsOf(state, region);
+  }
 
   if (preview?.newBuilding !== undefined) {
     return preview.earlyEnd === undefined

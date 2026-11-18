@@ -6,7 +6,7 @@ import { forEachTileInRegion, getFarmItemDays } from "./farm";
 import { getFarmItemsOn, isFurnitureItem } from "./furniture";
 import { isFloorItem } from "./items";
 import { getBuildingDays, getFootprint } from "./plannedBuildings";
-import { isGrassThing } from "./planThings";
+import { getThingTiles, isGrassThing } from "./planThings";
 import { getShownPlan } from "./shownDays";
 import type { ITreeSchedule } from "./tree";
 import { getWildTreeSchedule } from "./wildTreeGrowth";
@@ -117,6 +117,69 @@ export function getGrowthBlockersOn(
     });
 
   return [...tiles.values()];
+}
+
+const growthReach = Math.max(
+  ...Object.values(trees).map((tree) =>
+    tree.type === "wildTree" ? 0 : (tree.placement.growthClearance ?? 0),
+  ),
+);
+
+function isStoppedBy(
+  plantedTree: IPlantedTree,
+  newThing: TFarmItem,
+  tile: IFarmTile,
+) {
+  const tree = trees[plantedTree.treeId];
+
+  if (tree.type === "wildTree") {
+    return false;
+  }
+
+  const { growthBlockers = [], growthClearance } = tree.placement;
+  const blockers: ReadonlySet<string> = new Set(growthBlockers);
+  const dx = Math.abs(tile.x - plantedTree.x);
+  const dy = Math.abs(tile.y - plantedTree.y);
+
+  return (
+    growthClearance !== undefined &&
+    blockers.has(getBlockerKind(newThing)) &&
+    dx + dy > 0 &&
+    Math.max(dx, dy) <= growthClearance
+  );
+}
+
+// The fruit trees of the plan on the date that new things would stop, with
+// the tiles of the new things beside them: each tile of the box of a new
+// thing is a blocker, as for a thing of the plan.
+export function findTreesStoppedOn(
+  plan: IGrowthPlan,
+  newThings: readonly TFarmItem[],
+  date: number,
+) {
+  const { currentCrops } = getShownPlan(plan);
+  const stoppedTrees = new Set<IPlantedTree>();
+  const blockerTiles = new Map<string, IFarmTile>();
+
+  newThings.forEach((newThing) => {
+    getThingTiles(newThing).forEach((tile) => {
+      forEachTileInRegion(squareAround(tile, growthReach), (x, y) => {
+        (currentCrops[y]?.[x] ?? [])
+          .filter(
+            (farmItem): farmItem is IPlantedTree =>
+              farmItem.type === "tree" &&
+              isOnDay(getFarmItemDays(farmItem), date) &&
+              isStoppedBy(farmItem, newThing, tile),
+          )
+          .forEach((plantedTree) => {
+            stoppedTrees.add(plantedTree);
+            blockerTiles.set(`${tile.x},${tile.y}`, tile);
+          });
+      });
+    });
+  });
+
+  return { blockerTiles: [...blockerTiles.values()], trees: [...stoppedTrees] };
 }
 
 function getBlockedSpans(spans: readonly IDaySpan[], from: number) {

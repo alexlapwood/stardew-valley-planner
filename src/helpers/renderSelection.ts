@@ -101,6 +101,16 @@ const gapMark = (tile: IFarmTile): TTileMark => ({
   tile,
 });
 
+// A tree of the plan that a new thing stops is amber, as a tree in hand that
+// a thing stops is.
+const getPlanTreeMarks = (
+  blocked: readonly TFarmItem[],
+  placed: ReadonlySet<string>,
+) =>
+  blocked
+    .filter((thing) => !placed.has(tileKey(thing)))
+    .map(({ x, y }) => warningMark("amber", { x, y }));
+
 // All the green tiles of a box go at the depth of the piece, also when it
 // does not go down. water is the farm water that a crab pot floats in.
 export function getItemMarks(
@@ -121,6 +131,7 @@ export function getItemMarks(
   const amber = new Set(
     [...preview.blocked, ...getEndTiles(preview.earlyEnds)].map(tileKey),
   );
+  const placed = new Set(preview.placedTiles.map(tileKey));
 
   return [
     ...preview.gapTiles.map(gapMark),
@@ -128,6 +139,7 @@ export function getItemMarks(
       getPlacedMark(tile, depthAt(tile), amber),
     ),
     ...preview.refusedTiles.map((tile) => warningMark("red", tile)),
+    ...getPlanTreeMarks(preview.blocked, placed),
   ];
 }
 

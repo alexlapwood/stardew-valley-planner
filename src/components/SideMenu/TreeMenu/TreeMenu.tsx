@@ -1,12 +1,15 @@
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 
-import { treeRowKeys } from "../treeRows";
+import { bushRow, getTreeRowKeys } from "../treeRows";
+import BushRow from "./BushRow/BushRow";
 import TreeMenuItem from "./TreeMenuItem/TreeMenuItem";
 
 interface IProps {
   date: number;
+  hasBushRow?: boolean;
   openDropdownId?: string;
   search?: string;
+  selectBush?: () => void;
   selectTree: (treeId: string) => void;
   selectedItem?: ISelectedItem;
   setOpenDropdownId: (dropdownId: string | undefined) => void;
@@ -20,24 +23,41 @@ interface IProps {
 const getDropdownId = (rowKey: string) => `tree--${rowKey}`;
 
 export default function TreeMenu(props: IProps) {
+  const isHidden = (rowKey: string) =>
+    props.shownRowKeys?.has(rowKey) === false;
+
   return (
     <div class="TreeMenu">
-      <For each={treeRowKeys}>
+      <For each={getTreeRowKeys(props.hasBushRow === true)}>
         {(rowKey) => (
-          <TreeMenuItem
-            date={props.date}
-            isHidden={props.shownRowKeys?.has(rowKey) === false}
-            isOpen={props.openDropdownId === getDropdownId(rowKey)}
-            rowKey={rowKey}
-            search={props.search}
-            selectTree={props.selectTree}
-            selectedItem={props.selectedItem}
-            setIsOpen={(isOpen) => {
-              props.setOpenDropdownId(
-                isOpen ? getDropdownId(rowKey) : undefined,
-              );
-            }}
-          />
+          <Show
+            fallback={
+              <TreeMenuItem
+                date={props.date}
+                isHidden={isHidden(rowKey)}
+                isOpen={props.openDropdownId === getDropdownId(rowKey)}
+                rowKey={rowKey}
+                search={props.search}
+                selectTree={props.selectTree}
+                selectedItem={props.selectedItem}
+                setIsOpen={(isOpen) => {
+                  props.setOpenDropdownId(
+                    isOpen ? getDropdownId(rowKey) : undefined,
+                  );
+                }}
+              />
+            }
+            when={rowKey === bushRow.key}
+          >
+            <BushRow
+              date={props.date}
+              isHidden={isHidden(rowKey)}
+              selectBush={() => {
+                props.selectBush?.();
+              }}
+              selectedItem={props.selectedItem}
+            />
+          </Show>
         )}
       </For>
     </div>

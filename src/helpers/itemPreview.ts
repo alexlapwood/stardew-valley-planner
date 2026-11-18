@@ -1,3 +1,4 @@
+import { checkBushesToPutBack } from "./bushReturn";
 import type { IDragRegion } from "./dragPlacement";
 import { checkEquipmentDrag, equipmentForRegion } from "./equipmentPlacement";
 import { forEachTileInRegion } from "./farm";
@@ -10,6 +11,7 @@ import { checkCropsToPlant, type ICurrentItems } from "./itemPlacement";
 import { getThingTiles } from "./planThings";
 import type { TPickRandom } from "./randomPicker";
 import { findEarlyEnd, type IEarlyEnd, type IPlanThings } from "./shownDays";
+import { findTreesStoppedOn } from "./treeGrowth";
 import { previewTreesToPlant, treesForRegion } from "./treePlacement";
 
 // pickRandom gives the random look of a thing, which only the sprite of the
@@ -24,8 +26,9 @@ export interface IItemRequest {
 }
 
 // placed are the things that the click puts down, and refused the others.
-// blocked are the placed trees that a thing beside them stops from growing
-// (treeGrowth), and blockerTiles are the tiles of those things. placedTiles
+// blocked are the trees that a thing beside them stops from growing
+// (treeGrowth): the placed trees, or the trees of the plan beside a placed
+// bush. blockerTiles are the tiles of the things beside them. placedTiles
 // and refusedTiles are the tiles that take the new things and that do not,
 // so a piece of furniture that does not go down can still show the good
 // tiles of its box. gapTiles are the tiles of the drag that get no thing
@@ -59,6 +62,24 @@ export function cropsForRegion(
   });
 
   return cropsToPlant;
+}
+
+// A bush that goes back is there from day 0, so it stops each fruit tree
+// beside it on the date from the first day of the tree.
+function checkBushes(
+  plan: IPlanThings,
+  region: IDragRegion,
+  date: number,
+): IItemCheck {
+  const check = checkBushesToPutBack(plan, region, date);
+  const stopped = findTreesStoppedOn(plan, check.placed, date);
+
+  return {
+    ...check,
+    blocked: stopped.trees,
+    blockerTiles: stopped.blockerTiles,
+    placedTiles: check.placed.flatMap(getThingTiles),
+  };
 }
 
 function checkItems({
@@ -131,6 +152,10 @@ function checkItems({
     };
   }
 
+  if (selectedItem.type === "bush") {
+    return checkBushes({ ...currentItems, farmMap }, region, date);
+  }
+
   if (selectedItem.type !== "equipment") {
     return undefined;
   }
@@ -153,7 +178,7 @@ function checkItems({
   };
 }
 
-// crops has the seeds, the saplings and the giant crops in hand.
+// crops has the seeds, the saplings, the giant crops and the bushes in hand.
 export interface IHandItems {
   crops: IFarmCrops;
   equipment: IFarmEquipment;

@@ -1,6 +1,9 @@
 import { planBush } from "../../__helpers__/bushes";
 import { testFarmMap as farmMap } from "../../__mocks__/testFarmMap";
+import { byTile, thing } from "../../__mocks__/testHolders";
 import type { ICurrentItems } from "../../helpers/itemPlacement";
+import { getEraseMarks, previewErase } from "../../helpers/renderErase";
+import { getTooltipText } from "../../helpers/tooltip";
 import {
   buildings,
   crops,
@@ -139,6 +142,29 @@ describe("eraseRegion with 2 layers on a tile", () => {
   });
 });
 
+const onDay10 = <T extends IInstalledEquipment>(thing: T): T => ({
+  ...thing,
+  dateInstalled: 10,
+});
+
+describe("eraseRegion on a thing that ended other things", () => {
+  // The barn at 10, 30 covers x 10-16 and y 30-33, and keeps the floors.
+  const tile = { x: 12, y: 31 };
+  const onTheTile = region(tile.x, tile.x, tile.y, tile.y);
+
+  it("takes out the grass that the barn cut on its day, with the barn, and keeps the floor that the barn kept", () => {
+    const grass = onDay10(installed("grass_starter", "grass_starter", tile));
+    const floor = onDay10(floorOn(tile));
+    setBuildings([{ buildingId: "barn", datePlaced: 10, x: 10, y: 30 }]);
+    setEquipment(onTile(grass, floor));
+
+    erase(onTheTile, 10);
+
+    expect(buildings()).toEqual([]);
+    expect(equipment()).toEqual(onTile(floor));
+  });
+});
+
 describe("eraseRegion on the farmhouse", () => {
   // The farmhouse of the test farm covers x 59-67 and y 12-16.
   const onHouse = region(62, 62, 14, 14);
@@ -194,6 +220,189 @@ describe("eraseRegion on the farmhouse", () => {
 
     expect(equipment()).toEqual(onTile(ended(floor)));
     expect(houseUpgrades()).toEqual([kitchen]);
+  });
+});
+
+const treeAt = (
+  treeId: string,
+  x: number,
+  y: number,
+  datePlanted: number,
+): IPlantedTree => ({ datePlanted, treeId, type: "tree", x, y });
+
+const tapperAt = (y: number) =>
+  thing("tapper", { x: 10, y }, 12, { slot: "tapper" });
+
+// On a row, the oak A at x 8 keeps the maple B at x 9 small, so the oak C at
+// x 10 grows on its first day, and takes the tapper of day 12 (Sp 13). The
+// rows 20 and 22 are 2 tiles apart, so each row grows by itself.
+const chainOn = (y: number) => [
+  treeAt("oak_tree", 8, y, 0),
+  treeAt("maple_tree", 9, y, 2),
+  treeAt("oak_tree", 10, y, 5),
+];
+
+function noticeLinesOn(highlightedRegion: ReturnType<typeof region>, date = 3) {
+  return getPlanNotice({
+    currentItems: currentItems(),
+    date,
+    farmMap,
+    highlightedRegion,
+    selectedItem: pickAxe,
+  })?.lines.map((line) => getTooltipText([line]));
+}
+
+function eraseMarksOn(highlightedRegion: ReturnType<typeof region>, date = 3) {
+  const preview = previewErase(
+    currentItems(),
+    farmMap,
+    date,
+    highlightedRegion,
+    pickAxe,
+  );
+
+  return (preview === undefined ? [] : getEraseMarks(preview)).map(
+    ({ colour, tile }) => `${colour} ${tile.x},${tile.y}`,
+  );
+}
+
+describe("eraseRegion on a wild tree that keeps the tree of a tapper full-grown", () => {
+  const onA = region(8, 8, 20, 20);
+
+  beforeEach(() => {
+    setCrops(byTile(chainOn(20)));
+    setEquipment(byTile([tapperAt(20)]));
+  });
+
+  it("warns on hover that the tapper is removed because its tree stays small, with an amber tile on the tree", () => {
+    expect(noticeLinesOn(onA)).toEqual([
+      "🗑️ A Tapper is removed",
+      "🌳 Its tree stays small",
+    ]);
+    expect(eraseMarksOn(onA)).toEqual(["red 8,20", "amber 10,20"]);
+  });
+
+  it("takes the oak, and takes the tapper out of the plan", () => {
+    erase(onA, 3);
+
+    expect(crops()[20][8]).toEqual([
+      { ...treeAt("oak_tree", 8, 20, 0), dateDestroyed: 3 },
+    ]);
+    expect(equipment()).toEqual({ 20: { 10: [] } });
+  });
+
+  it("gives no notice and no amber tile on a day after the tapper, and keeps the tapper", () => {
+    const before = equipment();
+
+    expect(noticeLinesOn(onA, 13)).toBeUndefined();
+    expect(eraseMarksOn(onA, 13)).toEqual(["red 8,20"]);
+
+    erase(onA, 13);
+
+    expect(equipment()).toBe(before);
+  });
+});
+
+describe("an erase drag over the wild trees that keep the trees of 2 tappers full-grown", () => {
+  const overBothRows = region(8, 8, 20, 22);
+  const parsnipOn21 = parsnip(8, 21, 0);
+
+  beforeEach(() => {
+    setCrops(byTile([...chainOn(20), parsnipOn21, ...chainOn(22)]));
+    setEquipment(byTile([tapperAt(20), tapperAt(22)]));
+  });
+
+  it('counts the 2 tappers that are removed in the notice as "tappers", with an amber tile on each tree', () => {
+    expect(noticeLinesOn(overBothRows)).toEqual([
+      "🗑️ 2 tappers are removed",
+      "🌳 Their trees stay small · 2 Tapper",
+    ]);
+    expect(eraseMarksOn(overBothRows)).toEqual([
+      "red 8,20",
+      "red 8,21",
+      "red 8,22",
+      "amber 10,20",
+      "amber 10,22",
+    ]);
+  });
+
+  it("takes the 2 oaks and the parsnip, and takes the 2 tappers out of the plan", () => {
+    erase(overBothRows, 3);
+
+    expect([20, 21, 22].map((y) => crops()[y][8][0].dateDestroyed)).toEqual([
+      3, 3, 3,
+    ]);
+    expect(equipment()).toEqual({ 20: { 10: [] }, 22: { 10: [] } });
+  });
+});
+
+// The oak C of a row is full-grown from day 5, and its tapper starts on day
+// 12, so on day 8 the oak is the top of its tile.
+describe("eraseRegion on the tree of a tapper before the day of the tapper", () => {
+  const onC = region(10, 10, 20, 20);
+
+  beforeEach(() => {
+    setCrops(byTile(chainOn(20)));
+    setEquipment(byTile([tapperAt(20)]));
+  });
+
+  it("warns on hover that the tapper is removed because its tree goes, with an amber tile on the tree", () => {
+    expect(noticeLinesOn(onC, 8)).toEqual([
+      "🗑️ A Tapper is removed",
+      "🌳 Its tree goes",
+    ]);
+    expect(eraseMarksOn(onC, 8)).toEqual(["amber 10,20"]);
+  });
+
+  it("ends the oak, and takes the tapper out of the plan", () => {
+    erase(onC, 8);
+
+    expect(crops()[20][10]).toEqual([
+      { ...treeAt("oak_tree", 10, 20, 5), dateDestroyed: 8 },
+    ]);
+    expect(equipment()).toEqual({ 20: { 10: [] } });
+  });
+
+  it("gives no notice and no amber tile on a day after the tapper, and takes the tapper and not the oak", () => {
+    expect(noticeLinesOn(onC, 13)).toBeUndefined();
+    expect(eraseMarksOn(onC, 13)).toEqual(["red 10,20"]);
+
+    erase(onC, 13);
+
+    expect(crops()[20][10]).toEqual([treeAt("oak_tree", 10, 20, 5)]);
+    expect(equipment()).toEqual({
+      20: { 10: [{ ...tapperAt(20), dateDestroyed: 13 }] },
+    });
+  });
+});
+
+describe("an erase drag over the trees of 2 tappers before the day of the tappers", () => {
+  const overBothTrees = region(10, 10, 20, 22);
+
+  beforeEach(() => {
+    setCrops(byTile([...chainOn(20), ...chainOn(22)]));
+    setEquipment(byTile([tapperAt(20), tapperAt(22)]));
+  });
+
+  it('counts the 2 tappers that are removed as "tappers", because their trees go, with an amber tile on each tree', () => {
+    expect(noticeLinesOn(overBothTrees, 8)).toEqual([
+      "🗑️ 2 tappers are removed",
+      "🌳 Their trees go · 2 Tapper",
+    ]);
+    expect(eraseMarksOn(overBothTrees, 8)).toEqual([
+      "grey 10,21",
+      "amber 10,20",
+      "amber 10,22",
+    ]);
+  });
+
+  it("ends the 2 oaks, and takes the 2 tappers out of the plan", () => {
+    erase(overBothTrees, 8);
+
+    expect([20, 22].map((y) => crops()[y][10][0].dateDestroyed)).toEqual([
+      8, 8,
+    ]);
+    expect(equipment()).toEqual({ 20: { 10: [] }, 22: { 10: [] } });
   });
 });
 

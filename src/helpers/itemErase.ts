@@ -26,7 +26,7 @@ export function findEquipmentToDestroy(
 
 // An erase on the first day of a thing takes it out of the plan, because a
 // thing on the plan ends the things before it on its tile, also when it never
-// shows.
+// shows. The things that it ended keep their ends (keptEnds).
 function destroyOn<T extends TFarmItem>(
   farmItems: readonly T[],
   dateToDestroyOn: number,
@@ -51,6 +51,43 @@ export function destroyCrops(
   daysOf: TFarmItemDays = getFarmItemDays,
 ) {
   return destroyOn(plantedCrops, dateToDestroyOn, daysOf);
+}
+
+// The erase preview runs for each frame, so the plan that it reads must not
+// change: each changed tile gets a new list of its things. Each change reads
+// the tile as the changes before it left it, because 2 things of 1 tile can
+// change.
+export function changeOnTiles<T extends TFarmItem>(
+  farmItems: IFarmItems<T[]>,
+  things: readonly TFarmItem[],
+  change: (farmItem: T) => T[],
+) {
+  let changed: IFarmItems<T[]> | undefined;
+
+  things.forEach((thing) => {
+    const { x, y } = thing;
+    const tileItems = (changed ?? farmItems)[y]?.[x];
+
+    if (
+      tileItems === undefined ||
+      !tileItems.some((farmItem) => farmItem === thing)
+    ) {
+      return;
+    }
+
+    if (changed === undefined) {
+      changed = { ...farmItems };
+    }
+
+    changed[y] = {
+      ...changed[y],
+      [x]: tileItems.flatMap((farmItem) =>
+        farmItem === thing ? change(farmItem) : [farmItem],
+      ),
+    };
+  });
+
+  return changed ?? farmItems;
 }
 
 export function destroyEquipment(

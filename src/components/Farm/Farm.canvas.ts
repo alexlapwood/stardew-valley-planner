@@ -2,6 +2,7 @@
 import { mergeDeep } from "immutable";
 
 import type { IBuildAnimation } from "../../helpers/buildAnimation";
+import { getBushGhosts } from "../../helpers/bushReturn";
 import { getCrabPotOverlayDraws } from "../../helpers/crabPotOverlay";
 import { getSeasonName } from "../../helpers/date";
 import {
@@ -25,6 +26,7 @@ import {
   getHouseRobinDraws,
   type IBuildScene,
 } from "../../helpers/renderBuildingSites";
+import { getBushGhostDraws } from "../../helpers/renderBushGhosts";
 import {
   getPotWater,
   renderCrabPotSplashes,
@@ -169,6 +171,8 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
     { ...state, currentItems, farmMap: map },
     buildingPreview,
   );
+  const bushGhosts =
+    state.selectedItem?.type === "bush" ? getBushGhosts(mapPlan, date) : [];
   const equipment = mergeDeep(shown.currentEquipment, hand.equipment);
   const crops = mergeDeep(shown.currentCrops, hand.crops);
   const plannedItems = mergeDeep(crops, equipment);
@@ -190,6 +194,7 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
     getTreeSchedule(mapPlan, plantedTree, hand.crops);
   const tiles = getPreviewTiles(context, images, {
     buildingPreview,
+    bushGhosts,
     currentItems,
     date,
     getTreeSchedule: getScheduleOf,
@@ -277,6 +282,10 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
           getTreeSchedule: getScheduleOf,
           holders: planItems,
           motion,
+        }),
+        ...getBushGhostDraws(context, images.bushes, bushGhosts, {
+          date,
+          hand: hand.crops,
         }),
         ...tiles.sorted,
       ],

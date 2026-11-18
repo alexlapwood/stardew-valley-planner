@@ -29,9 +29,13 @@ import type { THighlight, TTileMark } from "./tileMarks";
 // of the region, and of the holder of a held thing that goes, which stays.
 // goneItems are the crops, the trees, the bushes and the items that go. The
 // floors and the rugs that go draw on the ground, so they only get the red
-// tiles, and so does the grass that goes.
+// tiles, and so does the grass that goes. endTiles are the tiles of the
+// things that the erase ends but does not take (⏳), as a tapper whose tree
+// goes or stays small (eraseEnds). A held thing is on all the tiles of its
+// holder.
 export interface IErasePreview {
   emptyTiles: IFarmTile[];
+  endTiles: IFarmTile[];
   goneItems: TFarmItem[];
   goneTiles: IFarmTile[];
   wholeTiles: IFarmTile[];
@@ -69,7 +73,7 @@ export function previewErase(
     return undefined;
   }
 
-  const { erasedBuildings, erasedItems, fixed } = planRegionErase(
+  const { ends, erasedBuildings, erasedItems, fixed } = planRegionErase(
     currentItems,
     farmMap,
     region,
@@ -88,14 +92,23 @@ export function previewErase(
 
     return getThingTiles(holder ?? farmItem);
   };
+  const endTiles = new Map(
+    ends
+      .flatMap(({ holder }) => getThingTiles(holder))
+      .map((tile) => [tileKey(tile), tile] as const)
+      .filter(([key]) => !wholeKeys.has(key)),
+  );
+  // A tile gets 1 mark. Where a holder goes under a thing that ends, the red
+  // sprite of the holder already shows that it goes, so the tile is amber.
   const goneTiles = new Map(
     erasedItems
       .flatMap(getEraseTiles)
-      .filter((tile) => !wholeKeys.has(tileKey(tile)))
-      .map((tile) => [tileKey(tile), tile]),
+      .map((tile) => [tileKey(tile), tile] as const)
+      .filter(([key]) => !wholeKeys.has(key) && !endTiles.has(key)),
   );
   const preview: IErasePreview = {
     emptyTiles: [],
+    endTiles: [...endTiles.values()],
     goneItems: erasedItems.filter((farmItem) => !hasNoRedSprite(farmItem)),
     goneTiles: [...goneTiles.values()],
     wholeTiles,
@@ -104,7 +117,7 @@ export function previewErase(
   forEachTileInRegion(region, (x, y) => {
     const key = tileKey({ x, y });
 
-    if (!wholeKeys.has(key) && !goneTiles.has(key)) {
+    if (!wholeKeys.has(key) && !goneTiles.has(key) && !endTiles.has(key)) {
       preview.emptyTiles.push({ x, y });
     }
   });
@@ -173,11 +186,12 @@ const topMark =
   (colour: THighlight) =>
   (tile: IFarmTile): TTileMark => ({ colour, depth: "top", tile });
 
-// All the tiles of an erase go over all the map, as the red tiles of a
-// placement do.
+// All the tiles of an erase go over all the map, as the red and the amber
+// tiles of a placement do.
 export function getEraseMarks(preview: IErasePreview): TTileMark[] {
   return [
     ...preview.emptyTiles.map(topMark("grey")),
     ...[...preview.goneTiles, ...preview.wholeTiles].map(topMark("red")),
+    ...preview.endTiles.map(topMark("amber")),
   ];
 }

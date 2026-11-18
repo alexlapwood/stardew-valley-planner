@@ -6,9 +6,11 @@ import { getWildTreeSchedule, isWildTreeItem } from "./wildTreeGrowth";
 
 // A tapper goes only on a full-grown tree (tapperTrees), but a wild tree that
 // the plan puts beside that tree on an earlier day can keep it small
-// (wildTreeGrowth). A full-grown wild tree stays full-grown until it goes, so
-// only the start day of the tapper can find its tree small. Then the tapper
-// ends on its start day, and it does not come back when the tree grows later.
+// (wildTreeGrowth). A click refuses such a tree, and an erase takes such a
+// tapper out of the plan (tappedTrees), but an older plan can still have one.
+// A full-grown wild tree stays full-grown until it goes, so only the start
+// day of the tapper can find its tree small. Then the tapper ends on its
+// start day, and it does not come back when the tree grows later.
 // items are the stored things by tile, and shownCrops are the crops as they
 // show.
 export function findTapperCuts(

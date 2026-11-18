@@ -20,7 +20,7 @@ export interface IWildTreeSpan extends IDaySpan, IFarmTile {
 
 type TGrownDays = (number | undefined)[];
 
-const matureClearance = 1;
+export const matureClearance = 1;
 
 const tileKey = ({ x, y }: IFarmTile) => `${x},${y}`;
 

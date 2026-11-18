@@ -4,12 +4,13 @@ import { testFarmMap } from "../__mocks__/testFarmMap";
 import { byTile, cursorOn, drag, thing } from "../__mocks__/testHolders";
 import { items } from "../data/game/items.json";
 import { newFarmData, noFarmStart } from "../state/plan";
+import type { IDragRegion } from "./dragPlacement";
 import { describeEarlyEnds } from "./earlyEndReasons";
 import { canHold, getSlotFor, isHeldOnlyItem, isTapper } from "./holders";
 import type { ICurrentItems } from "./itemPlacement";
 import { previewItems } from "./itemPreview";
 import { planRegionErase } from "./regionErase";
-import { previewErase } from "./renderErase";
+import { getEraseMarks, previewErase } from "./renderErase";
 import { getItemDraws } from "./renderItems";
 import { getItemMarks } from "./renderSelection";
 import { sortDraws } from "./renderSorted";
@@ -20,7 +21,7 @@ import {
   type IPlanThings,
 } from "./shownDays";
 import { getTreeSchedule } from "./treeGrowth";
-import { checkTreesToPlant } from "./treePlacement";
+import { checkTreesToPlant, treesForRegion } from "./treePlacement";
 import { isWildTreeFlipped } from "./wildTreeLook";
 
 const treeTile = { x: 10, y: 20 };
@@ -41,12 +42,12 @@ const tapperOn = (date: number, more: Partial<IInstalledEquipment> = {}) =>
   thing("tapper", treeTile, date, { slot: "tapper", ...more });
 
 function planOf(
-  plantedTrees: readonly IPlantedTree[],
+  plantedItems: readonly TPlantedItem[],
   equipment: readonly IInstalledEquipment[] = [],
 ): IPlanThings {
   return {
     currentBuildings: [],
-    currentCrops: byTile(plantedTrees),
+    currentCrops: byTile(plantedItems),
     currentEquipment: byTile(equipment),
     farmMap: testFarmMap,
   };
@@ -215,24 +216,112 @@ describe("a tapper on a tree that a full-grown tree beside it keeps small", () =
   });
 });
 
-describe("a tapper on a tree that a tree put down later on an earlier day keeps small", () => {
+const mapleTile = { x: 11, y: 20 };
+
+const tilesOf = (tiles: readonly IFarmTile[]) =>
+  tiles.map(({ x, y }) => ({ x, y }));
+
+describe("a wild tree that would keep the tree of a tapper small on the day of the tapper", () => {
   const oak = oakOn(10);
   const tapper = tapperOn(12);
-  const before = planOf([oak], [tapper]);
 
-  function plantMaple(date: number, more: Partial<IPlantedTree> = {}) {
-    const { plantableTrees } = checkTreesToPlant(
-      [treeOn("maple_tree", date, { x: 11 })],
-      before,
+  function plantMaples(
+    region: IDragRegion,
+    date: number,
+    planItems: readonly TPlantedItem[] = [oak],
+  ) {
+    const { plantableTrees, unplantableTrees } = checkTreesToPlant(
+      treesForRegion("maple_tree", region, date),
+      planOf(planItems, [tapper]),
       testFarmMap,
     );
-    const plantedTrees = plantableTrees.map((maple) => ({ ...maple, ...more }));
 
-    return { ...before, currentCrops: byTile([oak, ...plantedTrees]) };
+    return {
+      after: planOf([...planItems, ...plantableTrees], [tapper]),
+      placed: tilesOf(plantableTrees),
+      refused: tilesOf(unplantableTrees),
+    };
   }
 
-  it("puts the tree down, keeps the tree of the tapper small, and ends the tapper on its start day, so it never shows", () => {
-    const plan = plantMaple(5);
+  it("refuses a tree beside the tree on an earlier day, with a red tile and no notice, and keeps the plan, so the tapper shows from its day (🚫)", () => {
+    const click = plantMaples(cursorOn(mapleTile), 5);
+    const preview = previewItems({
+      currentItems: planOf([oak], [tapper]),
+      date: 5,
+      farmMap: testFarmMap,
+      region: cursorOn(mapleTile),
+      selectedItem: { id: "maple_tree", type: "tree" },
+    });
+
+    expect([click.placed, click.refused]).toEqual([[], [mapleTile]]);
+    expect(preview?.placed).toEqual([]);
+    expect(tilesOf(preview?.refusedTiles ?? [])).toEqual([mapleTile]);
+    expect(preview?.earlyEnds).toEqual([]);
+    expect(getShownDays(click.after, tapper)).toEqual({ firstDay: 12 });
+  });
+
+  // The maple of day 2 keeps the pine beside the oak small. A new tree beside
+  // the maple on day 1 keeps the maple small, so the pine grows on day 3 and
+  // keeps the oak small.
+  it("refuses a tree far from the tree that lets a tree beside it grow, and puts it down on a day that changes nothing", () => {
+    const planItems = [
+      oak,
+      treeOn("maple_tree", 2, { x: 12 }),
+      treeOn("pine_tree", 3, mapleTile),
+    ];
+    const farTile = { x: 13, y: 20 };
+
+    expect(plantMaples(cursorOn(farTile), 1, planItems).refused).toEqual([
+      farTile,
+    ]);
+    expect(plantMaples(cursorOn(farTile), 3, planItems).placed).toEqual([
+      farTile,
+    ]);
+  });
+
+  it.each<[string, IFarmTile, number, TPlantedItem[]]>([
+    ["far from the tree", { x: 13, y: 20 }, 5, []],
+    [
+      "beside the tree on a day after it is full-grown, which keeps the new tree small",
+      mapleTile,
+      11,
+      [],
+    ],
+    ["beside the tree after the day of the tapper", mapleTile, 13, []],
+    [
+      "beside the tree on an earlier day, when a later crop on its tile ends it before the tree goes down",
+      mapleTile,
+      5,
+      [{ cropId: "parsnip", datePlanted: 8, type: "crop", ...mapleTile }],
+    ],
+  ])("puts a tree down %s, and keeps the tapper", (_, tile, date, more) => {
+    const click = plantMaples(cursorOn(tile), date, [oak, ...more]);
+
+    expect(click.placed).toEqual([tile]);
+    expect(getTreeSchedule(click.after, oak).matureDate).toBe(10);
+    expect(getShownDays(click.after, tapper)).toEqual({ firstDay: 12 });
+  });
+
+  // A refused tree does not hold its place in the gap of the drag, so the
+  // tree on 9 is checked too.
+  it("refuses in a drag only the trees that would keep the tree small, and puts down the others", () => {
+    const click = plantMaples({ x1: 6, x2: 16, y1: 21, y2: 21 }, 5);
+
+    expect(click.placed).toEqual([16, 14, 12, 8, 6].map((x) => ({ x, y: 21 })));
+    expect(click.refused).toEqual([10, 9].map((x) => ({ x, y: 21 })));
+    expect(getShownDays(click.after, tapper)).toEqual({ firstDay: 12 });
+  });
+});
+
+describe("a tapper on a tree that a tree of an earlier day keeps small, in a plan that has them already", () => {
+  const oak = oakOn(10);
+  const tapper = tapperOn(12);
+
+  const plantMaple = (more: Partial<IPlantedTree> = {}) =>
+    planOf([oak, treeOn("maple_tree", 5, { ...mapleTile, ...more })], [tapper]);
+
+  it("keeps the tree of the tapper small, and ends the tapper on its start day, so it never shows", () => {
+    const plan = plantMaple();
 
     expect(getTreeSchedule(plan, oak).matureDate).toBeUndefined();
     expect(getShownDays(plan, tapper)).toEqual({ firstDay: 12, lastDay: 11 });
@@ -242,32 +331,163 @@ describe("a tapper on a tree that a tree put down later on an earlier day keeps 
   });
 
   it("erases the small tree, and not the tapper that ended", () => {
-    const plan = plantMaple(5);
+    const plan = plantMaple();
     const erase = planRegionErase(plan, testFarmMap, cursorOn(treeTile), 15);
 
     expect(erase.erasedItems).toEqual([oak]);
   });
 
   it("refuses a new tapper on the small tree", () => {
-    const check = tapperDrag(plantMaple(5), 20);
+    const check = tapperDrag(plantMaple(), 20);
 
     expect(check.installableEquipment).toEqual([]);
     expect(check.blockedTiles).toEqual([treeTile]);
   });
 
   it("keeps the tapper ended when the other tree goes and the tree grows, and puts a new tapper on the tree then", () => {
-    const plan = plantMaple(5, { dateDestroyed: 15 });
+    const plan = plantMaple({ dateDestroyed: 15 });
 
     expect(getTreeSchedule(plan, oak).matureDate).toBe(15);
     expect(getShownDays(plan, tapper).lastDay).toBe(11);
     expect(tapperDrag(plan, 20).installableEquipment).toEqual([tapperOn(20)]);
   });
+});
 
-  it("keeps the tapper when the new tree is on a later day, because the full-grown tree keeps the new tree small", () => {
-    const plan = plantMaple(11);
+const pickAxe: ISelectedItem = { id: "pick-axe", type: "tool" };
 
-    expect(getTreeSchedule(plan, oak).matureDate).toBe(10);
+// The oak A keeps the maple B beside it small, so the oak C beside B grows
+// on its first day, and takes the tapper of day 12 (Sp 13). A is 2 tiles
+// from C, so A does not keep C small.
+describe("an erase of a full-grown wild tree that lets a tree grow which keeps the tree of a tapper small", () => {
+  const treeA = treeOn("oak_tree", 0, { x: 8 });
+  const treeB = treeOn("maple_tree", 2, { x: 9 });
+  const treeC = oakOn(5);
+  const tapper = tapperOn(12);
+  const tileA = { x: 8, y: 20 };
+  const chain = [treeA, treeB, treeC];
+
+  const eraseMarks = (plan: ICurrentItems, date: number) => {
+    const preview = previewErase(
+      plan,
+      testFarmMap,
+      date,
+      cursorOn(tileA),
+      pickAxe,
+    );
+
+    return preview === undefined ? [] : getEraseMarks(preview);
+  };
+
+  it("grows C on its first day, with the tapper from its day, before the erase", () => {
+    const plan = planOf(chain, [tapper]);
+
+    expect(getTreeSchedule(plan, treeC).matureDate).toBe(5);
     expect(getShownDays(plan, tapper)).toEqual({ firstDay: 12 });
+  });
+
+  it("shows A red and the tile of the tapper amber (⏳), as B grows when A goes, and keeps C small", () => {
+    expect(eraseMarks(planOf(chain, [tapper]), 3)).toEqual([
+      { colour: "red", depth: "top", tile: tileA },
+      { colour: "amber", depth: "top", tile: treeTile },
+    ]);
+  });
+
+  it.each([
+    ["ends A", 3],
+    ["takes A out of the plan on its first day", 0],
+  ])(
+    "takes the tapper out of the plan when the erase %s, as an end on its first day does",
+    (_, date) => {
+      const plan = planOf(chain, [tapper]);
+      const erase = planRegionErase(plan, testFarmMap, cursorOn(tileA), date);
+
+      expect(erase.erasedItems).toEqual([treeA]);
+      expect(erase.ends).toEqual([
+        { holder: treeC, reason: "smallTree", thing: tapper },
+      ]);
+      expect(erase.equipment[20][10]).toEqual([]);
+      expect(
+        getTreeSchedule({ ...plan, currentCrops: erase.crops }, treeC)
+          .matureDate,
+      ).toBeUndefined();
+    },
+  );
+
+  it.each([
+    ["after the day of the tapper", 13],
+    ["after C is full-grown, before the day of the tapper", 6],
+  ])(
+    "shows no amber tile and keeps the tapper when the erase of A is %s, because C stays full-grown",
+    (_, date) => {
+      const plan = planOf(chain, [tapper]);
+      const erase = planRegionErase(plan, testFarmMap, cursorOn(tileA), date);
+
+      expect(eraseMarks(plan, date)).toEqual([
+        { colour: "red", depth: "top", tile: tileA },
+      ]);
+      expect(erase.ends).toEqual([]);
+      expect(erase.equipment).toBe(plan.currentEquipment);
+    },
+  );
+
+  it("shows no amber tile and keeps a tapper on a tree that is not in a line of trees with A", () => {
+    const farOak = oakOn(5, { x: 20 });
+    const farTapper = tapperOn(12, { x: 20 });
+    const plan = planOf([...chain, farOak], [farTapper]);
+    const erase = planRegionErase(plan, testFarmMap, cursorOn(tileA), 3);
+
+    expect(eraseMarks(plan, 3)).toEqual([
+      { colour: "red", depth: "top", tile: tileA },
+    ]);
+    expect(erase.ends).toEqual([]);
+    expect(erase.equipment).toBe(plan.currentEquipment);
+    expect(
+      getShownDays(
+        {
+          ...plan,
+          currentCrops: erase.crops,
+          currentEquipment: erase.equipment,
+        },
+        farTapper,
+      ),
+    ).toEqual({ firstDay: 12 });
+  });
+
+  // The new maple beside A and B grows on the day that A goes, before B, so
+  // it keeps B small, and C grows again. A tapper with a small-tree end would
+  // show again then.
+  it("does not bring the tapper back when a later tree lets C grow again, because it left the plan", () => {
+    const erase = planRegionErase(
+      planOf(chain, [tapper]),
+      testFarmMap,
+      cursorOn(tileA),
+      3,
+    );
+    const endedA = { ...treeA, dateDestroyed: 3 };
+    const { plantableTrees } = checkTreesToPlant(
+      [treeOn("maple_tree", 1, { x: 8, y: 21 })],
+      {
+        ...planOf([]),
+        currentCrops: erase.crops,
+        currentEquipment: erase.equipment,
+      },
+      testFarmMap,
+    );
+    const replanted = {
+      ...planOf([endedA, treeB, treeC, ...plantableTrees]),
+      currentEquipment: erase.equipment,
+    };
+
+    expect(erase.crops).toEqual(planOf([endedA, treeB, treeC]).currentCrops);
+    expect(plantableTrees).toHaveLength(1);
+    expect(getTreeSchedule(replanted, treeC).matureDate).toBe(5);
+    expect(getShownPlan(replanted).currentEquipment[20][10]).toEqual([]);
+    expect(
+      getShownDays(
+        { ...replanted, currentEquipment: byTile([tapper]) },
+        tapper,
+      ),
+    ).toEqual({ firstDay: 12 });
   });
 });
 
@@ -388,6 +608,105 @@ describe("an erase on a tree with a tapper", () => {
     expect(preview?.goneItems).toEqual([tapperOn(3)]);
     expect(preview?.goneTiles).toEqual([treeTile]);
     expect(preview?.emptyTiles).toEqual([]);
+  });
+});
+
+// The oak of day 0 takes the tapper of day 12 (Sp 13). Before day 12 the
+// tapper does not show, so the oak is the top of the tile.
+describe("an erase of the tree of a tapper before the day of the tapper", () => {
+  const plan = planOf([oakOn(0)], [tapperOn(12)]);
+  const eraseOfTree = (date: number) =>
+    planRegionErase(plan, testFarmMap, cursorOn(treeTile), date);
+  const marksOn = (date: number) => {
+    const preview = previewErase(
+      plan,
+      testFarmMap,
+      date,
+      cursorOn(treeTile),
+      pickAxe,
+    );
+
+    return preview === undefined ? [] : getEraseMarks(preview);
+  };
+  const amberTreeTile = { colour: "amber", depth: "top", tile: treeTile };
+
+  it("ends the tree, gives the tapper an end because its tree goes, and takes the tapper out of the plan", () => {
+    const erase = eraseOfTree(5);
+
+    expect(erase.erasedItems).toEqual([oakOn(0)]);
+    expect(erase.ends).toEqual([
+      { holder: oakOn(0), reason: "holder", thing: tapperOn(12) },
+    ]);
+    expect(erase.crops[20][10]).toEqual([oakOn(0, { dateDestroyed: 5 })]);
+    expect(erase.equipment[20][10]).toEqual([]);
+  });
+
+  it("shows the tree red, with an amber tile for the tapper (⏳) in the place of its red tile", () => {
+    const preview = previewErase(
+      plan,
+      testFarmMap,
+      5,
+      cursorOn(treeTile),
+      pickAxe,
+    );
+
+    expect(preview?.goneItems).toEqual([oakOn(0)]);
+    expect(marksOn(5)).toEqual([amberTreeTile]);
+  });
+
+  it("takes the tapper out of the plan with the tree, and still shows the amber tile, when the erase is on the first day of the tree", () => {
+    const erase = eraseOfTree(0);
+
+    expect(erase.crops[20][10]).toEqual([]);
+    expect(erase.equipment[20][10]).toEqual([]);
+    expect(erase.ends.map(({ thing }) => thing)).toEqual([tapperOn(12)]);
+    expect(marksOn(0)).toEqual([amberTreeTile]);
+  });
+
+  it.each([
+    ["on the day of the tapper", 12],
+    ["after the day of the tapper", 13],
+  ])(
+    "takes the tapper and not the tree %s, with a red tile and no amber tile",
+    (_, date) => {
+      const erase = eraseOfTree(date);
+
+      expect(erase.erasedItems).toEqual([tapperOn(12)]);
+      expect(erase.ends).toEqual([]);
+      expect(marksOn(date)).toEqual([
+        { colour: "red", depth: "top", tile: treeTile },
+      ]);
+    },
+  );
+
+  it("gives no end to a tapper that never shows, because a tree of an earlier day keeps its tree small", () => {
+    const keptSmall = planOf(
+      [oakOn(10), treeOn("maple_tree", 5, mapleTile)],
+      [tapperOn(12)],
+    );
+    const erase = planRegionErase(
+      keptSmall,
+      testFarmMap,
+      cursorOn(treeTile),
+      11,
+    );
+
+    expect(erase.erasedItems).toEqual([oakOn(10)]);
+    expect(erase.ends).toEqual([]);
+  });
+
+  // A tapper that stayed in the plan with no tree would go on the new oak.
+  it("does not bring the tapper back on a new tree on the tile before its day", () => {
+    const erase = eraseOfTree(0);
+    const replanted = {
+      ...planOf([oakOn(3)]),
+      currentEquipment: erase.equipment,
+    };
+
+    expect(getShownPlan(replanted).currentEquipment[20][10]).toEqual([]);
+    expect(
+      getShownDays(planOf([oakOn(3)], [tapperOn(12)]), tapperOn(12)),
+    ).toEqual({ firstDay: 12 });
   });
 });
 

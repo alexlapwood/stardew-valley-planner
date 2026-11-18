@@ -1,7 +1,7 @@
 import { sameItemImages } from "../__helpers__/itemImages";
 import { testFarmMap } from "../__mocks__/testFarmMap";
 import { items } from "../data/game/items.json";
-import { describeEarlyEnds } from "./earlyEndReasons";
+import { describeEarlyEnds, describeEraseEnds } from "./earlyEndReasons";
 import { checkEquipmentDrag, equipmentForRegion } from "./equipmentPlacement";
 import { canHold, isHeldOnlyItem } from "./holders";
 import type { ICurrentItems } from "./itemPlacement";
@@ -457,6 +457,28 @@ describe("an erase on a table with a thing in it", () => {
     expect(preview?.goneItems).toEqual([wineOn(3)]);
     expect(preview?.goneTiles).toEqual(boxOf(tableTile, 2, 2));
     expect(preview?.emptyTiles).toEqual([]);
+  });
+
+  it("ends a thing that starts later in the table that it takes (⏳), with amber tiles on the box of the table and a red table, and takes the thing out of the plan", () => {
+    const plan = planOf(tableOn(0), wineOn(12));
+    const erase = planRegionErase(plan, testFarmMap, cursorOn(farTile), 6);
+    const preview = previewErase(plan, testFarmMap, 6, cursorOn(farTile), {
+      id: "pick-axe",
+      type: "tool",
+    });
+
+    expect(erase.erasedItems).toEqual([tableOn(0)]);
+    expect(erase.ends).toEqual([
+      { holder: tableOn(0), reason: "holder", thing: wineOn(12) },
+    ]);
+    expect(erase.equipment[20][10]).toEqual([tableOn(0, { dateDestroyed: 6 })]);
+    expect(describeEraseEnds(erase.ends)).toEqual([
+      { icon: "🗑️", text: "A Wine is removed" },
+      { icon: "🪑", text: "Its table goes" },
+    ]);
+    expect(preview?.goneItems).toEqual([tableOn(0)]);
+    expect(preview?.goneTiles).toEqual([]);
+    expect(preview?.endTiles).toEqual(boxOf(tableTile, 2, 2));
   });
 });
 

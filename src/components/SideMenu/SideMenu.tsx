@@ -21,10 +21,11 @@ import { searchItemIds } from "./sideMenuItems";
 import { sideMenuTabs, type TTabId } from "./sideMenuTabs";
 import TabBar from "./TabBar/TabBar";
 import TreeMenu from "./TreeMenu/TreeMenu";
-import { searchTreeRowKeys } from "./treeRows";
+import { bushRow, searchTreeRowKeys } from "./treeRows";
 
 interface IProps {
   date: number;
+  hasBushRow?: boolean;
   itemsImage: CanvasImageSource;
   selectBuilding: (buildingId: string, skin?: string) => void;
   selectCrop: (cropId: string) => void;
@@ -86,7 +87,7 @@ export default function SideMenu(props: IProps) {
     decorations: new Set(searchItemIds(tabItemIds.decorations, searchText())),
     furniture: new Set(searchItemIds(tabItemIds.furniture, searchText())),
     items: new Set(searchItemIds(tabItemIds.items, searchText())),
-    trees: new Set(searchTreeRowKeys(searchText())),
+    trees: new Set(searchTreeRowKeys(searchText(), props.hasBushRow === true)),
   }));
 
   const hasNoMatches = (tabId: TTabId) =>
@@ -115,8 +116,12 @@ export default function SideMenu(props: IProps) {
       return (
         <TreeMenu
           date={props.date}
+          hasBushRow={props.hasBushRow}
           openDropdownId={openDropdownId()}
           search={searchText()}
+          selectBush={() => {
+            props.selectItem({ id: bushRow.key, type: "bush" });
+          }}
           selectTree={props.selectTree}
           selectedItem={props.selectedItem}
           setOpenDropdownId={setOpenDropdownId}

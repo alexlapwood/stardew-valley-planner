@@ -1,9 +1,11 @@
 import { buildings } from "../../data/game/buildings.json";
 import { getBuildingDepth } from "../../helpers/buildingDepth";
 import type { IBuildingCheck } from "../../helpers/buildingPlacement";
+import type { IBushGhost } from "../../helpers/bushReturn";
 import { type IPlacedBuilding, isInSpot } from "../../helpers/defaultBuildings";
 import type { ICurrentItems } from "../../helpers/itemPlacement";
 import { toPlacedBuilding } from "../../helpers/plannedBuildings";
+import { getBushGhostMarks } from "../../helpers/renderBushGhosts";
 import type { IItemMotion } from "../../helpers/renderEquipment";
 import {
   getEraseMarks,
@@ -33,8 +35,10 @@ import type { IRegion } from "./Farm.region";
 // placedBuildings are all the buildings that the map draws, also the one in
 // hand. plannedItems are the things of the plan as they show on the date.
 // The motion is the motion of the map, for the torches and the crab pots.
+// bushGhosts are the bushes that the Bush row can put back (bushReturn).
 export interface ITilesScene extends IItemMotion {
   buildingPreview?: IBuildingPreview;
+  bushGhosts?: readonly IBushGhost[];
   currentItems: ICurrentItems;
   date: number;
   getTreeSchedule: TGetTreeSchedule;
@@ -135,10 +139,18 @@ export function getPreviewTiles(
     ...getBuildingPreviewMarks(scene),
     ...(erase === undefined ? [] : getEraseMarks(erase)),
   ];
+  // The red tiles of the ghosts show for as long as the ghosts do, so they
+  // fade no sprite.
   const { drawOverAll, ...markDraws } = getMarkDraws(
     context,
     images.highlight,
-    marks,
+    [
+      ...marks,
+      ...getBushGhostMarks(
+        scene.bushGhosts ?? [],
+        hand.itemPreview?.refusedTiles,
+      ),
+    ],
   );
 
   return {

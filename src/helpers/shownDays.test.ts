@@ -702,16 +702,20 @@ describe("an erase and the shown days", () => {
     expect(erased.equipment).toEqual({ 3: { 5: [], 6: [] } });
   });
 
-  it("gives back the days of a thing when the erase takes out the later thing that ended it (U7)", () => {
+  it("keeps the end of a thing as a stored end when the erase takes out the later thing that ended it", () => {
     const first = chest(3, 3, 0);
     const plan = planOf({ equipment: [first, chest(3, 3, 10)] });
 
     expect(lastDayIn(plan, first)).toBe(9);
 
     const after = erase(plan, { x: 3, y: 3 }, 10);
+    const [kept] = after.currentEquipment[3][3];
 
-    expect(after.currentEquipment).toEqual(byTile([first]));
-    expect(lastDayIn(after, first)).toBeUndefined();
+    expect(after.currentEquipment).toEqual(
+      byTile([{ ...first, dateDestroyed: 10 }]),
+    );
+    expect(lastDayIn(after, kept)).toBe(9);
+    expect(first.dateDestroyed).toBeUndefined();
   });
 
   it("keeps the end of a thing when the erase ends the later thing on a later day", () => {
@@ -728,22 +732,27 @@ describe("an erase and the shown days", () => {
     expect(lastDayIn(after, first)).toBe(9);
   });
 
-  it("does not end a floor that comes back after an erase of a Well at an item on the floor (U3)", () => {
+  it("keeps the end of a floor that a Well took off when the erase takes the Well out of the plan, and the item on the floor stays", () => {
     const floor = woodFloor(tile.x, tile.y, 0);
+    const item = sprinkler(tile.x, tile.y, 20);
     const plan = planOf({
       buildings: [building("well", 10, 30, 10, { dateDestroyed: 15 })],
-      equipment: [floor, sprinkler(tile.x, tile.y, 20)],
+      equipment: [floor, item],
     });
 
     expect(lastDayIn(plan, floor)).toBe(9);
 
     const after = erase(plan, { x: 12, y: 32 }, 10);
+    const [keptFloor] = after.currentEquipment[tile.y][tile.x];
 
     expect(after.currentBuildings).toEqual([]);
-    expect(lastDayIn(after, floor)).toBeUndefined();
+    expect(after.currentEquipment).toEqual(
+      byTile([{ ...floor, dateDestroyed: 10 }, item]),
+    );
+    expect(lastDayIn(after, keptFloor)).toBe(9);
   });
 
-  it("ends a floor that comes back after an erase of a Well under a second Well (L2)", () => {
+  it("keeps the end of a floor at the Well that the erase takes out, and not at a second Well that comes later", () => {
     const floor = woodFloor(tile.x, tile.y, 0);
     const secondWell = building("well", 10, 30, 20);
     const plan = planOf({
@@ -755,9 +764,45 @@ describe("an erase and the shown days", () => {
     });
 
     const after = erase(plan, { x: 12, y: 32 }, 10);
+    const [keptFloor] = after.currentEquipment[tile.y][tile.x];
 
     expect(after.currentBuildings).toEqual([secondWell]);
-    expect(lastDayIn(after, floor)).toBe(19);
+    expect(keptFloor).toEqual({ ...floor, dateDestroyed: 10 });
+    expect(lastDayIn(after, keptFloor)).toBe(9);
+  });
+
+  // The barn at 10, 30 has the tile below its door at 11, 34.
+  it("keeps the end of a thing below the door of a building that the erase takes out", () => {
+    const item = chest(11, 34, 0);
+    const plan = planOf({
+      buildings: [building("barn", 10, 30, 10)],
+      equipment: [item],
+    });
+
+    expect(lastDayIn(plan, item)).toBe(9);
+
+    const after = erase(plan, { x: 12, y: 32 }, 10);
+    const [kept] = after.currentEquipment[34][11];
+
+    expect(after.currentBuildings).toEqual([]);
+    expect(kept).toEqual({ ...item, dateDestroyed: 10 });
+    expect(lastDayIn(after, kept)).toBe(9);
+  });
+
+  it("keeps the end of a fruit tree when the erase takes out the later fruit tree that is too close", () => {
+    const apple = tree("apple", 5, 5, 0);
+    const plan = planOf({ crops: [apple, tree("cherry", 7, 7, 10)] });
+
+    expect(lastDayIn(plan, apple)).toBe(9);
+
+    const after = erase(plan, { x: 7, y: 7 }, 10);
+    const [kept] = after.currentCrops[5][5];
+
+    expect(after.currentCrops).toEqual({
+      5: { 5: [{ ...apple, dateDestroyed: 10 }] },
+      7: { 7: [] },
+    });
+    expect(lastDayIn(after, kept)).toBe(9);
   });
 
   it("does not take back a floor that a Well ended when the erase is on a later day of the floor's tile", () => {

@@ -12,6 +12,7 @@ import {
 } from "../../helpers/buildingColorPaint";
 import { checkBuildingOrder } from "../../helpers/buildingOrders";
 import { checkPaint, type TPaintChange } from "../../helpers/buildingPaint";
+import { checkBushesToPutBack, putBackBushes } from "../../helpers/bushReturn";
 import {
   equipmentForRegion,
   installableEquipmentByTile,
@@ -115,6 +116,18 @@ function plantTrees(treesToPlant: IPlantedTree[], farmMap: IFarmMap) {
   );
 
   addPlantedItems(plantableTrees);
+}
+
+function putBackBushesIn(region: IRegion, date: number, farmMap: IFarmMap) {
+  const { placed } = checkBushesToPutBack(
+    { ...getCurrentItems(), farmMap },
+    region,
+    date,
+  );
+
+  if (placed.length > 0) {
+    setCrops(putBackBushes(crops(), placed));
+  }
 }
 
 function installEquipment(
@@ -240,6 +253,10 @@ export function applyItem(
       treesForRegion(selectedItem.id, highlightedRegion, date),
       farmMap,
     );
+  }
+
+  if (selectedItem.type === "bush") {
+    putBackBushesIn(highlightedRegion, date, farmMap);
   }
 
   if (selectedItem.type === "equipment") {

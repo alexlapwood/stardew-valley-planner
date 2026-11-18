@@ -2151,7 +2151,7 @@ describe("placing buildings", () => {
     expect(buildings()).toEqual([]);
   });
 
-  it("gives back the floors that a Well took off when the erase is on its date", () => {
+  it("keeps the floors that a Well took off ended on its date when the erase takes the Well out of the plan", () => {
     const floor = scarecrow(2, 2, {
       equipmentId: "flooring",
       skin: "wood_floor",
@@ -2163,10 +2163,10 @@ describe("placing buildings", () => {
     dragAcrossTiles([2, 2], [2, 2], rightButton);
 
     expect(buildings()).toEqual([]);
-    expect(equipment()).toEqual(byTile([floor]));
+    expect(equipment()).toEqual(byTile([{ ...floor, dateDestroyed: date }]));
   });
 
-  it("gives back only the floors that the Well ended, each with its own end day, when the erase is on its date", () => {
+  it("keeps the end of each floor that the Well ended on its date when the erase takes the Well out of the plan, and leaves a floor that an erase ended on that day", () => {
     const flooring = { equipmentId: "flooring", skin: "wood_floor" };
     const path = scarecrow(2, 2, { ...flooring, dateDestroyed: date + 18 });
     const erasedFloor = scarecrow(3, 3, { ...flooring, dateDestroyed: date });
@@ -2177,7 +2177,9 @@ describe("placing buildings", () => {
     dragAcrossTiles([2, 2], [2, 2], rightButton);
 
     expect(buildings()).toEqual([]);
-    expect(equipment()).toEqual(byTile([path, erasedFloor]));
+    expect(equipment()).toEqual(
+      byTile([{ ...path, dateDestroyed: date }, erasedFloor]),
+    );
   });
 
   it("does not give back the floors when the erase demolishes a Well on a later day", () => {
