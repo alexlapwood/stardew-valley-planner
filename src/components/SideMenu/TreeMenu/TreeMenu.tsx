@@ -9,7 +9,7 @@ interface IProps {
   hasBushRow?: boolean;
   openDropdownId?: string;
   search?: string;
-  selectBush?: () => void;
+  selectBush: () => void;
   selectTree: (treeId: string) => void;
   selectedItem?: ISelectedItem;
   setOpenDropdownId: (dropdownId: string | undefined) => void;
@@ -52,9 +52,7 @@ export default function TreeMenu(props: IProps) {
             <BushRow
               date={props.date}
               isHidden={isHidden(rowKey)}
-              selectBush={() => {
-                props.selectBush?.();
-              }}
+              selectBush={props.selectBush}
               selectedItem={props.selectedItem}
             />
           </Show>
