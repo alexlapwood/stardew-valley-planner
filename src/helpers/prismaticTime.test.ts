@@ -1,21 +1,26 @@
 import { createRoot, createSignal } from "solid-js";
 
 import { createMapClock, type IMapClock } from "./mapClock";
-import { noChange } from "./mapFrames";
-import { createPrismaticTime } from "./prismaticTime";
+import { noChange, type TNextChange } from "./mapFrames";
+import { createPrismaticTime, withPrismaticFrames } from "./prismaticTime";
 
 const disposers: (() => void)[] = [];
 
-const startMapClock = () =>
-  createRoot((dispose) => {
+const every =
+  (interval: number): TNextChange =>
+  (time) =>
+    (Math.floor(time / interval) + 1) * interval;
+
+function inRoot<T>(make: () => T) {
+  return createRoot((dispose) => {
     disposers.push(dispose);
 
-    return createMapClock(() => noChange);
+    return make();
   });
-
-function keepWatching(watch: () => () => void) {
-  disposers.push(watch());
 }
+
+const startMapClock = (nextChange: TNextChange) =>
+  inRoot(() => createMapClock(() => nextChange));
 
 type TQueryListener = (event: { matches: boolean }) => void;
 
@@ -59,94 +64,93 @@ afterEach(() => {
 });
 
 describe("createPrismaticTime", () => {
-  it("follows the clock of the map from the start of each prismatic frame, with 1 timer for all the pieces that watch it", () => {
-    const clock = startMapClock();
+  it("gives the start of the prismatic frame of the last tick of the clock of the map, with no timer of its own", () => {
+    const clock = startMapClock(every(250));
+    const { time, watch } = inRoot(() => createPrismaticTime(() => clock));
 
-    vi.advanceTimersByTime(1234);
+    disposers.push(watch());
 
-    const { time, watch } = createPrismaticTime(() => clock);
+    expect([time(), vi.getTimerCount()]).toEqual([0, 1]);
 
-    keepWatching(watch);
-    keepWatching(watch);
-    keepWatching(watch);
+    const seen = [249, 1, 250, 250].map((step) => {
+      vi.advanceTimersByTime(step);
 
-    expect(time()).toBe(1200);
-    expect(vi.getTimerCount()).toBe(1);
+      return time();
+    });
 
-    vi.advanceTimersByTime(65);
-
-    expect(time()).toBe(1200);
-
-    vi.advanceTimersByTime(1);
-
-    expect(time()).toBe(1300);
-
-    vi.advanceTimersByTime(250);
-
-    expect([clock.now(), time()]).toEqual([1550, 1500]);
+    expect(seen).toEqual([0, 200, 500, 700]);
     expect(vi.getTimerCount()).toBe(1);
   });
 
-  it("has no timer while no piece watches it, and stops when the last piece stops", () => {
-    const clock = startMapClock();
-    const { time, watch } = createPrismaticTime(() => clock);
+  it("says while a piece watches it", () => {
+    const { isWatched, watch } = inRoot(() =>
+      createPrismaticTime(() => undefined),
+    );
 
-    vi.advanceTimersByTime(500);
-
-    expect([time(), vi.getTimerCount()]).toEqual([0, 0]);
+    expect(isWatched()).toBe(false);
 
     const unwatchFirst = watch();
     const unwatchSecond = watch();
 
     unwatchFirst();
 
-    expect([time(), vi.getTimerCount()]).toEqual([500, 1]);
+    expect(isWatched()).toBe(true);
 
     unwatchSecond();
-    vi.advanceTimersByTime(500);
 
-    expect([time(), vi.getTimerCount()]).toEqual([500, 0]);
-
-    keepWatching(watch);
-
-    expect([time(), vi.getTimerCount()]).toEqual([1000, 1]);
+    expect(isWatched()).toBe(false);
   });
 
-  it("stays at 0, the time of the still map, with no timer, while the device asks for reduced motion", () => {
+  it("stays at 0, the time of the still map, while the device asks for reduced motion", () => {
     const setReducedMotion = stubReducedMotion(true);
-    const clock = startMapClock();
+    const clock = startMapClock(every(250));
+    const { time } = inRoot(() => createPrismaticTime(() => clock));
 
     vi.advanceTimersByTime(4500);
-
-    const { time, watch } = createPrismaticTime(() => clock);
-
-    keepWatching(watch);
 
     expect([time(), vi.getTimerCount()]).toEqual([0, 0]);
 
     setReducedMotion(false);
+    vi.advanceTimersByTime(250);
 
-    expect([time(), vi.getTimerCount()]).toEqual([4500, 1]);
+    expect(time()).toBe(4700);
 
     setReducedMotion(true);
 
     expect([time(), vi.getTimerCount()]).toEqual([0, 0]);
   });
 
-  it("stays at 0 with no timer until there is a map", () => {
+  it("stays at 0 until there is a map", () => {
     const [clock, setClock] = createSignal<IMapClock>();
-    const { time, watch } = createPrismaticTime(clock);
+    const { time } = inRoot(() => createPrismaticTime(clock));
 
-    keepWatching(watch);
     vi.advanceTimersByTime(500);
 
-    expect([time(), vi.getTimerCount()]).toEqual([0, 0]);
+    expect(time()).toBe(0);
 
-    const mapClock = startMapClock();
-
+    setClock(startMapClock(every(250)));
     vi.advanceTimersByTime(300);
-    setClock(mapClock);
 
-    expect([time(), vi.getTimerCount()]).toEqual([300, 1]);
+    expect(time()).toBe(200);
+  });
+});
+
+describe("withPrismaticFrames", () => {
+  it("ticks at each prismatic frame on a still map", () => {
+    const nextChange = withPrismaticFrames(noChange);
+
+    expect([0, 150, 1299].map(nextChange)).toEqual([100, 200, 1300]);
+  });
+
+  it("waits for a map that ticks before the frame after the next one ends", () => {
+    const nextChange = withPrismaticFrames(every(200));
+
+    expect([0, 250, 333].map(nextChange)).toEqual([200, 400, 400]);
+  });
+
+  it("ticks for the pieces when the map would leave them 2 frames behind", () => {
+    const nextChange = withPrismaticFrames(every(300));
+
+    expect([0, 100, 300].map(nextChange)).toEqual([100, 300, 400]);
   });
 });

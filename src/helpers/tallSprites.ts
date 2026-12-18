@@ -1,5 +1,6 @@
 import type { IDragRegion } from "./dragPlacement";
 import type { ISortedDraw } from "./renderSorted";
+import type { ISpriteTarget } from "./sprites";
 
 export interface IPixelRect {
   height: number;
@@ -120,18 +121,10 @@ export function isTallSpriteFaded(
   return region !== undefined && isTallSpriteFadedBy(tall, inRegion(region));
 }
 
-function drawFaded(context: CanvasRenderingContext2D, draw: () => void) {
-  const { globalAlpha } = context;
-
-  context.globalAlpha = globalAlpha * fadedAlpha;
-  draw();
-  context.globalAlpha = globalAlpha;
-}
-
 // A sprite fades when it covers a tile of the preview, so the tile under it
 // shows.
 export function fadeTallSprites(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   draws: readonly ISortedDraw[],
   isPreviewTile: TIsPreviewTile | undefined,
 ): readonly ISortedDraw[] {
@@ -148,7 +141,7 @@ export function fadeTallSprites(
           draw:
             fadedDraw ??
             (() => {
-              drawFaded(context, draw);
+              target.withAlpha(fadedAlpha, draw);
             }),
         }
       : sortedDraw;

@@ -1,6 +1,7 @@
 import { items } from "../data/game/items.json";
 import { drawSprite } from "./atlas";
 import { getItemSkin } from "./items";
+import type { ISpriteTarget } from "./sprites";
 
 function getFenceSkin(skin: string | undefined) {
   return skin === undefined ? undefined : getItemSkin("fence", skin)?.fence;
@@ -63,7 +64,7 @@ function getCellRect(
 }
 
 export function renderFenceToContext(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   fenceImage: CanvasImageSource,
   installedFence: IInstalledEquipment,
   fenceMap: string[][],
@@ -85,7 +86,7 @@ export function renderFenceToContext(
       const [x, y, width, height] = closed;
 
       drawSprite(
-        context,
+        target,
         fenceImage,
         [fence.block[0] + x, fence.block[1] + y, width, height],
         tileX + offset[0],
@@ -101,7 +102,7 @@ export function renderFenceToContext(
     : (drawing.drawGuide[sum] ?? drawing.drawGuide["0"] ?? 0);
 
   drawSprite(
-    context,
+    target,
     fenceImage,
     getCellRect(drawing, fence.block, cell),
     tileX + drawing.cellOffset[0],

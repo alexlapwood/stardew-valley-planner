@@ -32,10 +32,10 @@ import {
   renderCrabPotSplashes,
 } from "../../helpers/renderCrabPot";
 import {
+  drawFrontRow,
+  drawPass,
   getFrontRows,
-  getPassCanvas,
   getPassesNextChange,
-  renderFrontRowToContext,
 } from "../../helpers/renderFarmMap";
 import { getGrassRun, getPlanGrassTiles } from "../../helpers/renderGrass";
 import { getItemDraws } from "../../helpers/renderItems";
@@ -44,6 +44,7 @@ import {
   renderSortedDraws,
 } from "../../helpers/renderSorted";
 import { getShownPlan } from "../../helpers/shownDays";
+import type { ISpriteTarget } from "../../helpers/sprites";
 import { fadeTallSprites } from "../../helpers/tallSprites";
 import { getTreeSchedule } from "../../helpers/treeGrowth";
 import { getFixedLooks, getPlanBuildingsShown } from "./Farm.buildings";
@@ -58,7 +59,7 @@ import { getPreviewTiles } from "./Farm.tiles";
 // change, so that the animation frames do not check the building again.
 // buildTime is the time of the build animations, which play also when the
 // device asks for reduced motion. With no time, the map does not animate.
-interface IFarmCanvasState {
+export interface IFarmCanvasState {
   buildAnimations?: readonly IBuildAnimation[];
   buildingPreview?: IBuildingPreview;
   buildings: readonly IPlannedBuilding[];
@@ -91,7 +92,7 @@ function getCurrentItems(state: IFarmCanvasState): ICurrentItems {
 }
 
 function getHouseRobinDrawsOn(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   robinImage: CanvasImageSource,
   { house }: IBuildScene,
   { date, scene }: IFarmCanvasState,
@@ -99,24 +100,12 @@ function getHouseRobinDrawsOn(
   return house === undefined
     ? []
     : getHouseRobinDraws(
-        context,
+        target,
         robinImage,
         scene.map.spots.farmhouse,
         getSeasonName(date),
         house.robinFrame,
       );
-}
-
-function getContext(canvas: HTMLCanvasElement) {
-  const context = canvas.getContext("2d");
-
-  if (context === null) {
-    throw new Error("Could not get context for canvas");
-  }
-
-  context.imageSmoothingEnabled = false;
-
-  return context;
 }
 
 export function getMapNextChange(map: IFarmMap, slots: IMapSlots) {
@@ -127,36 +116,30 @@ export function getMapNextChange(map: IFarmMap, slots: IMapSlots) {
 }
 
 export function drawMap(
-  canvas: HTMLCanvasElement,
+  target: ISpriteTarget,
   scene: IFarmScene,
-  time: number,
+  time: number | undefined,
   slots: IMapSlots,
 ) {
-  const context = getContext(canvas);
-
-  context.clearRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(getPassCanvas(scene, "back", time), 0, 0);
-  drawMapSlot(context, slots.water, time);
-  drawMapSlot(context, slots.underBuildings, time);
-  context.drawImage(getPassCanvas(scene, "buildings", time), 0, 0);
+  drawPass(target, scene, "back", time);
+  drawMapSlot(target, slots.water, time);
+  drawMapSlot(target, slots.underBuildings, time);
+  drawPass(target, scene, "buildings", time);
 }
 
 // The things draw on the days that they show (shownDays). The checks of the
 // preview read the stored plan, as the edits do. The thing in hand and its
 // green tiles draw with the things of the plan, at the depth where the click
 // puts the thing, so the preview looks as the plan after the click.
-export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
+export function drawPlan(target: ISpriteTarget, state: IFarmCanvasState) {
   const { buildings, date, highlightedRegion, scene, time } = state;
   const { map } = scene;
-  const context = getContext(canvas);
   const season = getSeasonName(date);
 
   const images = findPlanImages(state.images);
   const currentItems = getCurrentItems(state);
   const mapPlan = { ...currentItems, farmMap: map };
   const shown = getShownPlan(mapPlan);
-
-  context.clearRect(0, 0, canvas.width, canvas.height);
 
   const buildingPreview =
     state.buildingPreview ??
@@ -192,7 +175,7 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
   const motion = { time, water: getPotWater(scene, images.water) };
   const getScheduleOf = (plantedTree: IPlantedTree) =>
     getTreeSchedule(mapPlan, plantedTree, hand.crops);
-  const tiles = getPreviewTiles(context, images, {
+  const tiles = getPreviewTiles(target, images, {
     buildingPreview,
     bushGhosts,
     currentItems,
@@ -212,7 +195,7 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
     water: motion.water,
   });
 
-  drawGround(context, images, {
+  drawGround(target, images, {
     buildings: shown.currentBuildings ?? [],
     date,
     equipment,
@@ -225,7 +208,7 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
     sites: buildScene.sites,
     tiles,
   });
-  renderCrabPotSplashes(context, images.items, equipment, {
+  renderCrabPotSplashes(target, images.items, equipment, {
     date,
     time,
     water: motion.water,
@@ -233,21 +216,20 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
 
   const planItems = mergeDeep(shown.currentCrops, shown.currentEquipment);
 
-  const front = getPassCanvas(scene, "front", time);
   const frontRowDraws = getFrontRows(map).map((row): ISortedDraw => ({
     depth: getRowBottom(row),
     draw: () => {
-      renderFrontRowToContext(context, front, row);
+      drawFrontRow(target, scene, row, time);
     },
     layer: "front",
   }));
 
   renderSortedDraws(
     fadeTallSprites(
-      context,
+      target,
       [
         ...getItemDraws(
-          context,
+          target,
           images,
           planItems,
           date,
@@ -258,7 +240,7 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
           hand.equipment,
         ),
         ...getDefaultBuildingDraws(
-          context,
+          target,
           images.buildings,
           map,
           season,
@@ -266,24 +248,24 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
           motion,
         ),
         ...getBuildingDraws(
-          context,
+          target,
           images.buildings,
           shownBuildings,
           season,
           motion,
         ),
-        ...getBuildingSiteDraws(context, images, buildScene.sites, season),
-        ...getHouseRobinDrawsOn(context, images.robin, buildScene, state),
+        ...getBuildingSiteDraws(target, images, buildScene.sites, season),
+        ...getHouseRobinDrawsOn(target, images.robin, buildScene, state),
         ...frontRowDraws,
-        ...getCrabPotOverlayDraws(context, scene, equipment, { date, time }),
-        ...getHandDraws(context, images, hand, {
+        ...getCrabPotOverlayDraws(target, scene, equipment, { date, time }),
+        ...getHandDraws(target, images, hand, {
           date,
           fenceMap,
           getTreeSchedule: getScheduleOf,
           holders: planItems,
           motion,
         }),
-        ...getBushGhostDraws(context, images.bushes, bushGhosts, {
+        ...getBushGhostDraws(target, images.bushes, bushGhosts, {
           date,
           hand: hand.crops,
         }),
@@ -292,7 +274,7 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
       tiles.fadeTiles,
     ),
     getGrassRun(
-      context,
+      target,
       images.grass,
       getPlanGrassTiles(equipment, date),
       season,
@@ -300,6 +282,6 @@ export function drawPlan(canvas: HTMLCanvasElement, state: IFarmCanvasState) {
     ),
   );
 
-  context.drawImage(getPassCanvas(scene, "above", time), 0, 0);
+  drawPass(target, scene, "above", time);
   tiles.drawTop();
 }

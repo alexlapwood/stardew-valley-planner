@@ -1,18 +1,19 @@
 import { testFarmMap } from "../__mocks__/testFarmMap";
+import { drawCallsOf } from "../__mocks__/testSprites";
 import {
   drawDefaultBuildingShadows,
   type TShadowLayer,
 } from "./buildingShadows";
+import { createSpriteList } from "./sprites";
 
 const buildingsImage = document.createElement("canvas");
 
 function drawShadows(layer: TShadowLayer) {
-  const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-  const context = { drawImage } as unknown as CanvasRenderingContext2D;
+  const { list, target } = createSpriteList("plan");
 
-  drawDefaultBuildingShadows(context, buildingsImage, testFarmMap, layer);
+  drawDefaultBuildingShadows(target, buildingsImage, testFarmMap, layer);
 
-  return drawImage.mock.calls.map(([, ...args]) => args);
+  return drawCallsOf(list).map(([, ...args]) => args);
 }
 
 describe("drawDefaultBuildingShadows", () => {

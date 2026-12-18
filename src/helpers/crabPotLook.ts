@@ -1,6 +1,7 @@
 import { water as waterStrip } from "../data/game/water.json";
 import { getCrabPotBob, getPotTop } from "./crabPotBob";
 import { getCrabPotOffset } from "./farmWater";
+import type { TRgb } from "./prismaticColour";
 import { getWaterMotion, getWaterRow, type IWaterDraw } from "./water";
 
 const tileSize = 16;
@@ -69,10 +70,15 @@ export function getCrabPotLook(
 
 // The game multiplies the colours with their alpha in them, so the colour
 // with no alpha in it keeps only the ratio of the grey to its alpha.
-export function getHiddenWaterColour([red, green, blue, alpha]: TRgba) {
+export function getHiddenWaterColour([red, green, blue, alpha]: TRgba): {
+  alpha: number;
+  colour: TRgb;
+} {
   const channel = (value: number) =>
     Math.round((hiddenGrey * value) / hiddenAlpha);
-  const opacity = (hiddenAlpha * alpha) / 255 / 255;
 
-  return `rgba(${channel(red)}, ${channel(green)}, ${channel(blue)}, ${opacity})`;
+  return {
+    alpha: (hiddenAlpha * alpha) / 255 / 255,
+    colour: [channel(red), channel(green), channel(blue)],
+  };
 }

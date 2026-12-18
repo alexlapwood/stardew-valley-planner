@@ -2,9 +2,10 @@ import { water as waterStrip } from "../data/game/water.json";
 import { drawSprite } from "./atlas";
 import type { ISortedDraw } from "./renderSorted";
 import { getSpriteAt } from "./spriteAnimation";
+import type { ISpriteTarget } from "./sprites";
 import { fadedAlpha } from "./tallSprites";
 import {
-  getTintedStrip,
+  drawWater,
   getWaterMotion,
   getWaterRow,
   type IWaterDraw,
@@ -95,46 +96,32 @@ export function getFishPondDraws(
   ];
 }
 
-function getWaterImage(water: IWaterLook | undefined) {
-  if (water === undefined || water.tint === undefined) {
-    return undefined;
-  }
-
-  return getTintedStrip(waterStrip, water.image, water.tint);
-}
-
-// fade is the alpha of the pond pieces. The water keeps the alpha of the
-// context, because the game draws it with no fade (SV › FishPond.draw).
+// fade is the alpha of the pond pieces. The water does not fade, because the
+// game draws it with no fade (SV › FishPond.draw).
 export function drawFishPond(
-  context: CanvasRenderingContext2D,
-  images: IPondImages,
+  target: ISpriteTarget,
+  { buildings, water }: IPondImages,
   pond: IFishPond,
   tile: IFarmTile,
   time?: number,
   fade = 1,
 ) {
-  const sheets = {
-    buildings: images.buildings,
-    water: getWaterImage(images.water),
-  };
-  const { globalAlpha } = context;
-
-  getFishPondDraws(pond, tile, time).forEach(({ dx, dy, sheet, source }) => {
-    const image = sheets[sheet];
-
-    if (image !== undefined) {
-      context.globalAlpha =
-        sheet === "water" ? globalAlpha : globalAlpha * fade;
-      drawSprite(context, image, source, dx, dy);
-    }
-  });
-
-  context.globalAlpha = globalAlpha;
+  target.moving((frameTime) => {
+    getFishPondDraws(pond, tile, frameTime).forEach(({ sheet, ...draw }) => {
+      if (sheet === "buildings") {
+        target.withAlpha(fade, () => {
+          drawSprite(target, buildings, draw.source, draw.dx, draw.dy);
+        });
+      } else if (water?.tint !== undefined) {
+        drawWater(target, water.image, water.tint, draw);
+      }
+    });
+  }, time);
 }
 
 // The game fades all of the pond but its water (SV › FishPond.draw).
 export function getFishPondDraw(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   images: IPondImages,
   pond: IFishPond,
   tile: IFarmTile,
@@ -142,10 +129,10 @@ export function getFishPondDraw(
 ): Pick<ISortedDraw, "draw" | "fadedDraw"> {
   return {
     draw: () => {
-      drawFishPond(context, images, pond, tile, time);
+      drawFishPond(target, images, pond, tile, time);
     },
     fadedDraw: () => {
-      drawFishPond(context, images, pond, tile, time, fadedAlpha);
+      drawFishPond(target, images, pond, tile, time, fadedAlpha);
     },
   };
 }

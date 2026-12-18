@@ -1,8 +1,10 @@
+import { drawSprite } from "./atlas";
 import {
   getFrameIndex,
   getNextFrameChange,
   type TNextChange,
 } from "./mapFrames";
+import type { ISpriteTarget } from "./sprites";
 
 const tileSize = 16;
 
@@ -22,10 +24,9 @@ interface IPassTiles {
   rows: number[];
 }
 
-interface IPassCanvas {
-  canvas: HTMLCanvasElement;
-  context: CanvasRenderingContext2D;
-  time: number;
+interface ICellRange {
+  from: number;
+  to: number;
 }
 
 const layerGroupsByPass: Record<TMapPass, readonly TFarmLayerGroup[]> = {
@@ -71,6 +72,14 @@ export function getTileSource(
   };
 }
 
+function getMovingAnimation(map: IFarmMap, gid: number) {
+  const animation = map.animations.get(gid);
+
+  return animation !== undefined && animation.frames.length > 1
+    ? animation
+    : undefined;
+}
+
 function findPassTiles(map: IFarmMap, pass: TMapPass): IPassTiles {
   const groups = layerGroupsByPass[pass];
   const layers = map.layers.filter((layer) => groups.includes(layer.group));
@@ -85,9 +94,9 @@ function findPassTiles(map: IFarmMap, pass: TMapPass): IPassTiles {
 
       rows.add(Math.floor(cell / map.width));
 
-      const animation = map.animations.get(gid);
+      const animation = getMovingAnimation(map, gid);
 
-      if (animation === undefined || animation.frames.length < 2) {
+      if (animation === undefined) {
         return;
       }
 
@@ -147,24 +156,8 @@ export function getPassesNextChange(
   return (time) => getNextFrameChange(animations, time);
 }
 
-function createLayerCanvas(map: IFarmMap) {
-  const canvas = document.createElement("canvas");
-  canvas.width = map.width * tileSize;
-  canvas.height = map.height * tileSize;
-
-  const context = canvas.getContext("2d");
-
-  if (context === null) {
-    throw new Error("Could not get context for the farm map canvas");
-  }
-
-  context.imageSmoothingEnabled = false;
-
-  return { canvas, context };
-}
-
-export function drawTileAt(
-  context: CanvasRenderingContext2D,
+function addTile(
+  target: ISpriteTarget,
   scene: IFarmScene,
   gid: number,
   x: number,
@@ -177,158 +170,129 @@ export function drawTileAt(
     return false;
   }
 
-  context.drawImage(
+  drawSprite(
+    target,
     scene.sheets[source.sheet],
-    source.sx,
-    source.sy,
-    source.width,
-    source.height,
+    [source.sx, source.sy, source.width, source.height],
     x * tileSize,
     y * tileSize,
-    source.width,
-    source.height,
   );
 
   return true;
 }
 
-function drawTile(
-  context: CanvasRenderingContext2D,
+// Each animated tile is a moving part of its own, so a tick adds only its
+// frame again. A frame with no tilesheet adds no sprite, so the part keeps a
+// place for the frames that have one. With no time, the tile shows the frame
+// at 0 ms.
+export function drawTileAt(
+  target: ISpriteTarget,
   scene: IFarmScene,
   gid: number,
-  cell: number,
-  time: number,
+  x: number,
+  y: number,
+  time: number | undefined,
 ) {
-  const { width } = scene.map;
+  if (getMovingAnimation(scene.map, gid) === undefined) {
+    return addTile(target, scene, gid, x, y, time ?? 0);
+  }
 
-  return drawTileAt(
-    context,
-    scene,
-    gid,
-    cell % width,
-    Math.floor(cell / width),
+  let added = false;
+
+  target.moving(
+    (frameTime) => {
+      added = addTile(target, scene, gid, x, y, frameTime ?? 0);
+    },
     time,
+    1,
+  );
+
+  return added;
+}
+
+const warnedGids = new WeakMap<IFarmMap, Set<number>>();
+
+// The plan list builds again on each change of the plan, so each gid warns
+// only 1 time for its map.
+function warnUnknownGids(map: IFarmMap, gids: ReadonlySet<number>) {
+  let warned = warnedGids.get(map);
+
+  if (warned === undefined) {
+    warned = new Set();
+    warnedGids.set(map, warned);
+  }
+
+  const unwarned = [...gids].filter((gid) => !warned.has(gid));
+
+  if (unwarned.length === 0) {
+    return;
+  }
+
+  unwarned.forEach((gid) => warned.add(gid));
+  console.warn(
+    `The ${map.id} farm map has tiles with no tilesheet or animation.`,
+    unwarned,
   );
 }
 
-function renderLayers(
-  context: CanvasRenderingContext2D,
+function drawCells(
+  target: ISpriteTarget,
   scene: IFarmScene,
-  layers: readonly IFarmLayer[],
-  time: number,
+  pass: TMapPass,
+  { from, to }: ICellRange,
+  time: number | undefined,
 ) {
+  const { map } = scene;
+  const { width } = map;
   const unknownGids = new Set<number>();
 
-  layers.forEach((layer) => {
-    layer.gids.forEach((gid, cell) => {
-      if (gid !== 0 && !drawTile(context, scene, gid, cell, time)) {
+  getPassTiles(map, pass).layers.forEach(({ gids }) => {
+    for (let cell = from; cell < to; cell += 1) {
+      const gid = gids[cell];
+
+      if (
+        gid !== 0 &&
+        !drawTileAt(
+          target,
+          scene,
+          gid,
+          cell % width,
+          Math.floor(cell / width),
+          time,
+        )
+      ) {
         unknownGids.add(gid);
       }
-    });
-  });
-
-  if (unknownGids.size > 0) {
-    console.warn(
-      `The ${scene.map.id} farm map has tiles with no tilesheet or animation.`,
-      [...unknownGids],
-    );
-  }
-}
-
-function findChangedCells(tiles: IPassTiles, from: number, to: number) {
-  const cells = new Set<number>();
-
-  tiles.animatedCells.forEach((animationCells, animation) => {
-    if (getFrameIndex(animation, from) !== getFrameIndex(animation, to)) {
-      animationCells.forEach((cell) => cells.add(cell));
     }
   });
 
-  return cells;
+  warnUnknownGids(map, unknownGids);
 }
 
-function tilesFitCells(map: IFarmMap) {
-  return map.tilesheets.every(
-    (sheet) => sheet.tileWidth === tileSize && sheet.tileHeight === tileSize,
-  );
-}
-
-function redrawChangedCells(
-  { canvas, context, time: drawnTime }: IPassCanvas,
+export function drawPass(
+  target: ISpriteTarget,
   scene: IFarmScene,
-  tiles: IPassTiles,
-  time: number,
+  pass: TMapPass,
+  time?: number,
 ) {
-  const { map } = scene;
-  const cells = findChangedCells(tiles, drawnTime, time);
+  const { height, width } = scene.map;
 
-  if (cells.size === 0) {
-    return;
-  }
-
-  // A tile that is bigger than a cell covers the cells next to it too, so its
-  // cell cannot be cleared and drawn again by itself.
-  if (!tilesFitCells(map)) {
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    renderLayers(context, scene, tiles.layers, time);
-    return;
-  }
-
-  cells.forEach((cell) => {
-    context.clearRect(
-      (cell % map.width) * tileSize,
-      Math.floor(cell / map.width) * tileSize,
-      tileSize,
-      tileSize,
-    );
-    tiles.layers.forEach((layer) => {
-      const gid = layer.gids[cell];
-
-      if (gid !== 0) {
-        drawTile(context, scene, gid, cell, time);
-      }
-    });
-  });
+  drawCells(target, scene, pass, { from: 0, to: width * height }, time);
 }
 
-// Only the last scene stays drawn: four map-sized canvases for each farm and
-// season would take a lot of memory.
-let drawnScene:
-  | { passes: Map<TMapPass, IPassCanvas>; scene: IFarmScene }
-  | undefined;
-
-export function getPassCanvas(scene: IFarmScene, pass: TMapPass, time = 0) {
-  if (drawnScene?.scene !== scene) {
-    drawnScene = { passes: new Map(), scene };
-  }
-
-  const tiles = getPassTiles(scene.map, pass);
-  const drawn = drawnScene.passes.get(pass);
-
-  if (drawn === undefined) {
-    const { canvas, context } = createLayerCanvas(scene.map);
-
-    renderLayers(context, scene, tiles.layers, time);
-    drawnScene.passes.set(pass, { canvas, context, time });
-
-    return canvas;
-  }
-
-  if (drawn.time !== time) {
-    redrawChangedCells(drawn, scene, tiles, time);
-    drawn.time = time;
-  }
-
-  return drawn.canvas;
-}
-
-export function renderFrontRowToContext(
-  context: CanvasRenderingContext2D,
-  front: HTMLCanvasElement,
+export function drawFrontRow(
+  target: ISpriteTarget,
+  scene: IFarmScene,
   row: number,
+  time?: number,
 ) {
-  const { width } = front;
-  const y = row * tileSize;
+  const { width } = scene.map;
 
-  context.drawImage(front, 0, y, width, tileSize, 0, y, width, tileSize);
+  drawCells(
+    target,
+    scene,
+    "front",
+    { from: row * width, to: (row + 1) * width },
+    time,
+  );
 }

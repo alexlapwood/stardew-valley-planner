@@ -1,5 +1,7 @@
+import { drawCallsOf } from "../__mocks__/testSprites";
 import type { IItemPreview } from "./itemPreview";
 import { drawBlockerTiles, getItemMarks } from "./renderSelection";
+import { createSpriteList } from "./sprites";
 import { getRowMarkDepth, type IHighlightImages } from "./tileMarks";
 
 function image(name: string) {
@@ -17,15 +19,15 @@ const images: IHighlightImages = {
   red: image("red"),
 };
 
-function mockContext() {
-  const drawn: string[] = [];
-  const context = {
-    drawImage: (source: HTMLImageElement, x: number, y: number) => {
-      drawn.push(`${source.alt} ${x / 16},${y / 16}`);
-    },
-  } as unknown as CanvasRenderingContext2D;
+function mockTarget() {
+  const { list, target } = createSpriteList("plan");
+  const drawn = () =>
+    drawCallsOf(list).map(
+      ([source, , , , , x, y]) =>
+        `${(source as HTMLImageElement).alt} ${x / 16},${y / 16}`,
+    );
 
-  return { context, drawn };
+  return { drawn, target };
 }
 
 const appleOn = (x: number, y: number): IPlantedTree => ({
@@ -76,18 +78,18 @@ const blockedApple = {
 
 describe("drawBlockerTiles", () => {
   it("draws 1 amber tile on each blocker", () => {
-    const { context, drawn } = mockContext();
+    const { drawn, target } = mockTarget();
 
-    drawBlockerTiles(context, images, makePreview(blockedApple));
+    drawBlockerTiles(target, images, makePreview(blockedApple));
 
-    expect(drawn).toEqual(["amber 11,11", "amber 9,9"]);
+    expect(drawn()).toEqual(["amber 11,11", "amber 9,9"]);
   });
 
   it("draws 2 amber tiles on a blocker tile that is also red, and 1 on the others", () => {
-    const { context, drawn } = mockContext();
+    const { drawn, target } = mockTarget();
 
     drawBlockerTiles(
-      context,
+      target,
       images,
       makePreview({
         ...blockedApple,
@@ -96,20 +98,20 @@ describe("drawBlockerTiles", () => {
       }),
     );
 
-    expect(drawn).toEqual(["amber 11,11", "amber 9,9", "amber 11,11"]);
+    expect(drawn()).toEqual(["amber 11,11", "amber 9,9", "amber 11,11"]);
   });
 
   it("draws nothing with no blockers, also on the red tiles", () => {
-    const { context, drawn } = mockContext();
+    const { drawn, target } = mockTarget();
 
-    drawBlockerTiles(context, images, undefined);
+    drawBlockerTiles(target, images, undefined);
     drawBlockerTiles(
-      context,
+      target,
       images,
       makePreview({ refused: [appleOn(1, 1)], refusedTiles: [appleOn(1, 1)] }),
     );
 
-    expect(drawn).toEqual([]);
+    expect(drawn()).toEqual([]);
   });
 });
 

@@ -11,6 +11,7 @@ import {
   getSprinklerPart,
   getSprinklerTorch,
 } from "./sprinklerParts";
+import type { ISpriteTarget } from "./sprites";
 
 // fenceMap gives the fences that each fence joins to. holders are the things
 // as they show, with the holder of the held thing. time is the time of the
@@ -37,7 +38,7 @@ function getTorchPlace(
 }
 
 export function renderOnSprinkler(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   held: IInstalledEquipment,
   sprinkler: IInstalledEquipment,
@@ -48,7 +49,7 @@ export function renderOnSprinkler(
   if (part !== undefined) {
     const { offset, sprite } = getPartPiece(part, sprinkler);
 
-    drawSprite(context, itemsImage, sprite, offset.x, offset.y);
+    drawSprite(target, itemsImage, sprite, offset.x, offset.y);
     return;
   }
 
@@ -58,12 +59,12 @@ export function renderOnSprinkler(
   if (torch !== undefined && place !== undefined) {
     const point = getTorchPoint(place.offset, sprinkler);
 
-    renderTorchAt(context, itemsImage, torch, point, scene.time);
+    renderTorchAt(target, itemsImage, torch, point, scene.time);
   }
 }
 
 export function renderOnFence(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   held: IInstalledEquipment,
   fence: IInstalledEquipment,
@@ -76,7 +77,7 @@ export function renderOnFence(
   if (torch !== undefined && place !== undefined && sum !== undefined) {
     const point = getFenceTorchPoint(place, fence, sum);
 
-    renderTorchAt(context, itemsImage, torch, point, time);
+    renderTorchAt(target, itemsImage, torch, point, time);
   }
 }
 

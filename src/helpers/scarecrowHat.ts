@@ -8,7 +8,7 @@ const hatFromSprite: IPixelOffset = { x: -3, y: -6 };
 // above the top-left corner of the sprite of the scarecrow. The scarecrow
 // stands as an item does, with the bottom of its sprite on its tile
 // (drawSpriteOnTile). A Prismatic hat draws in the colour of the time
-// (prismaticSprites). The offsets are from the top-left pixel of the canvas.
+// (prismaticHats). The offsets are from the top-left pixel of the canvas.
 export function getScarecrowHatPieces(
   hat: IInstalledEquipment,
   scarecrow: IInstalledEquipment,

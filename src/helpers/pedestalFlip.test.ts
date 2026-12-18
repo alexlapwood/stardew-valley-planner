@@ -4,6 +4,7 @@ import { readFarmData, toSavedFarmData } from "../state/farmData";
 import { newFarmData } from "../state/plan";
 import { isFlippedOnPedestal } from "./pedestalFlip";
 import { renderHeldToContext } from "./renderHeld";
+import { createSpriteList } from "./sprites";
 
 // The Item Pedestal is 1 by 1 at 12, 20. A held thing is on the tile of its
 // holder.
@@ -37,28 +38,16 @@ function dayWhen(flipped: boolean) {
   return day;
 }
 
-function drawStepsOf(held: IInstalledEquipment) {
-  const steps: unknown[][] = [];
-  const step =
-    (name: string) =>
-    (...args: unknown[]) => {
-      steps.push([name, ...args]);
-    };
-  const context = {
-    drawImage: (_image: unknown, ...args: unknown[]) => {
-      steps.push(["draw", ...args]);
-    },
-    restore: step("restore"),
-    save: step("save"),
-    scale: step("scale"),
-    translate: step("translate"),
-  } as unknown as CanvasRenderingContext2D;
+const itemsImage = {} as CanvasImageSource;
 
-  renderHeldToContext(context, {} as CanvasImageSource, held, pedestal, {
+function spritesOf(held: IInstalledEquipment) {
+  const { list, target } = createSpriteList("plan");
+
+  renderHeldToContext(target, itemsImage, held, pedestal, {
     date: held.dateInstalled,
   });
 
-  return steps;
+  return list.sprites;
 }
 
 describe("the flip of a thing on an Item Pedestal (SV › Object)", () => {
@@ -182,24 +171,36 @@ describe("the flip of a thing on an Item Pedestal (SV › Object)", () => {
 describe("drawing a flipped thing on an Item Pedestal", () => {
   const shadow =
     items.item_pedestal.skins.item_pedestal?.pedestal?.heldShadow ?? [];
-  const [sx, sy, width, height] = items.parsnip_seeds.skins.parsnip_seeds
-    ?.icon ?? [0, 0, 0, 0];
+  const icon = items.parsnip_seeds.skins.parsnip_seeds?.icon ?? [0, 0, 0, 0];
+  const [, , width, height] = icon;
+  const shadowSprite = {
+    height: 7,
+    image: itemsImage,
+    source: shadow,
+    width: 12,
+    x: 194,
+    y: 312,
+  };
+  const objectSprite = {
+    height,
+    image: itemsImage,
+    source: icon,
+    width,
+    x: 192,
+    y: 301,
+  };
 
   it("draws a flipped object mirrored in its own place, over its shadow, which is not mirrored", () => {
-    expect(drawStepsOf(heldOn("parsnip_seeds", dayWhen(true)))).toEqual([
-      ["draw", ...shadow, 194, 312, 12, 7],
-      ["save"],
-      ["translate", 192 + width, 301],
-      ["scale", -1, 1],
-      ["draw", sx, sy, width, height, 0, 0, width, height],
-      ["restore"],
+    expect(spritesOf(heldOn("parsnip_seeds", dayWhen(true)))).toEqual([
+      shadowSprite,
+      { ...objectSprite, flipX: true },
     ]);
   });
 
   it("draws an object that is not flipped with no mirror", () => {
-    expect(drawStepsOf(heldOn("parsnip_seeds", dayWhen(false)))).toEqual([
-      ["draw", ...shadow, 194, 312, 12, 7],
-      ["draw", sx, sy, width, height, 192, 301, width, height],
+    expect(spritesOf(heldOn("parsnip_seeds", dayWhen(false)))).toEqual([
+      shadowSprite,
+      objectSprite,
     ]);
   });
 });

@@ -1,6 +1,6 @@
 import { sameItemImages } from "../__helpers__/itemImages";
 import { testFarmMap } from "../__mocks__/testFarmMap";
-import { mockTintCanvas } from "../__mocks__/testTint";
+import { drawCallsOf as spriteCallsOf } from "../__mocks__/testSprites";
 import { items } from "../data/game/items.json";
 import { getSignDisplay } from "./displayedItems";
 import { describeEarlyEnds } from "./earlyEndReasons";
@@ -14,7 +14,9 @@ import { renderHeldToContext } from "./renderHeld";
 import { getItemDraws } from "./renderItems";
 import { sortDraws } from "./renderSorted";
 import { findEarlyEnd, getShownDays, type IPlanThings } from "./shownDays";
+import { silhouette } from "./silhouette";
 import { getScarecrowMap, getWateredSoilMap } from "./soilMaps";
+import { createSpriteList, emptySprite, type ISprite } from "./sprites";
 import { getTable } from "./tablePlaces";
 
 function thing(
@@ -103,13 +105,12 @@ const putsSprinklerOn11 = (plan: ICurrentItems) =>
   ).installableEquipment.some(({ x }) => x === 11);
 
 function drawCallsOf(equipment: IInstalledEquipment[], date = 5) {
-  const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-  const context = { drawImage } as unknown as CanvasRenderingContext2D;
+  const { list, target } = createSpriteList("plan");
   const image = {} as CanvasImageSource;
 
   sortDraws(
     getItemDraws(
-      context,
+      target,
       sameItemImages(image),
       byTile(equipment),
       date,
@@ -119,36 +120,51 @@ function drawCallsOf(equipment: IInstalledEquipment[], date = 5) {
     draw();
   });
 
-  return drawImage.mock.calls.map((call) => call.slice(1));
+  return spriteCallsOf(list).map((call) => call.slice(1));
 }
 
-function signDrawsOf(equipmentId: string) {
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-    drawImage: vi.fn(),
-    fillRect: vi.fn(),
-  } as unknown as CanvasRenderingContext2D);
+// "black" for the silhouette of a sprite, its colour for a tinted sprite.
+const colourOf = ({ colour, recolour }: ISprite) =>
+  recolour === silhouette ? "black" : (colour ?? "plain");
+
+// Each draw has its look, the alpha, the source rect and the canvas rect, all
+// from the items image.
+function onSignDrawsOf(held: IInstalledEquipment, time?: number) {
   const itemsImage = document.createElement("canvas");
-  const context = { globalAlpha: 1 } as CanvasRenderingContext2D;
-  const draws: unknown[][] = [];
+  const { list, target } = createSpriteList("plan");
 
-  context.drawImage = vi.fn((...args: unknown[]) => {
-    draws.push([args[0] === itemsImage, context.globalAlpha, ...args.slice(5)]);
-  });
+  renderHeldToContext(target, itemsImage, held, signOn(0), { date: 5, time });
 
-  renderHeldToContext(
-    context,
-    itemsImage,
-    heldOn(equipmentId, 5, signTile),
-    signOn(0),
-    { date: 5 },
-  );
+  const sprites = list.sprites.filter((sprite) => sprite !== emptySprite);
 
-  return { context, draws };
+  expect(sprites.every(({ image }) => image === itemsImage)).toBe(true);
+
+  const draws = spriteCallsOf(sprites).map(([, ...args], index) => [
+    colourOf(sprites[index]),
+    sprites[index]?.alpha ?? 1,
+    ...args,
+  ]);
+
+  // A sprite added after the draw shows the alpha that the draw leaves.
+  target.add(emptySprite);
+
+  return { alphaAfter: list.sprites.at(-1)?.alpha ?? 1, draws };
 }
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
+// Each draw has whether it is from the items image, the alpha and the canvas
+// rect.
+function signDrawsOf(equipmentId: string) {
+  const { alphaAfter, draws } = onSignDrawsOf(heldOn(equipmentId, 5, signTile));
+
+  return {
+    alphaAfter,
+    draws: draws.map(([fromItems, alpha, ...args]) => [
+      fromItems,
+      alpha,
+      ...args.slice(4),
+    ]),
+  };
+}
 
 describe("the signs and the Item Pedestal of the game data", () => {
   it("marks the Wood, the Stone and the Dark Sign as signs and the Item Pedestal as a pedestal with the shadow of a table, but not the Text Sign", () => {
@@ -536,19 +552,19 @@ describe("drawing a thing in a sign", () => {
   });
 
   it("draws the black copy from the black silhouette of the items image at 0.45 alpha, then the item over it", () => {
-    const { context, draws } = signDrawsOf("parsnip");
+    const { alphaAfter, draws } = signDrawsOf("parsnip");
 
     expect(draws).toEqual([
-      [false, 0.45, 162, 313, 12, 12],
-      [true, 1, 162, 312, 12, 12],
+      ["black", 0.45, 162, 313, 12, 12],
+      ["plain", 1, 162, 312, 12, 12],
     ]);
-    expect(context.globalAlpha).toBe(1);
+    expect(alphaAfter).toBe(1);
   });
 
   it("moves the item and its black copy by the menu offset of the item", () => {
     expect(signDrawsOf("iron_dirk").draws).toEqual([
-      [false, 0.45, 164, 311, 12, 12],
-      [true, 1, 164, 310, 12, 12],
+      ["black", 0.45, 164, 311, 12, 12],
+      ["plain", 1, 164, 310, 12, 12],
     ]);
   });
 
@@ -567,22 +583,8 @@ const lookOf = (rect: TSpriteRect | undefined): TSpriteRect => {
   return [x, y, 8, 8];
 };
 
-function clothesDrawsOf(held: IInstalledEquipment, time?: number) {
-  const { context: tint } = mockTintCanvas();
-  const itemsImage = document.createElement("canvas");
-  const context = { globalAlpha: 1 } as CanvasRenderingContext2D;
-  const draws: unknown[][] = [];
-
-  context.drawImage = vi.fn((...args: unknown[]) => {
-    draws.push([args[0] === itemsImage, context.globalAlpha, ...args.slice(1)]);
-  });
-  renderHeldToContext(context, itemsImage, held, signOn(0), {
-    date: 5,
-    time,
-  });
-
-  return { draws, tint };
-}
+const clothesDrawsOf = (held: IInstalledEquipment, time?: number) =>
+  onSignDrawsOf(held, time).draws;
 
 describe("a shirt, pants or boots in a sign", () => {
   const shirtSkin = items.shirt.skins.shirt_1001;
@@ -643,23 +645,23 @@ describe("a shirt, pants or boots in a sign", () => {
   });
 
   it("draws the black copy of a shirt in 2 passes, its plain front and then its mask front, and then its icon in the colour of no dye", () => {
-    const { draws } = clothesDrawsOf(heldOn("shirt", 5, signTile));
+    const draws = clothesDrawsOf(heldOn("shirt", 5, signTile));
     const back = [165, 316, 6, 6];
 
     expect(draws).toEqual([
-      [false, 0.45, ...lookOf(shirtSkin?.shirt?.plain), ...back],
-      [false, 0.45, ...lookOf(shirtSkin?.shirt?.mask), ...back],
-      [true, 1, ...(shirtSkin?.icon ?? []), 165, 315, 6, 6],
+      ["black", 0.45, ...lookOf(shirtSkin?.shirt?.plain), ...back],
+      ["black", 0.45, ...lookOf(shirtSkin?.shirt?.mask), ...back],
+      ["plain", 1, ...(shirtSkin?.icon ?? []), 165, 315, 6, 6],
     ]);
   });
 
   it("draws 1 black copy of pants and boots", () => {
     ["baggy_pants", "work_boots"].forEach((equipmentId) => {
-      const { draws } = clothesDrawsOf(heldOn(equipmentId, 5, signTile));
+      const draws = clothesDrawsOf(heldOn(equipmentId, 5, signTile));
 
-      expect(draws.map(([isItems, alpha]) => [isItems, alpha])).toEqual([
-        [false, 0.45],
-        [true, 1],
+      expect(draws.map(([look, alpha]) => [look, alpha])).toEqual([
+        ["black", 0.45],
+        ["plain", 1],
       ]);
     });
   });
@@ -667,34 +669,26 @@ describe("a shirt, pants or boots in a sign", () => {
   it("draws a prismatic shirt with a black copy, and its plain front and its mask front in the colour of the time", () => {
     const prismatic = heldOn("prismatic_shirt", 5, signTile);
     const prismaticSkin = items.prismatic_shirt.skins.prismatic_shirt_1223;
-    const { draws, tint } = clothesDrawsOf(prismatic, 4500);
+    const draws = clothesDrawsOf(prismatic, 4500);
 
     expect(draws.map((draw) => draw.slice(0, 2))).toEqual([
-      [false, 0.45],
-      [false, 0.45],
-      [true, 1],
-      [false, 1],
+      ["black", 0.45],
+      ["black", 0.45],
+      ["plain", 1],
+      [[0, 255, 0], 1],
     ]);
     expect(draws[2]?.slice(2, 6)).toEqual(lookOf(prismaticSkin?.shirt?.plain));
-    expect(tint.putImageData.mock.lastCall?.[0]).toEqual({
-      data: Uint8ClampedArray.from([0, 255, 0, 255]),
-    });
   });
 
   it("draws prismatic pants from their sprite before the colour, in the colour of the time", () => {
     const prismatic = heldOn("prismatic_pants", 5, signTile);
-    const { draws, tint } = clothesDrawsOf(prismatic, 4500);
+    const draws = clothesDrawsOf(prismatic, 4500);
 
-    expect(
-      tint.drawImage.mock.calls.map((call: unknown[]) => call.slice(1)),
-    ).toContainEqual([
+    expect(draws.at(-1)?.slice(0, 6)).toEqual([
+      [0, 255, 0],
+      1,
       ...(items.prismatic_pants.skins.prismatic_pants?.pants?.icon ?? []),
-      0,
-      0,
-      16,
-      16,
     ]);
-    expect(draws.at(-1)?.slice(0, 2)).toEqual([false, 1]);
   });
 });
 

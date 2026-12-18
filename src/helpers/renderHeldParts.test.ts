@@ -1,23 +1,19 @@
 import { sameItemImages } from "../__helpers__/itemImages";
 import { byTile, thing } from "../__mocks__/testHolders";
+import { drawCallsOf as spriteCallsOf } from "../__mocks__/testSprites";
 import { items } from "../data/game/items.json";
 import { getItemDraws } from "./renderItems";
 import { sortDraws } from "./renderSorted";
+import { createSpriteList, emptySprite } from "./sprites";
 
 // Each call has the source rect, the canvas rect and the alpha.
 function drawCallsOf(things: IInstalledEquipment[], date = 5, time = 0) {
-  const calls: unknown[][] = [];
-  const context = {
-    drawImage: (...args: unknown[]) => {
-      calls.push([...args.slice(1), context.globalAlpha]);
-    },
-    globalAlpha: 1,
-  };
+  const { list, target } = createSpriteList("plan");
   const image = {} as CanvasImageSource;
 
   sortDraws(
     getItemDraws(
-      context as unknown as CanvasRenderingContext2D,
+      target,
       sameItemImages(image),
       byTile(things),
       date,
@@ -29,7 +25,12 @@ function drawCallsOf(things: IInstalledEquipment[], date = 5, time = 0) {
     draw();
   });
 
-  return calls;
+  const sprites = list.sprites.filter((sprite) => sprite !== emptySprite);
+
+  return spriteCallsOf(sprites).map(([, ...args], index) => [
+    ...args,
+    sprites[index]?.alpha ?? 1,
+  ]);
 }
 
 const sprinklerTile = { x: 40, y: 40 };

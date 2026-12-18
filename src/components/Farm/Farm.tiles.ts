@@ -19,6 +19,7 @@ import {
   getItemMarks,
 } from "../../helpers/renderSelection";
 import type { ISortedDraw } from "../../helpers/renderSorted";
+import type { ISpriteTarget } from "../../helpers/sprites";
 import { inRegion, type TIsPreviewTile } from "../../helpers/tallSprites";
 import {
   getFadeTiles,
@@ -122,7 +123,7 @@ function getBuildingPreviewMarks(scene: ITilesScene) {
 // as it is when placed. A red or an amber tile of a placement draws over all
 // the map, as in the game, and so do all the tiles of an erase.
 export function getPreviewTiles(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   images: ReturnType<typeof findPlanImages>,
   scene: ITilesScene,
 ): IPreviewTiles {
@@ -141,23 +142,19 @@ export function getPreviewTiles(
   ];
   // The red tiles of the ghosts show for as long as the ghosts do, so they
   // fade no sprite.
-  const { drawOverAll, ...markDraws } = getMarkDraws(
-    context,
-    images.highlight,
-    [
-      ...marks,
-      ...getBushGhostMarks(
-        scene.bushGhosts ?? [],
-        hand.itemPreview?.refusedTiles,
-      ),
-    ],
-  );
+  const { drawOverAll, ...markDraws } = getMarkDraws(target, images.highlight, [
+    ...marks,
+    ...getBushGhostMarks(
+      scene.bushGhosts ?? [],
+      hand.itemPreview?.refusedTiles,
+    ),
+  ]);
 
   return {
     ...markDraws,
     drawTop: () => {
       drawOverAll();
-      drawBlockerTiles(context, images.highlight, hand.itemPreview);
+      drawBlockerTiles(target, images.highlight, hand.itemPreview);
     },
     fadeTiles: getFadeTiles(
       marks,
@@ -167,7 +164,7 @@ export function getPreviewTiles(
       ...markDraws.sorted,
       ...(erase === undefined
         ? []
-        : getGoneItemDraws(context, erase, images, {
+        : getGoneItemDraws(target, erase, images, {
             date,
             getTreeSchedule: scene.getTreeSchedule,
             plannedItems: scene.plannedItems,

@@ -2,6 +2,7 @@ import { sameItemImages } from "../__helpers__/itemImages";
 import { wildTree } from "../__helpers__/trees";
 import { testFarmMap } from "../__mocks__/testFarmMap";
 import { byTile, cursorOn, drag, thing } from "../__mocks__/testHolders";
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { items } from "../data/game/items.json";
 import { newFarmData, noFarmStart } from "../state/plan";
 import type { IDragRegion } from "./dragPlacement";
@@ -20,6 +21,7 @@ import {
   getShownPlan,
   type IPlanThings,
 } from "./shownDays";
+import { createSpriteList } from "./sprites";
 import { getTreeSchedule } from "./treeGrowth";
 import { checkTreesToPlant, treesForRegion } from "./treePlacement";
 import { isWildTreeFlipped } from "./wildTreeLook";
@@ -720,18 +722,11 @@ describe("drawing a tapper on a tree", () => {
     equipment: readonly IInstalledEquipment[],
     date: number,
   ) {
-    const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-    const context = {
-      drawImage,
-      restore: vi.fn(),
-      save: vi.fn(),
-      scale: vi.fn(),
-      translate: vi.fn(),
-    } as unknown as CanvasRenderingContext2D;
+    const { list, target } = createSpriteList("plan");
     const plan = planOf(plantedTrees, equipment);
     const farmItems = byTile<TFarmItem>([...plantedTrees, ...equipment]);
     const sorted = sortDraws(
-      getItemDraws(context, images, farmItems, date, (plantedTree) =>
+      getItemDraws(target, images, farmItems, date, (plantedTree) =>
         getTreeSchedule(plan, plantedTree),
       ),
     );
@@ -740,7 +735,11 @@ describe("drawing a tapper on a tree", () => {
       draw();
     });
 
-    return { calls: drawImage.mock.calls.map((call) => call.slice(1)), sorted };
+    return {
+      calls: drawCallsOf(list).map((call) => call.slice(1)),
+      sorted,
+      sprites: list.sprites,
+    };
   }
 
   // SV › Tree.draw sorts the top of a tree 2 pixels of the world past the
@@ -749,7 +748,11 @@ describe("drawing a tapper on a tree", () => {
   it("draws the tapper with the bottom of its sprite on the bottom of the tree tile, after the tree, and does not flip it with the tree", () => {
     const rowTiles = Array.from({ length: 64 }, (_, x) => ({ x, y: 20 }));
     const tile = rowTiles.find(isWildTreeFlipped) ?? treeTile;
-    const { calls, sorted } = drawsOf([oakOn(0, tile)], [tapperOn(3, tile)], 5);
+    const { calls, sorted, sprites } = drawsOf(
+      [oakOn(0, tile)],
+      [tapperOn(3, tile)],
+      5,
+    );
 
     expect(isWildTreeFlipped(tile)).toBe(true);
     expect(depthsOf(sorted)).toEqual([
@@ -757,6 +760,7 @@ describe("drawing a tapper on a tree", () => {
       ["held", toMicro(21 * 16 + 0.5 + tile.x / 400)],
     ]);
     expect(calls.at(-1)).toEqual([...sprite, tile.x * 16, 304, 16, 32]);
+    expect(sprites.at(-1)?.flipX).toBeUndefined();
   });
 
   // The oak keeps the 2 pines beside it small, and a small tree sorts at the

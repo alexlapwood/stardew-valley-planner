@@ -7,9 +7,10 @@ import {
   planOf,
   thing,
 } from "../__mocks__/testHolders";
-import { mockTintCanvas } from "../__mocks__/testTint";
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { items } from "../data/game/items.json";
 import { canHold, getSlotFor } from "./holders";
+import { getKeyMask } from "./keyMasks";
 import {
   dressClothes,
   getKeyColours,
@@ -18,6 +19,7 @@ import {
 } from "./mannequinClothes";
 import { getItemDraws } from "./renderItems";
 import { sortDraws } from "./renderSorted";
+import { createSpriteList, emptySprite } from "./sprites";
 
 // A mannequin look is 16 by 32, so its top is 1 tile over its tile.
 const tile = { x: 10, y: 20 };
@@ -48,10 +50,6 @@ const ofKind = (kind: IItem["kind"]) =>
 const pantsFrames = (equipmentId: string) =>
   skinOf(equipmentId)?.turns?.map(({ clothes }) => clothes?.pants.frame);
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
 interface IDrawScene {
   hand?: IFarmItems<TFarmItem[]>;
   holders?: IFarmItems<TFarmItem[]>;
@@ -62,24 +60,10 @@ function drawsOf(
   equipment: IInstalledEquipment[],
   { hand, holders, time }: IDrawScene = {},
 ) {
-  let flipped = false;
-  const calls: unknown[][] = [];
-  const context = {
-    drawImage: vi.fn((...args: unknown[]) => {
-      calls.push([...args, ...(flipped ? ["flipped"] : [])]);
-    }),
-    restore: () => {
-      flipped = false;
-    },
-    save: vi.fn(),
-    scale: () => {
-      flipped = true;
-    },
-    translate: vi.fn(),
-  } as unknown as CanvasRenderingContext2D;
+  const { list, target } = createSpriteList("plan");
   const image = {} as CanvasImageSource;
   const draws = getItemDraws(
-    context,
+    target,
     sameItemImages(image),
     byTile(equipment),
     5,
@@ -94,11 +78,24 @@ function drawsOf(
     draw();
   });
 
+  const sprites = list.sprites.filter((sprite) => sprite !== emptySprite);
+  const calls: unknown[][] = drawCallsOf(sprites).map((call, index) => [
+    ...call,
+    ...(sprites[index]?.flipX === true ? ["flipped"] : []),
+  ]);
+
+  expect(sprites.every((sprite) => sprite.image === image)).toBe(true);
+
   return {
     calls,
     draws,
-    fromItems: calls.map(([source]) => source === image),
     image,
+    // "keys" for a key swap, "tint" for a sprite that a colour multiplies.
+    looks: sprites.map(
+      ({ colour, recolour }) =>
+        recolour?.mode ?? (colour === undefined ? "plain" : "tint"),
+    ),
+    sprites,
   };
 }
 
@@ -106,12 +103,6 @@ const atTop = (rect: TSpriteRect | undefined, dx = 0, dy = 0) => {
   const [x, y, width, height] = rect ?? noRect;
 
   return [x, y, width, height, top.x + dx, top.y + dy, width, height];
-};
-
-const fromCopy = (rect: TSpriteRect | undefined, dx = 0, dy = 0) => {
-  const [, , width, height] = rect ?? noRect;
-
-  return [0, 0, width, height, top.x + dx, top.y + dy, width, height];
 };
 
 describe("the clothes of the game data", () => {
@@ -305,11 +296,10 @@ describe("drawing the clothes on a mannequin", () => {
   };
 
   it("draws the stand, and then in 1 draw over it, as the game: the body with the shoes, the pants, the shirt and its mask, the arms, the hat and the arms again", () => {
-    mockTintCanvas();
     const clothes = turnOf(0)?.clothes;
     const [pantsX, pantsY] = clothes?.pants.offset ?? [0, 0];
     const [shirtX, shirtY] = clothes?.shirt.offset ?? [0, 0];
-    const { calls, draws, fromItems } = drawsOf([
+    const { calls, draws, looks, sprites } = drawsOf([
       mannequinOn(0),
       boots,
       pants,
@@ -320,29 +310,28 @@ describe("drawing the clothes on a mannequin", () => {
     expect(draws.map(({ layer }) => layer)).toEqual(["item", "held"]);
     expect(calls.map((call) => call.slice(1))).toEqual([
       atTop(clothes?.stand),
-      fromCopy(clothes?.body),
-      fromCopy(pantsSkin?.frames[3], pantsX, pantsY),
+      atTop(clothes?.body),
+      atTop(pantsSkin?.frames[3], pantsX, pantsY),
       atTop(shirtLook(shirtSkin?.plain, 0), shirtX, shirtY),
-      fromCopy(shirtLook(shirtSkin?.mask, 0), shirtX, shirtY),
-      fromCopy(clothes?.arms),
+      atTop(shirtLook(shirtSkin?.mask, 0), shirtX, shirtY),
+      atTop(clothes?.arms),
       [...hatIcon, 158, 298, 20, 20],
-      fromCopy(clothes?.arms),
+      atTop(clothes?.arms),
     ]);
-    expect(fromItems).toEqual([
-      true,
-      false,
-      false,
-      true,
-      false,
-      false,
-      true,
-      false,
+    expect(looks).toEqual([
+      "plain",
+      "keys",
+      "tint",
+      "plain",
+      "tint",
+      "keys",
+      "plain",
+      "keys",
     ]);
-    expect(calls[5]?.[0]).toBe(calls[7]?.[0]);
+    expect(sprites[7]?.recolour).toEqual(sprites[5]?.recolour);
   });
 
   it("draws the clothes of the plan at the depth of the hat, also with no hat", () => {
-    mockTintCanvas();
     const withHat = drawsOf([mannequinOn(0), hat]).draws;
     const withShirt = drawsOf([mannequinOn(0), shirt]).draws;
 
@@ -352,7 +341,6 @@ describe("drawing the clothes on a mannequin", () => {
   });
 
   it("mirrors the pants in their place in the left turn, and draws the shirt look of the turn, with no arms over a hat in the back turn", () => {
-    mockTintCanvas();
     const left = turnOf(1)?.clothes;
     const back = turnOf(2)?.clothes;
     const [shirtX, shirtY] = back?.shirt.offset ?? [0, 0];
@@ -368,10 +356,10 @@ describe("drawing the clothes on a mannequin", () => {
 
     expect(calls.map((call) => call.slice(1))).toEqual([
       atTop(back?.stand),
-      fromCopy(back?.body),
+      atTop(back?.body),
       atTop(shirtLook(shirtSkin?.plain, 3), shirtX, shirtY),
-      fromCopy(shirtLook(shirtSkin?.mask, 3), shirtX, shirtY),
-      fromCopy(back?.arms),
+      atTop(shirtLook(shirtSkin?.mask, 3), shirtX, shirtY),
+      atTop(back?.arms),
       [...hatIcon.slice(0, 1), hatIcon[1] + 60, 20, 20, 158, 297, 20, 20],
     ]);
   });
@@ -392,62 +380,46 @@ describe("drawing the clothes on a mannequin", () => {
     ]);
   });
 
-  it("recolours the key pixels of the body and the arms: each pixel takes its colour, not mixed", () => {
-    const pixels = new Uint8ClampedArray(16 * 32 * 4).fill(9);
-    const putImageData = vi.fn<(data: ImageData) => void>();
-
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-      drawImage: vi.fn(),
-      getImageData: () => ({ data: pixels.slice() }),
-      putImageData,
-    } as unknown as CanvasRenderingContext2D);
-
-    drawsOf([mannequinOn(0), boots]);
-
-    const [body] = putImageData.mock.calls.map(([{ data }]) => data);
+  it("recolours the key pixels of the body and the arms from the key mask of their sprite: each pixel takes its colour, not mixed", () => {
+    const { sprites } = drawsOf([mannequinOn(0), boots]);
     const shoes = skinOf("work_boots")?.boots?.shoes ?? [];
-    const keys = turnOf(0)?.clothes?.bodyKeys ?? [];
-    const [x, y, key] = keys[0] ?? [0, 0, 0];
-    const index = (y * 16 + x) * 4;
+    const keyColours = mannequinSkin?.keyColours ?? [];
+    const clothes = turnOf(0)?.clothes;
 
-    expect(keys.every(([, , shoe]) => shoe >= 3)).toBe(true);
-    expect(Array.from(body?.slice(index, index + 4) ?? [])).toEqual(
-      shoes[key - 3],
-    );
-    expect(body?.[0]).toBe(9);
+    expect(sprites[1]?.recolour).toEqual({
+      colours: [...keyColours.slice(0, 3), ...shoes],
+      mask: getKeyMask(clothes?.body ?? noRect),
+      mode: "keys",
+    });
+    expect(sprites[2]?.recolour).toMatchObject({
+      mask: getKeyMask(clothes?.arms ?? noRect),
+      mode: "keys",
+    });
   });
 
-  it("draws a prismatic shirt in the colour of the time, from a tinted copy for each frame", () => {
-    const { context } = mockTintCanvas();
+  it("draws a prismatic shirt in the colour of the time", () => {
     const prismatic = wornOn("prismatic_shirt", "shirt", 3);
+    const coloursAt = (time: number) =>
+      drawsOf([mannequinOn(0), prismatic], { time }).sprites.map(
+        ({ colour }) => colour,
+      );
 
-    drawsOf([mannequinOn(0), prismatic], { time: 0 });
-    drawsOf([mannequinOn(0), prismatic], { time: 4500 });
-
-    expect(
-      context.putImageData.mock.calls.map((call: unknown[]) => call[0]),
-    ).toEqual(
-      expect.arrayContaining([
-        { data: Uint8ClampedArray.from([255, 0, 0, 255]) },
-        { data: Uint8ClampedArray.from([0, 255, 0, 255]) },
-      ]),
-    );
+    expect(coloursAt(0)).toContainEqual([255, 0, 0]);
+    expect(coloursAt(4500)).toContainEqual([0, 255, 0]);
   });
 
   it("draws a thing in hand with what the mannequin wears on the date, in 1 stack", () => {
-    mockTintCanvas();
     const plan = byTile([mannequinOn(0), hat, boots]);
-    const { draws, fromItems } = drawsOf([wornOn("shirt", "shirt", 5)], {
+    const { draws, looks } = drawsOf([wornOn("shirt", "shirt", 5)], {
       holders: plan,
     });
 
     expect(draws).toEqual([expect.objectContaining({ layer: "held" })]);
     expect(draws[0]).not.toHaveProperty("place");
-    expect(fromItems).toEqual([false, true, false, false, true, false]);
+    expect(looks).toEqual(["keys", "plain", "tint", "keys", "plain", "keys"]);
   });
 
   it("leaves the stack of a mannequin that the hand dresses to the draw of the hand, and draws its stand, but keeps the stack of another mannequin", () => {
-    mockTintCanvas();
     const otherTile = { x: tile.x + 2, y: tile.y };
     const other = [
       thing("mannequin_m", otherTile, 0),
@@ -464,7 +436,6 @@ describe("drawing the clothes on a mannequin", () => {
   });
 
   it("draws only the thing that an erase takes, on its own", () => {
-    mockTintCanvas();
     const plan = byTile([mannequinOn(0), hat, shirt, boots]);
     const shirtCalls = drawsOf([shirt], { holders: plan }).calls;
     const bootsCalls = drawsOf([boots], { holders: plan }).calls;
@@ -480,15 +451,15 @@ describe("drawing the clothes on a mannequin", () => {
   });
 
   it("draws the only thing that a mannequin wears on its own when an erase takes it, with no body and no arms", () => {
-    mockTintCanvas();
     const [shirtX, shirtY] = turnOf(0)?.clothes?.shirt.offset ?? [0, 0];
-    const { calls } = drawsOf([shirt], {
+    const { calls, looks } = drawsOf([shirt], {
       holders: byTile([mannequinOn(0), shirt]),
     });
 
     expect(calls.map((call) => call.slice(1))).toEqual([
       atTop(shirtLook(shirtSkin?.plain, 0), shirtX, shirtY),
-      fromCopy(shirtLook(shirtSkin?.mask, 0), shirtX, shirtY),
+      atTop(shirtLook(shirtSkin?.mask, 0), shirtX, shirtY),
     ]);
+    expect(looks).toEqual(["plain", "tint"]);
   });
 });

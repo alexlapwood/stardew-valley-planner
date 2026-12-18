@@ -2,7 +2,9 @@ import { type Accessor, onCleanup } from "solid-js";
 
 import { createFrameTime, createMapClock } from "../../helpers/mapClock";
 import { earliestChange, type TNextChange } from "../../helpers/mapFrames";
+import { withPrismaticFrames } from "../../helpers/prismaticTime";
 import { farmClock, setFarmClock } from "../../state/farmClock";
+import { prismaticTime } from "../../state/prismaticTime";
 
 interface IFarmChanges {
   build: Accessor<TNextChange>;
@@ -11,10 +13,13 @@ interface IFarmChanges {
 }
 
 export function createFarmClock(changes: IFarmChanges) {
-  const clock = createMapClock(
-    () => earliestChange([changes.map(), changes.plan()]),
-    changes.build,
-  );
+  const clock = createMapClock(() => {
+    const nextChange = earliestChange([changes.map(), changes.plan()]);
+
+    return prismaticTime.isWatched()
+      ? withPrismaticFrames(nextChange)
+      : nextChange;
+  }, changes.build);
 
   setFarmClock(clock);
   onCleanup(() => {

@@ -19,6 +19,7 @@ import { getHeldDraw } from "./renderHeld";
 import type { IHeldScene } from "./renderHeldParts";
 import type { ISortedDraw } from "./renderSorted";
 import { getTreeDraw } from "./renderTrees";
+import type { ISpriteTarget } from "./sprites";
 import { isTreeHereToday, type ITreeSchedule } from "./tree";
 
 export interface IItemImages {
@@ -43,7 +44,7 @@ interface IItemScene extends IHeldScene, IItemMotion {
 }
 
 function getItemDraw(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   images: IItemImages,
   farmItem: TFarmItem,
   scene: IItemScene,
@@ -55,7 +56,7 @@ function getItemDraw(
       ? {
           depth: getMiddleDepth(farmItem),
           draw: () => {
-            renderCropToContext(context, images.crops, farmItem, date);
+            renderCropToContext(target, images.crops, farmItem, date);
           },
         }
       : undefined;
@@ -63,20 +64,20 @@ function getItemDraw(
 
   if (farmItem.type === "giantCrop") {
     return isGiantCropHereToday(farmItem, date)
-      ? getGiantCropDraw(context, images.giantCrops, farmItem)
+      ? getGiantCropDraw(target, images.giantCrops, farmItem)
       : undefined;
   }
 
   if (farmItem.type === "bush") {
     return isBushHereToday(farmItem, date)
-      ? getBushDraw(context, images.bushes, farmItem, date)
+      ? getBushDraw(target, images.bushes, farmItem, date)
       : undefined;
   }
 
   if (farmItem.type === "tree") {
     return isTreeHereToday(farmItem, date)
       ? getTreeDraw(
-          context,
+          target,
           images.trees,
           farmItem,
           getTreeSchedule(farmItem),
@@ -90,7 +91,7 @@ function getItemDraw(
   }
 
   if (isHeldThing(farmItem)) {
-    return getHeldDraw(context, images.items, farmItem, scene);
+    return getHeldDraw(target, images.items, farmItem, scene);
   }
 
   const kind = getItem(farmItem.equipmentId)?.kind;
@@ -100,7 +101,7 @@ function getItemDraw(
     return {
       depth,
       draw: () => {
-        renderFenceToContext(context, images.fences, farmItem, fenceMap);
+        renderFenceToContext(target, images.fences, farmItem, fenceMap);
       },
     };
   }
@@ -111,7 +112,7 @@ function getItemDraw(
       : {
           depth,
           draw: () => {
-            renderFurnitureToContext(context, images.items, farmItem, time);
+            renderFurnitureToContext(target, images.items, farmItem, time);
           },
         };
   }
@@ -121,7 +122,7 @@ function getItemDraw(
     : {
         depth,
         draw: () => {
-          renderEquipmentToContext(context, images.items, farmItem, scene);
+          renderEquipmentToContext(target, images.items, farmItem, scene);
         },
       };
 }
@@ -132,7 +133,7 @@ function getItemDraw(
 // holders has the holders of the held things, which can be things that the
 // draws do not have.
 export function getItemDraws(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   images: IItemImages,
   farmItems: IFarmItems<TFarmItem[]>,
   date: number,
@@ -154,7 +155,7 @@ export function getItemDraws(
   };
 
   forEachFarmItem<TFarmItem>(farmItems, (farmItem) => {
-    const itemDraw = getItemDraw(context, images, farmItem, scene);
+    const itemDraw = getItemDraw(target, images, farmItem, scene);
 
     if (itemDraw !== undefined) {
       draws.push({ layer: "item", ...itemDraw });
@@ -168,14 +169,14 @@ export function getItemDraws(
 // soil, the shadows and the sprites of the things on it
 // (SV › GameLocation.drawFloorDecorations). A lower rug covers a higher one.
 export function renderRugsToContext(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   equipment: IFarmEquipment,
   date: number,
 ) {
   forEachFarmItem<IInstalledEquipment>(equipment, (piece) => {
     if (isRugThing(piece) && isEquipmentHereToday(piece, date)) {
-      renderFurnitureToContext(context, itemsImage, piece);
+      renderFurnitureToContext(target, itemsImage, piece);
     }
   });
 }

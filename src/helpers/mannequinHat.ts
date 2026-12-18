@@ -7,7 +7,7 @@ const tileSize = 16;
 // at the place that the turn of the mannequin gives. The mannequin stands as
 // an item does, with the bottom of its sprite on its tile (drawSpriteOnTile).
 // As on Rarecrow #126, a Prismatic hat draws in the colour of the time
-// (prismaticSprites). The offsets are from the top-left pixel of the canvas.
+// (prismaticHats). The offsets are from the top-left pixel of the canvas.
 export function getMannequinHatPieces(
   hat: IInstalledEquipment,
   mannequin: IInstalledEquipment,

@@ -1,5 +1,9 @@
-import { water as waterStrip } from "../data/game/water.json";
-import { drawSprite, drawSpriteOnTile } from "./atlas";
+import {
+  drawSolid,
+  drawSprite,
+  drawSpriteInBox,
+  drawSpriteOnTile,
+} from "./atlas";
 import { isBobbingPot } from "./crabPotClock";
 import { getCrabPotLook, getHiddenWaterColour } from "./crabPotLook";
 import {
@@ -9,7 +13,8 @@ import {
 } from "./crabPotSplash";
 import { forEachFarmItem, isEquipmentHereToday } from "./farm";
 import type { IWaterLook } from "./renderFishPond";
-import { getTintedStrip } from "./water";
+import type { ISpriteTarget } from "./sprites";
+import { drawWater } from "./water";
 
 // The water that a crab pot floats in: the look of the farm water in the
 // season, and the water of the farm map, which has the shore and the tiles
@@ -26,65 +31,80 @@ export const getPotWater = (
 const isHidden = ({ hidden = [] }: IFarmWater, { x, y }: IFarmTile) =>
   hidden.some((tile) => tile.x === x && tile.y === y);
 
-// The game draws the strip of water over the bottom of the pot
-// (SV › Objects.CrabPot.draw). With no farm water, the pot is still on its
-// tile.
-export function renderCrabPotToContext(
-  context: CanvasRenderingContext2D,
+function drawPotInWater(
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   pot: IFarmTile,
   sprite: TSpriteRect,
-  { time = 0, water }: { time?: number; water?: IPotWater },
+  water: IPotWater,
+  time: number,
 ) {
-  if (water === undefined) {
-    drawSpriteOnTile(context, itemsImage, sprite, pot.x, pot.y);
-    return;
-  }
-
   const look = getCrabPotLook(pot, sprite, water.farm, time);
+  const { image, tint } = water;
 
-  drawSprite(context, itemsImage, sprite, look.pot.offset.x, look.pot.offset.y);
+  drawSprite(target, itemsImage, sprite, look.pot.offset.x, look.pot.offset.y);
 
-  if (water.tint === undefined) {
+  if (tint === undefined) {
     return;
   }
 
   if (isHidden(water.farm, pot)) {
     const [x, y, width, height] = look.stripBox;
+    const { alpha, colour } = getHiddenWaterColour(tint);
 
-    context.fillStyle = getHiddenWaterColour(water.tint);
-    context.fillRect(x, y, width, height);
+    target.withAlpha(alpha, () => {
+      drawSolid(target, colour, { height, width, x, y });
+    });
     return;
   }
 
-  const tinted = getTintedStrip(waterStrip, water.image, water.tint);
-
-  look.strip.forEach(({ dx, dy, source }) => {
-    drawSprite(context, tinted, source, dx, dy);
+  look.strip.forEach((draw) => {
+    drawWater(target, image, tint, draw);
   });
 }
 
+// The pot and the strip of water, which is in 1 or 2 pieces as the pot bobs.
+const potInWaterSprites = 3;
+
+// The game draws the strip of water over the bottom of the pot
+// (SV › Objects.CrabPot.draw). With no farm water, the pot is still on its
+// tile.
+export function renderCrabPotToContext(
+  target: ISpriteTarget,
+  itemsImage: CanvasImageSource,
+  pot: IFarmTile,
+  sprite: TSpriteRect,
+  { time, water }: { time?: number; water?: IPotWater },
+) {
+  if (water === undefined) {
+    drawSpriteOnTile(target, itemsImage, sprite, pot.x, pot.y);
+    return;
+  }
+
+  target.moving(
+    (frameTime) => {
+      drawPotInWater(target, itemsImage, pot, sprite, water, frameTime ?? 0);
+    },
+    time,
+    potInWaterSprites,
+  );
+}
+
 function drawSplash(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   { alpha, box, flipped, sprite }: ISplashLook,
 ) {
-  const [sx, sy, sWidth, sHeight] = sprite;
-  const { height, width, x, y } = box;
-
-  context.save();
-  context.globalAlpha *= alpha;
-  context.translate(flipped ? x + width : x, y);
-  context.scale(flipped ? -1 : 1, 1);
-  context.drawImage(itemsImage, sx, sy, sWidth, sHeight, 0, 0, width, height);
-  context.restore();
+  target.withAlpha(alpha, () => {
+    drawSpriteInBox(target, itemsImage, sprite, box, flipped);
+  });
 }
 
 // The game draws a splash under all the sprites, also its own pot and the
 // strip, and over the map and the ground (SV › Objects.CrabPot.draw: layer
 // depth 0.001). With no time, the map does not animate, so no splash shows.
 export function renderCrabPotSplashes(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   equipment: IFarmEquipment,
   { date, time, water }: { date: number; time?: number; water: IPotWater },
@@ -93,21 +113,35 @@ export function renderCrabPotSplashes(
     return;
   }
 
+  const pots: { piece: IInstalledEquipment; splash: IItemSplash }[] = [];
+
   forEachFarmItem<IInstalledEquipment>(equipment, (piece) => {
     const splash = getCrabPotSplash(piece);
 
     if (
-      splash === undefined ||
-      !isBobbingPot(piece) ||
-      !isEquipmentHereToday(piece, date)
+      splash !== undefined &&
+      isBobbingPot(piece) &&
+      isEquipmentHereToday(piece, date)
     ) {
-      return;
-    }
-
-    const look = getSplashLook(splash, piece, water.farm, time);
-
-    if (look !== undefined) {
-      drawSplash(context, itemsImage, look);
+      pots.push({ piece, splash });
     }
   });
+
+  if (pots.length === 0) {
+    return;
+  }
+
+  target.moving(
+    (frameTime) => {
+      pots.forEach(({ piece, splash }) => {
+        const look = getSplashLook(splash, piece, water.farm, frameTime ?? 0);
+
+        if (look !== undefined) {
+          drawSplash(target, itemsImage, look);
+        }
+      });
+    },
+    time,
+    pots.length,
+  );
 }

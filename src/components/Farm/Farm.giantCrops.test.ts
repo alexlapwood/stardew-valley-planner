@@ -1,29 +1,11 @@
 import mockImages from "../../__helpers__/images";
 import { makeTestFarmMapFile } from "../../__mocks__/testFarmMap";
+import { drawCallsOf } from "../../__mocks__/testSprites";
 import { giantCrops } from "../../data/game/giantCrops.json";
 import { atlasUrls } from "../../helpers/atlas";
 import { decodeFarmMap } from "../../helpers/farmMap";
+import { createSpriteList } from "../../helpers/sprites";
 import { drawPlan } from "./Farm.canvas";
-
-type TDrawImage = CanvasRenderingContext2D["drawImage"];
-
-const drawImage = vi.fn<TDrawImage>();
-
-const mockContext = {
-  clearRect: vi.fn(),
-  drawImage,
-  fillRect: vi.fn(),
-  fillStyle: "#000000",
-  getImageData: () => ({ data: new Uint8ClampedArray(4) }),
-  globalAlpha: 1,
-  globalCompositeOperation: "source-over",
-  imageSmoothingEnabled: true,
-  putImageData: vi.fn(),
-  restore: vi.fn(),
-  save: vi.fn(),
-  scale: vi.fn(),
-  translate: vi.fn(),
-};
 
 const giantPumpkin: ISelectedItem = { id: "giant_pumpkin", type: "giantCrop" };
 
@@ -45,26 +27,9 @@ interface IDrawOptions {
 // A highlight is its colour and its tile, and a giant crop is its sprite and
 // its place.
 function drawsOf({ crops = {}, date = 0, region, selectedItem }: IDrawOptions) {
-  const names: string[] = [];
+  const { list, target } = createSpriteList("plan");
 
-  drawImage.mockReset();
-  drawImage.mockImplementation((image, ...args) => {
-    if (!(image instanceof HTMLImageElement)) {
-      return;
-    }
-
-    const colour = /highlight-(\w+)\.png/u.exec(image.src)?.[1];
-    const place = args.map(Number);
-
-    if (colour !== undefined && place.length === 2) {
-      names.push(`${colour} ${place[0] / 16},${place[1] / 16}`);
-    }
-
-    if (image.src.includes(atlasUrls.giantCrops)) {
-      names.push(`giant crop ${args.join(",")}`);
-    }
-  });
-  drawPlan(document.createElement("canvas"), {
+  drawPlan(target, {
     buildings: [],
     crops,
     date,
@@ -80,20 +45,24 @@ function drawsOf({ crops = {}, date = 0, region, selectedItem }: IDrawOptions) {
     selectedItem,
   });
 
-  return names;
+  return drawCallsOf(list).flatMap(([image, ...args]) => {
+    if (!(image instanceof HTMLImageElement)) {
+      return [];
+    }
+
+    const colour = /highlight-(\w+)\.png/u.exec(image.src)?.[1];
+
+    if (colour !== undefined) {
+      return [`${colour} ${args[4] / 16},${args[5] / 16}`];
+    }
+
+    return image.src.includes(atlasUrls.giantCrops)
+      ? [`giant crop ${args.join(",")}`]
+      : [];
+  });
 }
 
 const cursorOn = (x: number, y: number) => ({ x1: x, x2: x, y1: y, y2: y });
-
-beforeEach(() => {
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-    () => mockContext as unknown as CanvasRenderingContext2D,
-  );
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe("drawPlan with a giant crop", () => {
   const [sx, sy, width, height] = giantCrops.giant_pumpkin.sprite;

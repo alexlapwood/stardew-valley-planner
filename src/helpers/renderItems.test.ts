@@ -5,12 +5,14 @@ import {
   testPlantParts,
   torchIds,
 } from "../__mocks__/testPlantAndFlames";
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { buildings } from "../data/game/buildings.json";
 import { items } from "../data/game/items.json";
 import { readFarmData, toSavedFarmData } from "../state/farmData";
 import { defaultFarmLooks, getDefaultBuildingDraws } from "./defaultBuildings";
 import { getItemDraws, renderRugsToContext } from "./renderItems";
 import { renderSortedDraws } from "./renderSorted";
+import { createSpriteList } from "./sprites";
 
 vi.mock("../data/game/items.json", async (importOriginal) => {
   const original =
@@ -26,10 +28,9 @@ const images = sameItemImages(image);
 const noSchedule = () => ({ matureDate: undefined, stageDates: [] });
 
 function drawsOf(farmItems: IFarmEquipment, time?: number) {
-  const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-  const context = { drawImage } as unknown as CanvasRenderingContext2D;
+  const { list, target } = createSpriteList("plan");
   const draws = getItemDraws(
-    context,
+    target,
     images,
     farmItems,
     0,
@@ -42,7 +43,7 @@ function drawsOf(farmItems: IFarmEquipment, time?: number) {
     draw();
   });
 
-  return { calls: drawImage.mock.calls, draws };
+  return { calls: drawCallsOf(list), draws, sprites: list.sprites };
 }
 
 function installed(
@@ -120,30 +121,6 @@ function turnSpriteOf(equipmentId: string, turn: number) {
   return sprite;
 }
 
-// The calls of the context, with the transforms of a mirrored draw.
-function contextCallsOf(farmItems: IFarmEquipment) {
-  const calls: unknown[][] = [];
-  const record =
-    (name: string) =>
-    (...args: unknown[]) => {
-      calls.push([name, ...args]);
-    };
-  const context = {
-    drawImage: record("drawImage"),
-    restore: record("restore"),
-    save: record("save"),
-    scale: record("scale"),
-    translate: record("translate"),
-  } as unknown as CanvasRenderingContext2D;
-  const draws = getItemDraws(context, images, farmItems, 0, noSchedule);
-
-  draws.forEach(({ draw }) => {
-    draw();
-  });
-
-  return { calls, draws };
-}
-
 // The Oak Bench at 10, 20 covers x 10 and y 20-21 in its side turn, and its
 // side sprite is 3 tiles high. The Mahogany Dining Table at 10, 20 covers x
 // 10-11 and y 20-23 in its side turn.
@@ -178,24 +155,29 @@ describe("getItemDraws with a turned piece of furniture", () => {
   });
 
   it("draws a flipped look as its sprite mirrored in the same place", () => {
-    const [x, y, width, height] = turnSpriteOf("oak_bench", 3);
-    const { calls } = contextCallsOf({ 20: { 10: [bench(3)] } });
+    const source = turnSpriteOf("oak_bench", 3);
+    const [, , width, height] = source;
+    const { sprites } = drawsOf({ 20: { 10: [bench(3)] } });
 
     expect(turnSpriteOf("oak_bench", 3)).toEqual(turnSpriteOf("oak_bench", 1));
-    expect(calls).toEqual([
-      ["save"],
-      ["translate", 10 * 16 + width, 22 * 16 - height],
-      ["scale", -1, 1],
-      ["drawImage", image, x, y, width, height, 0, 0, width, height],
-      ["restore"],
+    expect(sprites).toEqual([
+      {
+        flipX: true,
+        height,
+        image,
+        source,
+        width,
+        x: 10 * 16,
+        y: 22 * 16 - height,
+      },
     ]);
   });
 
   it("draws a turn that is not flipped with no mirror", () => {
-    const { calls } = contextCallsOf({ 20: { 10: [bench(2)] } });
+    const { sprites } = drawsOf({ 20: { 10: [bench(2)] } });
 
-    expect(calls.map(([name]) => name)).toEqual(["drawImage"]);
-    expect(calls[0]?.slice(2, 6)).toEqual(turnSpriteOf("oak_bench", 2));
+    expect(sprites.map(({ flipX }) => flipX)).toEqual([undefined]);
+    expect(sprites[0]?.source).toEqual(turnSpriteOf("oak_bench", 2));
   });
 });
 
@@ -324,7 +306,7 @@ const channel = (x: number) => ({
 
 const depthsOf = (farmItems: IFarmEquipment, water?: IFarmWater) =>
   getItemDraws(
-    {} as CanvasRenderingContext2D,
+    createSpriteList("plan").target,
     images,
     farmItems,
     0,
@@ -360,12 +342,11 @@ describe("getItemDraws with crab pots by the shore", () => {
 
 // A rug is the sprite of the item and its tile.
 function rugsDrawnOn(equipment: IFarmEquipment, date: number) {
-  const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-  const context = { drawImage } as unknown as CanvasRenderingContext2D;
+  const { list, target } = createSpriteList("plan");
 
-  renderRugsToContext(context, image, equipment, date);
+  renderRugsToContext(target, image, equipment, date);
 
-  return drawImage.mock.calls.map(
+  return drawCallsOf(list).map(
     ([, sx, sy, , , dx, dy]) => `${sx},${sy} at ${dx / 16},${dy / 16}`,
   );
 }
@@ -413,13 +394,12 @@ const buildingNames = new Map([
 // The names of the draws in the order that they go on the map: the farmhouse,
 // its mailbox and each item at its tile.
 function drawOrderWithFarmhouse(farmItems: IFarmEquipment) {
-  const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-  const context = { drawImage } as unknown as CanvasRenderingContext2D;
+  const { list, target } = createSpriteList("plan");
 
   renderSortedDraws([
-    ...getItemDraws(context, images, farmItems, 0, noSchedule),
+    ...getItemDraws(target, images, farmItems, 0, noSchedule),
     ...getDefaultBuildingDraws(
-      context,
+      target,
       buildingsImage,
       testFarmMap,
       "spring",
@@ -427,7 +407,7 @@ function drawOrderWithFarmhouse(farmItems: IFarmEquipment) {
     ),
   ]);
 
-  return drawImage.mock.calls.flatMap(
+  return drawCallsOf(list).flatMap(
     ([source, sx, sy, width, , dx, dy, , height]) => {
       if (source === buildingsImage) {
         const name = buildingNames.get(rectKey([sx, sy, width, height]));
@@ -496,18 +476,11 @@ describe("a full-grown tree and the chairs above and below it", () => {
   };
 
   it("draws the chair on the tile above the tree under it, and the chair on the tile below over it", () => {
-    const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-    const context = {
-      drawImage,
-      restore: vi.fn(),
-      save: vi.fn(),
-      scale: vi.fn(),
-      translate: vi.fn(),
-    } as unknown as CanvasRenderingContext2D;
+    const { list, target } = createSpriteList("plan");
 
     renderSortedDraws(
       getItemDraws(
-        context,
+        target,
         { ...images, trees: treesImage },
         {
           9: { 5: [installed("oak_chair", 5, 9)] },
@@ -520,7 +493,7 @@ describe("a full-grown tree and the chairs above and below it", () => {
     );
 
     expect(
-      drawImage.mock.calls.map(([source, , , , , , dy, , height]) =>
+      drawCallsOf(list).map(([source, , , , , , dy, , height]) =>
         source === treesImage
           ? "tree"
           : `chair in row ${(dy + height) / 16 - 1}`,

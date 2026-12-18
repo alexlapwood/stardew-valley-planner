@@ -19,7 +19,8 @@ import {
 } from "./renderItems";
 import type { ISortedDraw } from "./renderSorted";
 import { getShownPlan } from "./shownDays";
-import { getRedTint } from "./silhouette";
+import { eraseRed } from "./silhouette";
+import { type ISpriteTarget, withRecolour } from "./sprites";
 import type { THighlight, TTileMark } from "./tileMarks";
 
 // wholeTiles are the tiles of the buildings that go as a whole, also out of
@@ -125,36 +126,16 @@ export function previewErase(
   return preview;
 }
 
-function getRedImages(images: TItemAtlases): IItemImages | undefined {
-  const bushes = getRedTint(images.bushes);
-  const crops = getRedTint(images.crops);
-  const fences = getRedTint(images.fences);
-  const giantCrops = getRedTint(images.giantCrops);
-  const items = getRedTint(images.items);
-  const trees = getRedTint(images.trees);
-
-  return bushes === undefined ||
-    crops === undefined ||
-    fences === undefined ||
-    giantCrops === undefined ||
-    items === undefined ||
-    trees === undefined
-    ? undefined
-    : { bushes, crops, fences, giantCrops, items, trees };
-}
-
 // A thing that goes is red at its own depth, over its own sprite, so that an
 // item that goes does not look like the floor under it. It fades with the
 // sprite of the thing.
 export function getGoneItemDraws(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   { goneItems }: IErasePreview,
   images: TItemAtlases,
   { date, getTreeSchedule, plannedItems, ...motion }: IGoneItemsScene,
 ): ISortedDraw[] {
-  const redImages = goneItems.length === 0 ? undefined : getRedImages(images);
-
-  if (redImages === undefined) {
+  if (goneItems.length === 0) {
     return [];
   }
 
@@ -171,8 +152,8 @@ export function getGoneItemDraws(
   });
 
   return getItemDraws(
-    context,
-    redImages,
+    withRecolour(target, eraseRed),
+    images,
     goneByTile,
     date,
     getTreeSchedule,

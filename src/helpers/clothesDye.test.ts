@@ -1,6 +1,5 @@
 import { testFarmMap } from "../__mocks__/testFarmMap";
 import { cursorOn, drag, planOf, thing } from "../__mocks__/testHolders";
-import { mockTintCanvas } from "../__mocks__/testTint";
 import { items } from "../data/game/items.json";
 import { readFarmData, toSavedFarmData } from "../state/farmData";
 import { getHandDye, getUndyedSliders, isDyeable, readDye } from "./clothesDye";
@@ -15,6 +14,7 @@ import {
 } from "./mannequinClothes";
 import { renderHeldToContext } from "./renderHeld";
 import { renderWornDraw } from "./renderMannequin";
+import { createSpriteList } from "./sprites";
 
 const tile = { x: 10, y: 20 };
 const dye: IDyeColor = { blue: 200, green: 160, red: 40 };
@@ -33,12 +33,6 @@ const inHand = (equipmentId: string, more: Partial<ISelectedItem> = {}) => ({
   ...more,
 });
 
-// The mock canvas is white, so each copy is the colour that tints it.
-const tintedColours = (putImageData: { mock: { calls: unknown[][] } }) =>
-  putImageData.mock.calls.map(([data]) =>
-    Array.from((data as { data: Uint8ClampedArray }).data),
-  );
-
 const fileWith = (...cells: unknown[]) => ({
   buildings: [],
   crops: {},
@@ -48,10 +42,6 @@ const fileWith = (...cells: unknown[]) => ({
   houseUpgrades: [],
   petBowlPaints: [],
   version: 8,
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
 });
 
 describe("the clothes that a dye takes", () => {
@@ -186,42 +176,31 @@ describe("drawing a dyed piece", () => {
   });
 
   it("tints the mask of the shirt and the pants on a mannequin with the dye", () => {
-    const { context: tint } = mockTintCanvas();
-    const context = {
-      drawImage: vi.fn(),
-    } as unknown as CanvasRenderingContext2D;
+    const { list, target } = createSpriteList("plan");
     const outfit = toOutfit([
       wornOn("backpack_shirt", "shirt", { dye }),
       wornOn("baggy_pants", "pants", { dye: { blue: 9, green: 8, red: 7 } }),
     ]);
 
     renderWornDraw(
-      context,
+      target,
       document.createElement("canvas"),
       mannequinOn(0),
       { outfit, type: "outfit" },
       undefined,
     );
 
-    expect(tintedColours(tint.putImageData)).toEqual(
-      expect.arrayContaining([
-        [...dyeRgb, 255],
-        [7, 8, 9, 255],
-      ]),
+    expect(list.sprites.map(({ colour }) => colour)).toEqual(
+      expect.arrayContaining([dyeRgb, [7, 8, 9]]),
     );
   });
 
   it("tints the icon of a dyed shirt on a sign again: its plain front, then its mask front in the dye", () => {
-    const { context: tint } = mockTintCanvas();
     const itemsImage = document.createElement("canvas");
-    const context = { globalAlpha: 1 } as CanvasRenderingContext2D;
-    const draws: unknown[][] = [];
+    const { list, target } = createSpriteList("plan");
 
-    context.drawImage = vi.fn((...args: unknown[]) => {
-      draws.push([args[0] === itemsImage, ...args.slice(1, 5)]);
-    });
     renderHeldToContext(
-      context,
+      target,
       itemsImage,
       wornOn("backpack_shirt", "held", { dye }),
       thing("sign", tile, 0),
@@ -229,12 +208,20 @@ describe("drawing a dyed piece", () => {
     );
 
     const [plainX, plainY] = shirtSkin?.shirt?.plain ?? [];
+    const [maskX, maskY] = shirtSkin?.shirt?.mask ?? [];
 
-    expect(draws.slice(-2)).toEqual([
-      [true, plainX, plainY, 8, 8],
-      [false, 0, 0, 8, 8],
+    expect(
+      list.sprites
+        .slice(-2)
+        .map(({ colour, image, source }) => [
+          image === itemsImage,
+          ...source,
+          colour,
+        ]),
+    ).toEqual([
+      [true, plainX, plainY, 8, 8, undefined],
+      [true, maskX, maskY, 8, 8, dyeRgb],
     ]);
-    expect(tintedColours(tint.putImageData).at(-1)).toEqual([...dyeRgb, 255]);
   });
 });
 

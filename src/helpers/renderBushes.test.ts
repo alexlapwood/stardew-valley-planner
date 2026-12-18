@@ -1,26 +1,17 @@
 import { byTile, planBush } from "../__helpers__/bushes";
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { bushes as bushKinds } from "../data/game/bushes.json";
 import { isBushFlipped } from "./bushes";
 import { drawBushShadows, getBushDraw } from "./renderBushes";
 import { type ISortedDraw, renderSortedDraws } from "./renderSorted";
+import { createSpriteList, type ISpriteList } from "./sprites";
 import { isTallSpriteFaded, isTallSpriteFadedBy } from "./tallSprites";
 import { getFadeTiles, type TTileMark } from "./tileMarks";
 
 const image = document.createElement("img");
 
-function makeContext() {
-  return {
-    drawImage: vi.fn(),
-    restore: vi.fn(),
-    save: vi.fn(),
-    scale: vi.fn(),
-    translate: vi.fn(),
-  };
-}
-
-function asContext(context: ReturnType<typeof makeContext>) {
-  return context as unknown as CanvasRenderingContext2D;
-}
+const placesOf = (list: ISpriteList) =>
+  list.sprites.map(({ flipX, x, y }) => ({ flipX, x, y }));
 
 function findTile(flipped: boolean) {
   const x = Array.from({ length: 64 }, (_, index) => index).find(
@@ -53,40 +44,38 @@ function namedDraw(
 }
 
 const drawOf = (bush: IPlantedBush, date = spring) =>
-  getBushDraw(asContext(makeContext()), image, bush, date);
+  getBushDraw(createSpriteList("plan").target, image, bush, date);
 
 describe("getBushDraw", () => {
   it("draws the look of the season at the offset of the export, with no berries", () => {
     const bush = planBush("medium", findTile(false));
-    const context = makeContext();
+    const { list, target } = createSpriteList("plan");
 
-    getBushDraw(asContext(context), image, bush, winter).draw();
+    getBushDraw(target, image, bush, winter).draw();
 
-    expect(context.drawImage).toHaveBeenCalledExactlyOnceWith(
-      image,
-      ...(bushKinds.medium.sprite.seasons?.winter ?? []),
-      bush.x * 16,
-      bush.y * 16 - 32,
-      32,
-      48,
-    );
-    expect(context.scale).not.toHaveBeenCalled();
+    expect(drawCallsOf(list)).toEqual([
+      [
+        image,
+        ...(bushKinds.medium.sprite.seasons?.winter ?? []),
+        bush.x * 16,
+        bush.y * 16 - 32,
+        32,
+        48,
+      ],
+    ]);
+    expect(list.sprites[0].flipX).toBeUndefined();
   });
 
   it("flips a bush by its tile, the same way on each draw", () => {
     const bush = planBush("small", findTile(true));
-    const context = makeContext();
+    const { list, target } = createSpriteList("plan");
 
-    getBushDraw(asContext(context), image, bush, spring).draw();
-    getBushDraw(asContext(context), image, bush, spring).draw();
+    getBushDraw(target, image, bush, spring).draw();
+    getBushDraw(target, image, bush, spring).draw();
 
-    expect(context.translate.mock.calls).toEqual([
-      [bush.x * 16 + 16, bush.y * 16 - 16],
-      [bush.x * 16 + 16, bush.y * 16 - 16],
-    ]);
-    expect(context.scale.mock.calls).toEqual([
-      [-1, 1],
-      [-1, 1],
+    expect(placesOf(list)).toEqual([
+      { flipX: true, x: bush.x * 16, y: bush.y * 16 - 16 },
+      { flipX: true, x: bush.x * 16, y: bush.y * 16 - 16 },
     ]);
   });
 
@@ -167,28 +156,22 @@ describe("drawBushShadows", () => {
       { destroyable: false, noShadow: true },
     );
     const erased = planBush("small", { x: 2, y: 5 }, { dateDestroyed: 3 });
-    const context = makeContext();
+    const { list, target } = createSpriteList("plan");
 
     drawBushShadows(
-      asContext(context),
+      target,
       image,
       byTile<TPlantedItem>([flipped, hidden, erased]),
       3,
     );
 
     const { offset, sprite } = bushKinds.medium.shadow;
+    const x = flipped.x * 16 + offset.x;
+    const y = flipped.y * 16 + offset.y;
 
-    expect(context.drawImage).toHaveBeenCalledExactlyOnceWith(
-      image,
-      ...sprite,
-      0,
-      0,
-      sprite[2],
-      sprite[3],
-    );
-    expect(context.translate).toHaveBeenCalledWith(
-      flipped.x * 16 + offset.x + sprite[2],
-      flipped.y * 16 + offset.y,
-    );
+    expect(drawCallsOf(list)).toEqual([
+      [image, ...sprite, x, y, sprite[2], sprite[3]],
+    ]);
+    expect(placesOf(list)).toEqual([{ flipX: true, x, y }]);
   });
 });

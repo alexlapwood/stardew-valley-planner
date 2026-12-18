@@ -1,11 +1,14 @@
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { buildings } from "../data/game/buildings.json";
 import { water as strip } from "../data/game/water.json";
+import { drawSprite } from "./atlas";
 import {
   drawFishPond,
   getFishPondDraws,
   getNettingStyle,
   getPondWaterDraws,
 } from "./renderFishPond";
+import { createSpriteList, type TSpriteImage } from "./sprites";
 import { getWaterMotion, type IWaterMotion } from "./water";
 
 function getPond() {
@@ -199,82 +202,74 @@ describe("drawFishPond", () => {
   const buildingsImage = document.createElement("canvas");
   const waterImage = document.createElement("canvas");
 
-  beforeEach(() => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-      (() => ({
-        drawImage: vi.fn(),
-        getImageData: () => ({ data: new Uint8ClampedArray(4) }),
-        putImageData: vi.fn(),
-      })) as unknown as HTMLCanvasElement["getContext"],
-    );
-  });
+  const sheetOf = (image: TSpriteImage) =>
+    image === buildingsImage ? "buildings" : "water";
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  function drawImages(tint?: TRgba) {
-    const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-    const context = { drawImage } as unknown as CanvasRenderingContext2D;
+  function drawSprites(tint?: TRgba) {
+    const { list, target } = createSpriteList("plan");
 
     drawFishPond(
-      context,
+      target,
       { buildings: buildingsImage, water: { image: waterImage, tint } },
       pond,
       tile,
       0,
     );
 
-    return drawImage.mock.calls.map(([image]) =>
-      image === buildingsImage ? "buildings" : "water",
-    );
+    return list.sprites;
   }
 
-  it("draws the water from the farm water strip, tinted with the farm water", () => {
-    expect(drawImages([120, 201, 255, 127])).toEqual([
+  const sheetsDrawn = (tint?: TRgba) =>
+    drawCallsOf(drawSprites(tint)).map(([image]) => sheetOf(image));
+
+  it("draws the water from the farm water strip, times the tint of the farm water", () => {
+    expect(sheetsDrawn([120, 201, 255, 127])).toEqual([
       "buildings",
       ...Array<string>(20).fill("water"),
       "buildings",
       "buildings",
     ]);
+    expect(drawSprites([120, 201, 255, 127])[1]).toMatchObject({
+      alpha: 127 / 255,
+      colour: [120, 201, 255],
+      image: waterImage,
+    });
   });
 
   it("draws no water when the farm water has no tint in the season", () => {
-    expect(drawImages()).toEqual(["buildings", "buildings", "buildings"]);
+    expect(sheetsDrawn()).toEqual(["buildings", "buildings", "buildings"]);
   });
 
   it("fades the floor, the edge and the netting, and not the water, as the game does (SV › FishPond.draw)", () => {
-    const alphas: [string, number][] = [];
-    const context = {
-      drawImage: vi.fn<(image: CanvasImageSource) => void>(),
-      globalAlpha: 0.5,
-    };
+    const { list, target } = createSpriteList("plan");
+    const after = document.createElement("canvas");
 
-    context.drawImage.mockImplementation((image) => {
-      alphas.push([
-        image === buildingsImage ? "buildings" : "water",
-        context.globalAlpha,
-      ]);
+    target.withAlpha(0.5, () => {
+      drawFishPond(
+        target,
+        {
+          buildings: buildingsImage,
+          water: { image: waterImage, tint: [120, 201, 255, 127] },
+        },
+        pond,
+        tile,
+        0,
+        0.4,
+      );
+      drawSprite(target, after, [0, 0, 16, 16], 0, 0);
     });
 
-    drawFishPond(
-      context as unknown as CanvasRenderingContext2D,
-      {
-        buildings: buildingsImage,
-        water: { image: waterImage, tint: [120, 201, 255, 127] },
-      },
-      pond,
-      tile,
-      0,
-      0.4,
-    );
+    const alphas = list.sprites.map(({ alpha = 1, image }) => [
+      image === after ? "after" : sheetOf(image),
+      alpha,
+    ]);
 
     expect(alphas).toEqual([
       ["buildings", 0.2],
-      ...Array.from({ length: 20 }, (): [string, number] => ["water", 0.5]),
+      ...Array.from({ length: 20 }, () => ["water", (0.5 * 127) / 255]),
       ["buildings", 0.2],
       ["buildings", 0.2],
+      ["after", 0.5],
     ]);
-    expect(context.globalAlpha).toBe(0.5);
   });
 });

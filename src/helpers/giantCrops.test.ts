@@ -2,6 +2,7 @@ import { planBush } from "../__helpers__/bushes";
 import { sameItemImages } from "../__helpers__/itemImages";
 import { makeTestFarmMapFile, testFarmMap } from "../__mocks__/testFarmMap";
 import { byTile, cursorOn, drag, thing } from "../__mocks__/testHolders";
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { giantCrops } from "../data/game/giantCrops.json";
 import { readFarmData, toFarmFile, toSavedFarmData } from "../state/farmData";
 import { checkBuildingToPlace } from "./buildingPlacement";
@@ -18,6 +19,7 @@ import { planRegionErase } from "./regionErase";
 import { getItemDraws } from "./renderItems";
 import { findEarlyEnd, getShownDays, type IPlanThings } from "./shownDays";
 import { getWateredSoilMap } from "./soilMaps";
+import { createSpriteList } from "./sprites";
 import { isTallSpriteFaded } from "./tallSprites";
 import { getGrowthBlockersOn } from "./treeGrowth";
 import { checkTreesToPlant } from "./treePlacement";
@@ -220,11 +222,10 @@ describe("the things that do not share a tile with a giant crop", () => {
 const noSchedule = () => ({ matureDate: undefined, stageDates: [] });
 
 function drawsOn(farmItems: IFarmCrops, on: number) {
-  const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-  const context = { drawImage } as unknown as CanvasRenderingContext2D;
+  const { list, target } = createSpriteList("plan");
   const image = {} as CanvasImageSource;
   const draws = getItemDraws(
-    context,
+    target,
     sameItemImages(image),
     farmItems,
     on,
@@ -235,7 +236,7 @@ function drawsOn(farmItems: IFarmCrops, on: number) {
     draw();
   });
 
-  return { calls: drawImage.mock.calls.map((call) => call.slice(1)), draws };
+  return { calls: drawCallsOf(list).map((call) => call.slice(1)), draws };
 }
 
 const soilOn = (things: TFarmItem[], { x, y }: IFarmTile) =>

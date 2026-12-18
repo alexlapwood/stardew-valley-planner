@@ -1,9 +1,10 @@
 import { water as waterStrip } from "../data/game/water.json";
-import { drawSprite } from "./atlas";
 import { flagsAt, isOnMap } from "./farmMap";
 import type { IMapSlot } from "./mapSlots";
+import type { ISpriteTarget } from "./sprites";
 
 const tileSize = 16;
+const maxByte = 255;
 
 export const waterImageUrl = `images/game/${waterStrip.image}.png`;
 
@@ -34,7 +35,7 @@ function getStepsPerSlide(strip: IWaterStrip) {
   return Math.round(strip.slideLength / strip.slideStep);
 }
 
-// The map canvas shows only whole canvas pixels, so the slide moves only when
+// The farm canvas shows only whole canvas pixels, so the slide moves only when
 // it gets to the next canvas pixel. Then the map does not redraw for a slide
 // step that it cannot show.
 function getSlideCanvasPixels(
@@ -180,62 +181,26 @@ export function getWaterTiles(map: IFarmMap) {
   return tiles;
 }
 
-export function tintPixels(pixels: Uint8ClampedArray, tint: TRgba) {
-  pixels.forEach((value, index) => {
-    pixels[index] = (value * tint[index % 4]) / 255;
+// The game multiplies each channel of the water by the tint of the season,
+// the alpha too.
+export function drawWater(
+  target: ISpriteTarget,
+  image: CanvasImageSource,
+  [red, green, blue, alpha]: TRgba,
+  { dx, dy, source }: IWaterDraw,
+) {
+  const [, , width, height] = source;
+
+  target.add({
+    alpha: alpha / maxByte,
+    colour: [red, green, blue],
+    height,
+    image,
+    source,
+    width,
+    x: dx,
+    y: dy,
   });
-}
-
-function makeTintedStrip(
-  strip: IWaterStrip,
-  image: CanvasImageSource,
-  tint: TRgba,
-) {
-  const canvas = document.createElement("canvas");
-  canvas.width = strip.frameWidth * strip.frames;
-  canvas.height = strip.frameHeight * strip.rows;
-
-  const context = canvas.getContext("2d");
-
-  if (context === null) {
-    throw new Error("Could not get context for the water canvas");
-  }
-
-  context.drawImage(image, 0, 0);
-
-  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-  tintPixels(pixels.data, tint);
-  context.putImageData(pixels, 0, 0);
-
-  return canvas;
-}
-
-const tintedStrips = new WeakMap<
-  CanvasImageSource,
-  Map<string, HTMLCanvasElement>
->();
-
-export function getTintedStrip(
-  strip: IWaterStrip,
-  image: CanvasImageSource,
-  tint: TRgba,
-) {
-  let byTint = tintedStrips.get(image);
-
-  if (byTint === undefined) {
-    byTint = new Map();
-    tintedStrips.set(image, byTint);
-  }
-
-  const key = tint.join();
-  let tinted = byTint.get(key);
-
-  if (tinted === undefined) {
-    tinted = makeTintedStrip(strip, image, tint);
-    byTint.set(key, tinted);
-  }
-
-  return tinted;
 }
 
 export function getWaterSlot(
@@ -251,16 +216,24 @@ export function getWaterSlot(
     return undefined;
   }
 
-  return {
-    draw: (context, time) => {
-      const tinted = getTintedStrip(strip, image, tint);
-      const motion = getWaterMotion(strip, time, canvasScale);
+  // A bottom tile adds its 2nd piece only while the water slides.
+  const reserve = tiles.length + tiles.filter(({ bottom }) => bottom).length;
 
-      tiles.forEach((tile) => {
-        getWaterTileDraws(strip, tile, motion).forEach(({ dx, dy, source }) => {
-          drawSprite(context, tinted, source, dx, dy);
-        });
-      });
+  return {
+    draw: (target, time) => {
+      target.moving(
+        (frameTime) => {
+          const motion = getWaterMotion(strip, frameTime ?? 0, canvasScale);
+
+          tiles.forEach((tile) => {
+            getWaterTileDraws(strip, tile, motion).forEach((draw) => {
+              drawWater(target, image, tint, draw);
+            });
+          });
+        },
+        time,
+        reserve,
+      );
     },
     nextChange: (time) => getWaterNextChange(strip, time, canvasScale),
   };

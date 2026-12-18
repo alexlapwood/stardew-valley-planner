@@ -1,6 +1,8 @@
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { items } from "../data/game/items.json";
 import { getNextCurseStart, getUpdateTime } from "./mannequinCurse";
 import { type IItemMotion, renderEquipmentToContext } from "./renderEquipment";
+import { createSpriteList, emptySprite, solidPixel } from "./sprites";
 
 const itemsImage = {} as CanvasImageSource;
 
@@ -11,23 +13,20 @@ function drawsOf(
   date = 0,
   motion: IItemMotion = {},
 ) {
-  const draws: unknown[][] = [];
-  const context = {
-    drawImage: (image: CanvasImageSource, ...args: unknown[]) => {
-      draws.push([image === itemsImage, ...args, context.globalAlpha]);
-    },
-    fillRect: vi.fn(),
-    globalAlpha: 1,
-  };
+  const { list, target } = createSpriteList("plan");
 
-  renderEquipmentToContext(
-    context as unknown as CanvasRenderingContext2D,
-    itemsImage,
-    installed,
-    { ...motion, date },
-  );
+  renderEquipmentToContext(target, itemsImage, installed, {
+    ...motion,
+    date,
+  });
 
-  return draws;
+  const sprites = list.sprites.filter((sprite) => sprite !== emptySprite);
+
+  return drawCallsOf(sprites).map(([image, ...args], index) => [
+    image === itemsImage,
+    ...args,
+    sprites[index]?.alpha ?? 1,
+  ]);
 }
 
 const callsOf = (installed: IInstalledEquipment, date = 0) =>
@@ -172,41 +171,55 @@ describe("a crab pot on water", () => {
   // The pot in column 0 bobs 8 world pixels at time 0, which is 2 pixels, and
   // the pot in column 1 bobs 15.
 
-  beforeEach(() => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-      (() => ({
-        drawImage: vi.fn(),
-        getImageData: () => ({ data: new Uint8ClampedArray(4) }),
-        putImageData: vi.fn(),
-      })) as unknown as HTMLCanvasElement["getContext"],
-    );
-  });
+  it("draws the pot by the shore, with the bob of the time, and the water strip over its bottom, times the tint (SV › CrabPot.draw)", () => {
+    const { list, target } = createSpriteList("plan");
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
+    renderEquipmentToContext(target, itemsImage, pot(0), {
+      date: 0,
+      time: 0,
+      water,
+    });
 
-  it("draws the pot by the shore, with the bob of the time, and the water strip over its bottom (SV › CrabPot.draw)", () => {
     expect(drawsOf(pot(0), 0, { time: 0, water })).toEqual([
       [true, ...sprite, 0, 312, 16, 16, 1],
-      [false, 0, 12, 14, 4, 1, 322, 14, 4, 1],
-      [false, 0, 16, 14, 2, 1, 326, 14, 2, 1],
+      [false, 0, 12, 14, 4, 1, 322, 14, 4, 127 / 255],
+      [false, 0, 16, 14, 2, 1, 326, 14, 2, 127 / 255],
+    ]);
+    expect(
+      list.sprites
+        .slice(1)
+        .map(({ colour, image }) => [image === water.image, colour]),
+    ).toEqual([
+      [true, [120, 200, 255]],
+      [true, [120, 200, 255]],
     ]);
   });
 
   it("fills the strip with the grey of the game on water that the map does not draw", () => {
-    const context = { drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: "" };
+    const { list, target } = createSpriteList("plan");
 
-    renderEquipmentToContext(
-      context as unknown as CanvasRenderingContext2D,
-      itemsImage,
-      pot(1),
-      { date: 0, time: 0, water },
-    );
+    renderEquipmentToContext(target, itemsImage, pot(1), {
+      date: 0,
+      time: 0,
+      water,
+    });
 
-    expect(context.drawImage).toHaveBeenCalledTimes(1);
-    expect(context.fillRect).toHaveBeenCalledWith(17, 332, 14, 8);
-    expect(context.fillStyle).toMatch(/^rgba\(75, 126, 160, 0\.41/u);
+    const sprites = list.sprites.filter((sprite) => sprite !== emptySprite);
+    const fills = sprites.filter(({ image }) => image === solidPixel);
+    const { alpha, ...fill } = fills[0] ?? emptySprite;
+
+    expect(sprites).toHaveLength(2);
+    expect(fills).toHaveLength(1);
+    expect(alpha).toBeCloseTo(0.42, 2);
+    expect(fill).toEqual({
+      colour: [75, 126, 160],
+      height: 8,
+      image: solidPixel,
+      source: [0, 0, 1, 1],
+      width: 14,
+      x: 17,
+      y: 332,
+    });
   });
 
   it("draws a still pot on its tile with no farm water", () => {

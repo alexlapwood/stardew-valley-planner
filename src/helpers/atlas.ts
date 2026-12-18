@@ -1,3 +1,7 @@
+import type { TRgb } from "./prismaticColour";
+import { type ISpriteTarget, solidPixel } from "./sprites";
+import type { IPixelRect } from "./tallSprites";
+
 export const atlasUrls = {
   buildings: "images/game/buildings.png",
   bushes: "images/game/bushes.png",
@@ -35,38 +39,91 @@ export function findAtlas(images: HTMLImageElement[], atlas: TAtlas) {
   return findImage(images, atlasUrls[atlas]);
 }
 
+const tinted = (colour: TRgb | undefined) =>
+  colour === undefined ? {} : { colour };
+
+// colour multiplies the pixels of the sprite, as the game's tint does.
 export function drawSprite(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   image: CanvasImageSource,
   rect: TSpriteRect,
   dx: number,
   dy: number,
+  colour?: TRgb,
 ) {
-  const [x, y, width, height] = rect;
+  const [, , width, height] = rect;
 
-  context.drawImage(image, x, y, width, height, dx, dy, width, height);
+  target.add({
+    ...tinted(colour),
+    height,
+    image,
+    source: rect,
+    width,
+    x: dx,
+    y: dy,
+  });
 }
 
-// A negative drawImage width does not flip the image, so the flip is a
-// transform that mirrors the sprite inside its own rectangle.
 export function drawSpriteFlipped(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   image: CanvasImageSource,
   rect: TSpriteRect,
   dx: number,
   dy: number,
+  colour?: TRgb,
 ) {
-  const [x, y, width, height] = rect;
+  const [, , width, height] = rect;
 
-  context.save();
-  context.translate(dx + width, dy);
-  context.scale(-1, 1);
-  context.drawImage(image, x, y, width, height, 0, 0, width, height);
-  context.restore();
+  target.add({
+    ...tinted(colour),
+    flipX: true,
+    height,
+    image,
+    source: rect,
+    width,
+    x: dx,
+    y: dy,
+  });
+}
+
+export function drawSpriteInBox(
+  target: ISpriteTarget,
+  image: CanvasImageSource,
+  rect: TSpriteRect,
+  { height, width, x, y }: IPixelRect,
+  flipped = false,
+  colour?: TRgb,
+) {
+  target.add({
+    ...tinted(colour),
+    ...(flipped ? { flipX: true } : {}),
+    height,
+    image,
+    source: rect,
+    width,
+    x,
+    y,
+  });
+}
+
+export function drawSolid(
+  target: ISpriteTarget,
+  colour: TRgb,
+  { height, width, x, y }: IPixelRect,
+) {
+  target.add({
+    colour,
+    height,
+    image: solidPixel,
+    source: [0, 0, 1, 1],
+    width,
+    x,
+    y,
+  });
 }
 
 export function drawSpriteOnTile(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   image: CanvasImageSource,
   rect: TSpriteRect,
   x: number,
@@ -75,7 +132,7 @@ export function drawSpriteOnTile(
   const [, , width, height] = rect;
 
   drawSprite(
-    context,
+    target,
     image,
     rect,
     x * 16 + (16 - width) / 2,

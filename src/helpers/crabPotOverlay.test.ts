@@ -1,6 +1,7 @@
 import { sameItemImages } from "../__helpers__/itemImages";
 import { makeTestFarmMapFile } from "../__mocks__/testFarmMap";
 import { thing } from "../__mocks__/testHolders";
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { items } from "../data/game/items.json";
 import {
   getCrabPotOverlayDraws,
@@ -10,6 +11,7 @@ import {
 import { decodeFarmMap, parseFarmMap } from "./farmMap";
 import { getItemDraws } from "./renderItems";
 import { renderSortedDraws } from "./renderSorted";
+import { createSpriteList } from "./sprites";
 
 const width = 6;
 const height = 6;
@@ -194,9 +196,8 @@ const potAt = (x: number, y: number, more: Partial<IInstalledEquipment> = {}) =>
 // Each call has whether it draws from the sheet, the source rect and the
 // place of the tile.
 function overlayOf(equipment: IFarmEquipment, time?: number) {
-  const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-  const context = { drawImage } as unknown as CanvasRenderingContext2D;
-  const draws = getCrabPotOverlayDraws(context, scene, equipment, {
+  const { list, target } = createSpriteList("plan");
+  const draws = getCrabPotOverlayDraws(target, scene, equipment, {
     date: 1,
     time,
   });
@@ -206,7 +207,7 @@ function overlayOf(equipment: IFarmEquipment, time?: number) {
   });
 
   return {
-    calls: drawImage.mock.calls.map(([image, ...args]) => [
+    calls: drawCallsOf(list).map(([image, ...args]) => [
       image === sheet,
       ...args,
     ]),
@@ -249,8 +250,7 @@ describe("getCrabPotOverlayDraws", () => {
 
   it("goes over the pots that it covers and under the things of its own row", () => {
     const itemsImage = {} as CanvasImageSource;
-    const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-    const context = { drawImage } as unknown as CanvasRenderingContext2D;
+    const { list, target } = createSpriteList("plan");
     const equipment = {
       2: { 2: [potAt(2, 2)] },
       3: { 2: [potAt(2, 3)] },
@@ -260,7 +260,7 @@ describe("getCrabPotOverlayDraws", () => {
 
     renderSortedDraws([
       ...getItemDraws(
-        context,
+        target,
         sameItemImages(itemsImage),
         equipment,
         1,
@@ -268,11 +268,11 @@ describe("getCrabPotOverlayDraws", () => {
         undefined,
         { time: 0, water: { farm: pondMap.water, image: sheet } },
       ),
-      ...getCrabPotOverlayDraws(context, scene, equipment, { date: 1 }),
+      ...getCrabPotOverlayDraws(target, scene, equipment, { date: 1 }),
     ]);
 
     expect(
-      drawImage.mock.calls.map(([image, sx, sy, , , dx, dy]) => {
+      drawCallsOf(list).map(([image, sx, sy, , , dx, dy]) => {
         if (image === sheet) {
           return `bank ${dx / 16},${dy / 16}`;
         }

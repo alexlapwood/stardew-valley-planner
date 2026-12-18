@@ -16,6 +16,7 @@ import {
 import type { ISortedDraw } from "./renderSorted";
 import { getRobinDraw } from "./robin";
 import { toStoredBuilding } from "./shownDays";
+import type { ISpriteTarget } from "./sprites";
 import type { ITallSprite } from "./tallSprites";
 
 const tileSize = 16;
@@ -134,7 +135,7 @@ function getSiteOrigin({ spot }: IBuildSite): IPixelOffset {
 // it goes over the floors and under all the sprites (SV ›
 // Building.drawInConstruction).
 export function drawBuildingSiteFloors(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   buildingsImage: CanvasImageSource,
   sites: readonly IBuildSite[],
 ) {
@@ -147,7 +148,7 @@ export function drawBuildingSiteFloors(
     const origin = getSiteOrigin(buildSite);
 
     drawSprite(
-      context,
+      target,
       buildingsImage,
       sprite,
       origin.x + offset.x,
@@ -157,7 +158,7 @@ export function drawBuildingSiteFloors(
 }
 
 function getFramePieces(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   buildingsImage: CanvasImageSource,
   buildSite: IBuildSite,
 ): ISitePiece[] {
@@ -166,7 +167,7 @@ function getFramePieces(
   return buildSite.site.frame.map(({ offset, sortY, sprite }) => ({
     draw: () => {
       drawSprite(
-        context,
+        target,
         buildingsImage,
         sprite,
         origin.x + offset.x,
@@ -178,7 +179,7 @@ function getFramePieces(
 }
 
 function getRobinPieces(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   images: ISiteImages,
   buildSite: IBuildSite,
   season: string,
@@ -191,7 +192,7 @@ function getRobinPieces(
   const propX = origin.x + prop.offset.x;
   const propY = origin.y + prop.offset.y;
   const robin = getRobinDraw(
-    context,
+    target,
     images.robin,
     { x: origin.x + site.robin.x, y: origin.y + site.robin.y },
     season,
@@ -201,7 +202,7 @@ function getRobinPieces(
   return [
     {
       draw: () => {
-        drawSprite(context, images.buildings, propSprite, propX, propY);
+        drawSprite(target, images.buildings, propSprite, propX, propY);
       },
       sortY: prop.sortY,
       tall: { base: spot, drawn: { height, width, x: propX, y: propY } },
@@ -223,7 +224,7 @@ function getRobinPieces(
 // which is above the bottom line of her row, where the house sorts, so she
 // goes with the items of her row, under the house.
 export function getHouseRobinDraws(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   robinImage: CanvasImageSource,
   farmhouse: IFarmSpot,
   season: string,
@@ -240,7 +241,7 @@ export function getHouseRobinDraws(
     y: farmhouse.y * tileSize + upgradeRobin.y,
   };
   const robin = getRobinDraw(
-    context,
+    target,
     robinImage,
     standingPixel,
     season,
@@ -268,15 +269,15 @@ export function getHouseRobinDraws(
 
 // The game sorts each piece by its own depth.
 export function getBuildingSiteDraws(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   images: ISiteImages,
   sites: readonly IBuildSite[],
   season: string,
 ): ISortedDraw[] {
   return sites.flatMap((buildSite) =>
     [
-      ...getFramePieces(context, images.buildings, buildSite),
-      ...getRobinPieces(context, images, buildSite, season),
+      ...getFramePieces(target, images.buildings, buildSite),
+      ...getRobinPieces(target, images, buildSite, season),
     ]
       .toSorted((a, b) => a.sortY - b.sortY)
       .map(({ draw, sortY, tall }): ISortedDraw => ({

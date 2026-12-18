@@ -9,6 +9,7 @@ import {
 } from "./drawDepths";
 import { forEachFarmItem } from "./farm";
 import type { ISortedDraw } from "./renderSorted";
+import type { ISpriteTarget } from "./sprites";
 import { getTreeTallSprite, type ITallSprite } from "./tallSprites";
 import {
   getPlantedTreeLook,
@@ -25,7 +26,7 @@ function getTreeSpriteOrigin({ x, y }: IPlantedTree, { offset }: ITreeSprite) {
 }
 
 function drawTreeSprite(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   treesImage: CanvasImageSource,
   plantedTree: IPlantedTree,
   sprite: ITreeSprite,
@@ -34,7 +35,7 @@ function drawTreeSprite(
   const origin = getTreeSpriteOrigin(plantedTree, sprite);
   const draw = flipped ? drawSpriteFlipped : drawSprite;
 
-  draw(context, treesImage, sprite.rect, origin.x, origin.y);
+  draw(target, treesImage, sprite.rect, origin.x, origin.y);
 }
 
 // A young tree is a small plant in a big frame, so only a mature tree fades,
@@ -83,7 +84,7 @@ function getTreeDepth(
 }
 
 export function getTreeDraw(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   treesImage: CanvasImageSource,
   plantedTree: IPlantedTree,
   schedule: ITreeSchedule,
@@ -98,7 +99,7 @@ export function getTreeDraw(
   return {
     depth: getTreeDepth(plantedTree, look, date),
     draw: () => {
-      renderTreeToContext(context, treesImage, plantedTree, look);
+      renderTreeToContext(target, treesImage, plantedTree, look);
     },
     tall: getMatureTreeTallSprite(plantedTree, look),
   };
@@ -107,7 +108,7 @@ export function getTreeDraw(
 // The canvas has 1 pixel for each sprite pixel and cannot show the fraction of
 // a spot shift, so a rounded spot keeps the fruit sharp.
 function renderFruitToContext(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   treesImage: CanvasImageSource,
   { x, y }: IPlantedTree,
   { fruit, fruitRect }: ITreeLook,
@@ -120,7 +121,7 @@ function renderFruitToContext(
     const drawFruit = spot.flipped ? drawSpriteFlipped : drawSprite;
 
     drawFruit(
-      context,
+      target,
       treesImage,
       fruitRect,
       Math.round(x * 16 + spot.x),
@@ -130,30 +131,30 @@ function renderFruitToContext(
 }
 
 export function renderTreeToContext(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   treesImage: CanvasImageSource,
   plantedTree: IPlantedTree,
   look: ITreeLook,
 ) {
-  drawTreeSprite(context, treesImage, plantedTree, look.sprite, look.flipped);
-  renderFruitToContext(context, treesImage, plantedTree, look);
+  drawTreeSprite(target, treesImage, plantedTree, look.sprite, look.flipped);
+  renderFruitToContext(target, treesImage, plantedTree, look);
 }
 
 function drawTreeShadow(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   treesImage: CanvasImageSource,
   plantedTree: IPlantedTree,
   look: ITreeLook | undefined,
 ) {
   if (look?.shadow !== undefined) {
-    drawTreeSprite(context, treesImage, plantedTree, look.shadow, look.flipped);
+    drawTreeSprite(target, treesImage, plantedTree, look.shadow, look.flipped);
   }
 }
 
 // The game draws the shadow of a wild tree under all the sprites, so the
 // shadows draw on the ground, as the shadows of the bushes do.
 export function drawTreeShadows(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   treesImage: CanvasImageSource,
   farmItems: IFarmItems<TFarmItem[]>,
   date: number,
@@ -162,7 +163,7 @@ export function drawTreeShadows(
   forEachFarmItem<TFarmItem>(farmItems, (farmItem) => {
     if (isWildTreeItem(farmItem) && isTreeHereToday(farmItem, date)) {
       drawTreeShadow(
-        context,
+        target,
         treesImage,
         farmItem,
         getPlantedTreeLook(farmItem, getTreeSchedule(farmItem), date),

@@ -7,10 +7,12 @@ import {
   type TNextChange,
 } from "./mapFrames";
 import { drawTileAt } from "./renderFarmMap";
+import type { ISpriteTarget } from "./sprites";
 import { getWaterSlot, waterImageUrl } from "./water";
 
+// A picture that never ticks gives no time, so that it adds no moving part.
 export interface IMapSlot {
-  draw: (context: CanvasRenderingContext2D, time: number) => void;
+  draw: (target: ISpriteTarget, time: number | undefined) => void;
   nextChange?: TNextChange;
 }
 
@@ -28,15 +30,15 @@ function getPathAnimations(map: IFarmMap) {
 }
 
 function drawGreenhousePath(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   scene: IFarmScene,
-  time: number,
+  time: number | undefined,
 ) {
   const { greenhousePath, spots } = scene.map;
 
   greenhousePath.forEach(({ gid, x, y }) => {
     drawTileAt(
-      context,
+      target,
       scene,
       gid,
       spots.greenhouse.x + x,
@@ -55,10 +57,10 @@ export function getUnderBuildingsSlot(
   const pathAnimations = getPathAnimations(scene.map);
 
   return {
-    draw: (context, time) => {
-      drawGreenhousePath(context, scene, time);
+    draw: (target, time) => {
+      drawGreenhousePath(target, scene, time);
       drawDefaultBuildingShadows(
-        context,
+        target,
         buildingsImage,
         scene.map,
         "underFloors",
@@ -83,17 +85,11 @@ export function getMapSlots(
 }
 
 export function drawMapSlot(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   slot: IMapSlot | undefined,
-  time: number,
+  time: number | undefined,
 ) {
-  if (slot === undefined) {
-    return;
-  }
-
-  context.save();
-  slot.draw(context, time);
-  context.restore();
+  slot?.draw(target, time);
 }
 
 export function getSlotsNextChange({

@@ -47,10 +47,12 @@ export function getPrismaticColour(time: number): TRgb {
   return [mix(0), mix(1), mix(2)];
 }
 
-// The colours repeat each 9 s, so the frames go round a loop of 90, and each
-// sprite has at most 90 tinted copies.
+// The colours repeat each 9 s, so the frames go round a loop of 90.
 export const getPrismaticFrame = (time: number) =>
   Math.floor(time / prismaticFrameMs) % framesPerCycle;
 
 export const getFrameColour = (frame: number) =>
   getPrismaticColour(frame * prismaticFrameMs);
+
+export const getPrismaticTint = (time = 0) =>
+  getFrameColour(getPrismaticFrame(time));

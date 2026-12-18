@@ -18,6 +18,7 @@ import {
   type TGetTreeSchedule,
 } from "../../helpers/renderItems";
 import type { ISortedDraw } from "../../helpers/renderSorted";
+import type { ISpriteTarget } from "../../helpers/sprites";
 import { getHandBuildings } from "./Farm.buildings";
 import type { IBuildingPreview } from "./Farm.preview";
 import type { IRegion } from "./Farm.region";
@@ -86,7 +87,7 @@ export function getHand(
 // The things in hand sort with the things of the plan, at the depth where
 // the click puts them, so the things in front of them cover them.
 export function getHandDraws(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   images: THandImages,
   hand: IHand,
   { date, fenceMap, getTreeSchedule, holders, motion }: IHandScene,
@@ -94,7 +95,7 @@ export function getHandDraws(
   return [
     ...[hand.crops, hand.equipment].flatMap((farmItems) =>
       getItemDraws(
-        context,
+        target,
         images,
         farmItems,
         date,
@@ -105,7 +106,7 @@ export function getHandDraws(
       ),
     ),
     ...getBuildingDraws(
-      context,
+      target,
       images.buildings,
       hand.buildings,
       getSeasonName(date),

@@ -7,6 +7,7 @@ import { drawPaintedSprite } from "./paintedSprites";
 import { getFishPondDraw, type IWaterLook } from "./renderFishPond";
 import type { ISortedDraw } from "./renderSorted";
 import { getSpriteAt } from "./spriteAnimation";
+import type { ISpriteTarget } from "./sprites";
 import type { ITallSprite } from "./tallSprites";
 
 // colors are the paint on the date. A look with no paint mask shows none.
@@ -193,7 +194,7 @@ function getUpgradeSign({ building, isUpgrading }: IPlacedBuilding) {
 }
 
 function getBuildingDraw(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   buildingsImage: CanvasImageSource,
   placedBuilding: IPlacedBuilding,
   season: string,
@@ -221,23 +222,31 @@ function getBuildingDraw(
     const images = { buildings: buildingsImage, water };
 
     return {
-      ...getFishPondDraw(context, images, fishPond, spot, time),
+      ...getFishPondDraw(target, images, fishPond, spot, time),
       depth,
       layer: "building",
       tall,
     };
   }
 
+  const drawFrame = (frameTime: number | undefined) => {
+    const frame = getSpriteAt(rect, animation, frameTime);
+
+    drawPaintedSprite(target, buildingsImage, frame, x, y, paintJob);
+  };
+
   return {
     depth,
     draw: () => {
-      const frame = getSpriteAt(rect, animation, time);
-
-      drawPaintedSprite(context, buildingsImage, frame, x, y, paintJob);
+      if (animation === undefined) {
+        drawFrame(time);
+      } else {
+        target.moving(drawFrame, time);
+      }
 
       if (sign !== undefined) {
         drawSprite(
-          context,
+          target,
           buildingsImage,
           sign.sprite,
           spot.x * 16 + sign.offset.x,
@@ -253,19 +262,19 @@ function getBuildingDraw(
 // The list starts with the draw of each building, in the order of the
 // buildings, and the draw layers that sort on their own come after them.
 export function getBuildingDraws(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   buildingsImage: CanvasImageSource,
   placedBuildings: readonly IPlacedBuilding[],
   season: string,
   motion: IBuildingMotion = {},
 ): ISortedDraw[] {
   const draws = placedBuildings.map((placedBuilding) =>
-    getBuildingDraw(context, buildingsImage, placedBuilding, season, motion),
+    getBuildingDraw(target, buildingsImage, placedBuilding, season, motion),
   );
   const layerDraws = placedBuildings.flatMap(
     ({ building, lookKey, spot }, index) =>
       getBuildingLayerDraws(
-        context,
+        target,
         buildingsImage,
         (getLookSprite(building, lookKey) ?? building.sprite).layers ?? [],
         { season, spot, tall: draws[index].tall },
@@ -276,7 +285,7 @@ export function getBuildingDraws(
 }
 
 export function getDefaultBuildingDraws(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   buildingsImage: CanvasImageSource,
   map: IFarmMap,
   season: string,
@@ -284,7 +293,7 @@ export function getDefaultBuildingDraws(
   motion: IBuildingMotion = {},
 ): ISortedDraw[] {
   return getBuildingDraws(
-    context,
+    target,
     buildingsImage,
     getDefaultBuildings(map, looks),
     season,

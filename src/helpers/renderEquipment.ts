@@ -9,6 +9,7 @@ import { getMannequinEyesPiece } from "./mannequinLook";
 import { type IPotWater, renderCrabPotToContext } from "./renderCrabPot";
 import { renderTorchAt } from "./renderTorch";
 import { getEquipmentSprite } from "./signText";
+import type { ISpriteTarget } from "./sprites";
 import { findWornWithHand } from "./wornDraws";
 
 // time is the time of the map clock: with no time, the things are still.
@@ -52,24 +53,37 @@ function getGroundSprite(
     : getEquipmentSprite(installed, getSeasonName(scene.date));
 }
 
+// The eyes show only at some times of the curse, so their part keeps 1 place
+// for them.
 function renderCursedMannequin(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   mannequin: IInstalledEquipment,
   rect: TSpriteRect,
   time: number | undefined,
 ) {
-  const eyes = getMannequinEyesPiece(mannequin, time);
+  drawSpriteOnTile(target, itemsImage, rect, mannequin.x, mannequin.y);
+  target.moving(
+    (frameTime) => {
+      const eyes = getMannequinEyesPiece(mannequin, frameTime);
 
-  drawSpriteOnTile(context, itemsImage, rect, mannequin.x, mannequin.y);
-
-  if (eyes !== undefined) {
-    drawSprite(context, itemsImage, eyes.sprite, eyes.offset.x, eyes.offset.y);
-  }
+      if (eyes !== undefined) {
+        drawSprite(
+          target,
+          itemsImage,
+          eyes.sprite,
+          eyes.offset.x,
+          eyes.offset.y,
+        );
+      }
+    },
+    time,
+    1,
+  );
 }
 
 export function renderEquipmentToContext(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   installedEquipment: IInstalledEquipment,
   scene: IEquipmentScene,
@@ -86,7 +100,7 @@ export function renderEquipmentToContext(
   // (SV › Torch.draw).
   if (torch !== undefined) {
     renderTorchAt(
-      context,
+      target,
       itemsImage,
       torch,
       getTorchPoint(tileTopLeft, installedEquipment),
@@ -102,13 +116,13 @@ export function renderEquipmentToContext(
   }
 
   if (itemSkin?.crabPot === true) {
-    renderCrabPotToContext(context, itemsImage, installedEquipment, rect, {
+    renderCrabPotToContext(target, itemsImage, installedEquipment, rect, {
       time,
       water,
     });
   } else if (itemSkin?.curse === undefined) {
-    drawSpriteOnTile(context, itemsImage, rect, x, y);
+    drawSpriteOnTile(target, itemsImage, rect, x, y);
   } else {
-    renderCursedMannequin(context, itemsImage, installedEquipment, rect, time);
+    renderCursedMannequin(target, itemsImage, installedEquipment, rect, time);
   }
 }

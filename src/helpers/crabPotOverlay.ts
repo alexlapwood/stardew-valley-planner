@@ -6,6 +6,7 @@ import { getCrabPotOffset } from "./farmWater";
 import { getNextFrameChange, type TNextChange } from "./mapFrames";
 import { drawTileAt } from "./renderFarmMap";
 import type { ISortedDraw } from "./renderSorted";
+import type { ISpriteTarget } from "./sprites";
 
 // The game draws again only the tiles of the layer with this id, not of the
 // other layers of the Buildings group (SV › Game1.DrawWorld).
@@ -82,16 +83,16 @@ function getShownPots(equipment: IFarmEquipment, date: number) {
 
 // A moving tile shows the frame that the map under it shows.
 export function getCrabPotOverlayDraws(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   scene: IFarmScene,
   equipment: IFarmEquipment,
-  { date, time = 0 }: { date: number; time?: number },
+  { date, time }: { date: number; time?: number },
 ): ISortedDraw[] {
   return getCrabPotOverlayTiles(scene.map, getShownPots(equipment, date)).map(
     ({ gid, x, y }): ISortedDraw => ({
       depth: getCrabPotOverlayDepth(y),
       draw: () => {
-        drawTileAt(context, scene, gid, x, y, time);
+        drawTileAt(target, scene, gid, x, y, time);
       },
       layer: "front",
     }),

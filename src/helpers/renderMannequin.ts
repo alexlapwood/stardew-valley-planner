@@ -1,6 +1,7 @@
 import { drawSprite } from "./atlas";
 import { getFarmerPieces, type IKeyedPiece } from "./clothesPieces";
 import { getItemSkin } from "./items";
+import { getKeyMask } from "./keyMasks";
 import {
   dressClothes,
   getKeyColours,
@@ -11,57 +12,58 @@ import {
 } from "./mannequinClothes";
 import { getMannequinArmsPieces } from "./mannequinHat";
 import { getMannequinTurn } from "./mannequinLook";
+import { isPrismatic } from "./prismaticHats";
 import {
-  drawSource,
   renderHat,
   renderPants,
   renderShirt,
   renderShoes,
 } from "./renderClothes";
-import { getSpriteCopy } from "./spriteCopies";
+import type { ISpriteTarget } from "./sprites";
 import type { TWornDraw } from "./wornDraws";
 
 // A key pixel takes its colour and alpha as they are, not mixed, as in
 // SV › FarmerRenderer.ApplySleeveColor.
-function getRecolouredSource(
+function drawKeyed(
+  target: ISpriteTarget,
   image: CanvasImageSource,
-  { keys, sprite }: IKeyedPiece,
+  { offset, sprite }: IKeyedPiece,
   colours: readonly TRgba[],
 ) {
-  return getSpriteCopy(
-    image,
-    sprite,
-    `keys ${colours.join(" ")}`,
-    (pixels, width) => {
-      keys.forEach(([x, y, key]) => {
-        const index = (y * width + x) * 4;
+  const [, , width, height] = sprite;
+  const mask = getKeyMask(sprite);
 
-        colours[key]?.forEach((channel, offset) => {
-          pixels[index + offset] = channel;
-        });
-      });
-    },
-  );
+  target.add({
+    ...(mask === undefined
+      ? {}
+      : { recolour: { colours, mask, mode: "keys" } }),
+    height,
+    image,
+    source: sprite,
+    width,
+    x: offset.x,
+    y: offset.y,
+  });
 }
 
 // The sprite of the turn has the farmer in it, so its arms draw again over the
 // hat (SV › Objects.Mannequin.draw).
 function renderHatOnly(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   image: CanvasImageSource,
   mannequin: IInstalledEquipment,
   hat: IInstalledEquipment,
   time: number | undefined,
 ) {
-  renderHat(context, image, mannequin, hat, time);
+  renderHat(target, image, mannequin, hat, time);
   getMannequinArmsPieces(mannequin).forEach(({ offset, sprite }) => {
-    drawSprite(context, image, sprite, offset.x, offset.y);
+    drawSprite(target, image, sprite, offset.x, offset.y);
   });
 }
 
 // The arms draw again over the hat, as in SV › FarmerRenderer.draw.
 function renderDressed(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   image: CanvasImageSource,
   mannequin: IInstalledEquipment,
   clothes: IDressedClothes,
@@ -79,25 +81,23 @@ function renderDressed(
   }
 
   const colours = getKeyColours(keyColours, clothes);
-  const body = getRecolouredSource(image, farmer.body, colours);
-  const arms = getRecolouredSource(image, farmer.arms, colours);
 
-  drawSource(context, body, farmer.body.offset);
-  renderPants(context, image, mannequin, clothes);
-  renderShirt(context, image, mannequin, clothes);
-  drawSource(context, arms, farmer.arms.offset);
+  drawKeyed(target, image, farmer.body, colours);
+  renderPants(target, image, mannequin, clothes);
+  renderShirt(target, image, mannequin, clothes);
+  drawKeyed(target, image, farmer.arms, colours);
 
   if (hat !== undefined) {
-    renderHat(context, image, mannequin, hat, time);
+    renderHat(target, image, mannequin, hat, time);
 
     if (getMannequinTurn(mannequin)?.arms !== undefined) {
-      drawSource(context, arms, farmer.arms.offset);
+      drawKeyed(target, image, farmer.arms, colours);
     }
   }
 }
 
 function renderOutfit(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   image: CanvasImageSource,
   mannequin: IInstalledEquipment,
   outfit: TOutfit,
@@ -107,7 +107,7 @@ function renderOutfit(
 
   if (wearsClothes(outfit)) {
     renderDressed(
-      context,
+      target,
       image,
       mannequin,
       dressClothes(outfit, time),
@@ -115,39 +115,60 @@ function renderOutfit(
       time,
     );
   } else if (hat !== undefined) {
-    renderHatOnly(context, image, mannequin, hat, time);
+    renderHatOnly(target, image, mannequin, hat, time);
   }
 }
 
 function renderAlone(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   image: CanvasImageSource,
   mannequin: IInstalledEquipment,
   thing: IInstalledEquipment,
   time: number | undefined,
 ) {
   if (thing.slot === "hat") {
-    renderHatOnly(context, image, mannequin, thing, time);
+    renderHatOnly(target, image, mannequin, thing, time);
   } else if (thing.slot === "boots") {
-    renderShoes(context, image, mannequin);
+    renderShoes(target, image, mannequin);
   } else {
     const clothes = dressClothes(toOutfit([thing]), time);
 
-    renderPants(context, image, mannequin, clothes);
-    renderShirt(context, image, mannequin, clothes);
+    renderPants(target, image, mannequin, clothes);
+    renderShirt(target, image, mannequin, clothes);
   }
 }
 
+const getWornThings = (wornDraw: TWornDraw) =>
+  wornDraw.type === "outfit"
+    ? Object.values(wornDraw.outfit)
+    : [wornDraw.thing];
+
+// Prismatic clothes change colour with the time, and the sleeves take the
+// colour of the shirt, so all of the draw is 1 part. A prismatic hat is a part
+// of its own (renderHat).
+const hasPrismaticClothes = (wornDraw: TWornDraw) =>
+  getWornThings(wornDraw).some(
+    (thing) => thing.slot !== "hat" && isPrismatic(thing),
+  );
+
 export function renderWornDraw(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   image: CanvasImageSource,
   mannequin: IInstalledEquipment,
   wornDraw: TWornDraw,
   time: number | undefined,
 ) {
-  if (wornDraw.type === "outfit") {
-    renderOutfit(context, image, mannequin, wornDraw.outfit, time);
+  const draw = (frameTime: number | undefined) => {
+    if (wornDraw.type === "outfit") {
+      renderOutfit(target, image, mannequin, wornDraw.outfit, frameTime);
+    } else {
+      renderAlone(target, image, mannequin, wornDraw.thing, frameTime);
+    }
+  };
+
+  if (hasPrismaticClothes(wornDraw)) {
+    target.moving(draw, time);
   } else {
-    renderAlone(context, image, mannequin, wornDraw.thing, time);
+    draw(time);
   }
 }

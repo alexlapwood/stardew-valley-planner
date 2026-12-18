@@ -14,10 +14,12 @@ import {
 import DatePicker from "../../components/DatePicker/DatePicker";
 import Farm from "../../components/Farm/Farm";
 import Header from "../../components/Header/Header";
+import NoWebGpu from "../../components/NoWebGpu/NoWebGpu";
 import PlanView from "../../components/PlanView/PlanView";
 import { isInSeasonInHand } from "../../components/SideMenu/cropRows";
 import SideMenu from "../../components/SideMenu/SideMenu";
 import Toolbar from "../../components/Toolbar/Toolbar";
+import { gpuState, startGpu } from "../../gpu/gpuDevice";
 import { findAtlas } from "../../helpers/atlas";
 import { hasCuttableBushes } from "../../helpers/bushReturn";
 import { loadFarmMap } from "../../helpers/farmMapLoader";
@@ -48,6 +50,8 @@ document.addEventListener("DOMContentLoaded", onResize);
 
 const plannerHeight = () => (800 * windowHeight()) / windowWidth();
 const plannerScale = () => windowWidth() / 800;
+
+const isGpuMissing = () => gpuState().status === "missing";
 
 export const StardewValleySeasonalPlanner: Component<Props> = ({
   class: className,
@@ -93,7 +97,15 @@ export const StardewValleySeasonalPlanner: Component<Props> = ({
     const [imagesResult, plansResult] = await Promise.allSettled([
       showImages(),
       loadPlans(),
+      startGpu(),
     ]);
+
+    // A reload does not give the browser WebGPU, so this message goes before
+    // the load errors.
+    if (isGpuMissing()) {
+      setIsLoading(false);
+      return;
+    }
 
     if (imagesResult.status === "rejected") {
       console.error("Could not load the images.", imagesResult.reason);
@@ -124,94 +136,96 @@ export const StardewValleySeasonalPlanner: Component<Props> = ({
         }}
         {...attributes}
       >
-        <PlanView images={images()} openFile={openPlanFile} store={planStore}>
-          {(plan, openNewPlan) => (
-            <div class="flex-vertical" style={{ height: "100%" }}>
-              <Header
-                changePlan={(id) => {
-                  void planStore.openPlan(id);
-                }}
-                deletePlan={(id) => {
-                  void planStore.deletePlan(id);
-                }}
-                newPlan={openNewPlan}
-                openFile={openPlanFile}
-                plan={plan()}
-                plans={planStore.plans()}
-                renamePlan={(id, name) => {
-                  void planStore.renamePlan(id, name);
-                }}
-                saveFile={savePlanFile}
-              />
-              <div class="flex-horizontal flex overflow-hidden">
-                <div class="flex-vertical flex overflow-hidden">
-                  <div class="relative flex overflow-hidden">
-                    <Farm
-                      currentFarm={plan().farm}
+        <Show fallback={<NoWebGpu />} when={!isGpuMissing()}>
+          <PlanView images={images()} openFile={openPlanFile} store={planStore}>
+            {(plan, openNewPlan) => (
+              <div class="flex-vertical" style={{ height: "100%" }}>
+                <Header
+                  changePlan={(id) => {
+                    void planStore.openPlan(id);
+                  }}
+                  deletePlan={(id) => {
+                    void planStore.deletePlan(id);
+                  }}
+                  newPlan={openNewPlan}
+                  openFile={openPlanFile}
+                  plan={plan()}
+                  plans={planStore.plans()}
+                  renamePlan={(id, name) => {
+                    void planStore.renamePlan(id, name);
+                  }}
+                  saveFile={savePlanFile}
+                />
+                <div class="flex-horizontal flex overflow-hidden">
+                  <div class="flex-vertical flex overflow-hidden">
+                    <div class="relative flex overflow-hidden">
+                      <Farm
+                        currentFarm={plan().farm}
+                        date={date()}
+                        disableToolbars={(disabled: boolean) => {
+                          setToolbarsDisabled(disabled);
+                        }}
+                        images={images()}
+                        selectedItem={selectedItem()}
+                        zoom={1}
+                      />
+                      <Toolbar
+                        images={images()}
+                        isDisabled={toolbarsDisabled()}
+                        selectTool={(toolId: string) => {
+                          setSelectedItem({ id: toolId, type: "tool" });
+                        }}
+                        selectedItem={selectedItem()}
+                      />
+                      <DatePicker
+                        changeDate={changeDate}
+                        date={date()}
+                        isDisabled={toolbarsDisabled()}
+                      />
+                    </div>
+                  </div>
+                  <div style={{ width: "200px" }}>
+                    <SideMenu
                       date={date()}
-                      disableToolbars={(disabled: boolean) => {
-                        setToolbarsDisabled(disabled);
+                      hasBushRow={hasBushRow()}
+                      itemsImage={findAtlas(images(), "items")}
+                      selectBuilding={(buildingId: string, skin?: string) => {
+                        setSelectedItem({
+                          id: buildingId,
+                          skin,
+                          type: "building",
+                        });
                       }}
-                      images={images()}
-                      selectedItem={selectedItem()}
-                      zoom={1}
-                    />
-                    <Toolbar
-                      images={images()}
-                      isDisabled={toolbarsDisabled()}
-                      selectTool={(toolId: string) => {
-                        setSelectedItem({ id: toolId, type: "tool" });
+                      selectCrop={(cropId: string) => {
+                        setSelectedItem({ id: cropId, type: "crop" });
+                      }}
+                      selectEquipment={(
+                        id: string,
+                        skin: string,
+                        text?: string,
+                        dye?: IDyeColor,
+                      ) => {
+                        setSelectedItem(
+                          pickEquipment(selectedItem(), id, skin, text, dye),
+                        );
+                      }}
+                      selectItem={(item: ISelectedItem) => {
+                        setSelectedItem(item);
+                      }}
+                      selectTree={(treeId: string) => {
+                        setSelectedItem({ id: treeId, type: "tree" });
                       }}
                       selectedItem={selectedItem()}
-                    />
-                    <DatePicker
-                      changeDate={changeDate}
-                      date={date()}
-                      isDisabled={toolbarsDisabled()}
+                      turnEquipment={() => {
+                        setSelectedItem(turnItemInHand);
+                      }}
                     />
                   </div>
                 </div>
-                <div style={{ width: "200px" }}>
-                  <SideMenu
-                    date={date()}
-                    hasBushRow={hasBushRow()}
-                    itemsImage={findAtlas(images(), "items")}
-                    selectBuilding={(buildingId: string, skin?: string) => {
-                      setSelectedItem({
-                        id: buildingId,
-                        skin,
-                        type: "building",
-                      });
-                    }}
-                    selectCrop={(cropId: string) => {
-                      setSelectedItem({ id: cropId, type: "crop" });
-                    }}
-                    selectEquipment={(
-                      id: string,
-                      skin: string,
-                      text?: string,
-                      dye?: IDyeColor,
-                    ) => {
-                      setSelectedItem(
-                        pickEquipment(selectedItem(), id, skin, text, dye),
-                      );
-                    }}
-                    selectItem={(item: ISelectedItem) => {
-                      setSelectedItem(item);
-                    }}
-                    selectTree={(treeId: string) => {
-                      setSelectedItem({ id: treeId, type: "tree" });
-                    }}
-                    selectedItem={selectedItem()}
-                    turnEquipment={() => {
-                      setSelectedItem(turnItemInHand);
-                    }}
-                  />
-                </div>
               </div>
-            </div>
-          )}
-        </PlanView>
+            )}
+          </PlanView>
+        </Show>
       </div>
     </Show>
   );

@@ -64,10 +64,23 @@
   }
 
   .FarmPreview {
+    height: 100%;
+    position: relative;
+    width: 100%;
+  }
+
+  /* The canvas fills the box until the box is measured. Then it has a pixel
+     for each device pixel, but it scales for a short time before it draws at
+     a new size, and pixelated keeps that from blurring it. */
+  .FarmPreview--canvas {
     display: block;
     height: 100%;
-    image-rendering: auto;
+    image-rendering: pixelated;
+    left: 50%;
     object-fit: contain;
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
     width: 100%;
   }
 

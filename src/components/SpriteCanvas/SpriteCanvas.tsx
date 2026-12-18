@@ -1,36 +1,44 @@
-import { createEffect } from "solid-js";
+import { createEffect, onCleanup, untrack } from "solid-js";
 
-import { drawSprite } from "../../helpers/atlas";
-import type { ISpriteSource } from "../../helpers/spriteCopies";
+import type { IFarmRenderer } from "../../gpu/farmRenderer";
+import { createSpriteList, type ISpriteList } from "../../helpers/sprites";
+import { createFarmRenderer } from "../../state/farmRenderer";
 
 interface IProps {
   height: number;
   ref?: (canvas: HTMLCanvasElement) => void;
-  sources: readonly ISpriteSource[];
+  sprites: ISpriteList;
   width: number;
 }
 
+const noMap = createSpriteList("map").list;
+const noSheets: readonly CanvasImageSource[] = [];
+
+// The canvas has 1 pixel for each sprite pixel, and the pixelated
+// image-rendering of the page grows it as it grows the CSS icons beside it.
+// The renderer draws the last frame again by itself on a new GPU device, so
+// the canvas draws only when its sprites change.
 export default function SpriteCanvas(props: IProps) {
-  let canvasRef: HTMLCanvasElement | undefined;
+  let renderer: IFarmRenderer | undefined;
 
   createEffect(() => {
-    const context = canvasRef?.getContext("2d");
-
-    if (context === undefined || context === null) {
+    if (renderer === undefined) {
       return;
     }
 
-    context.clearRect(0, 0, props.width, props.height);
-    props.sources.forEach(({ image, sprite }) => {
-      drawSprite(context, image, sprite, 0, 0);
-    });
+    renderer.setScene({ map: noMap, plan: props.sprites, sheets: noSheets });
+    renderer.setView({ height: props.height, width: props.width });
+    renderer.render(0);
+  });
+
+  onCleanup(() => {
+    renderer?.dispose();
   });
 
   return (
     <canvas
-      height={props.height}
       ref={(canvas) => {
-        canvasRef = canvas;
+        renderer = untrack(() => createFarmRenderer(canvas));
         props.ref?.(canvas);
       }}
       style={{
@@ -39,7 +47,6 @@ export default function SpriteCanvas(props: IProps) {
         "vertical-align": "top",
         width: `${props.width}px`,
       }}
-      width={props.width}
     />
   );
 }

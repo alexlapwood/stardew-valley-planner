@@ -1,5 +1,7 @@
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { buildings } from "../data/game/buildings.json";
 import { getBuildingLayerDraws } from "./buildingLayers";
+import { createSpriteList } from "./sprites";
 
 const buildingsImage = document.createElement("canvas");
 
@@ -20,9 +22,8 @@ const tall = {
 };
 
 function drawLayers(layers: IBuildingLayer[], season = "spring") {
-  const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-  const context = { drawImage } as unknown as CanvasRenderingContext2D;
-  const draws = getBuildingLayerDraws(context, buildingsImage, layers, {
+  const { list, target } = createSpriteList("plan");
+  const draws = getBuildingLayerDraws(target, buildingsImage, layers, {
     season,
     spot,
     tall,
@@ -32,7 +33,7 @@ function drawLayers(layers: IBuildingLayer[], season = "spring") {
     draw();
   });
 
-  return { calls: drawImage.mock.calls.map(([, ...args]) => args), draws };
+  return { calls: drawCallsOf(list).map(([, ...args]) => args), draws };
 }
 
 describe("getBuildingLayerDraws", () => {

@@ -1,6 +1,6 @@
 import { sameItemImages } from "../__helpers__/itemImages";
 import { testFarmMap } from "../__mocks__/testFarmMap";
-import { mockTintCanvas } from "../__mocks__/testTint";
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { items } from "../data/game/items.json";
 import { describeEarlyEnds } from "./earlyEndReasons";
 import { checkEquipmentDrag, equipmentForRegion } from "./equipmentPlacement";
@@ -11,6 +11,7 @@ import { getItemDraws } from "./renderItems";
 import { sortDraws } from "./renderSorted";
 import { getScarecrowHatPieces } from "./scarecrowHat";
 import { findEarlyEnd, getShownDays, type IPlanThings } from "./shownDays";
+import { createSpriteList } from "./sprites";
 
 function thing(
   equipmentId: string,
@@ -41,10 +42,6 @@ const hatOn = (equipmentId: string, date: number, tile = crowTile) =>
 const hatIds = Object.keys(items).filter(
   (itemId) => items[itemId].kind === "hat",
 );
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 function byTile(equipment: readonly IInstalledEquipment[]) {
   const byRow: IFarmEquipment = {};
@@ -84,11 +81,10 @@ function drag(
 }
 
 function drawsOf(equipment: IInstalledEquipment[], date = 5, time?: number) {
-  const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-  const context = { drawImage } as unknown as CanvasRenderingContext2D;
+  const { list, target } = createSpriteList("plan");
   const image = {} as CanvasImageSource;
   const draws = getItemDraws(
-    context,
+    target,
     sameItemImages(image),
     byTile(equipment),
     date,
@@ -101,10 +97,13 @@ function drawsOf(equipment: IInstalledEquipment[], date = 5, time?: number) {
     draw();
   });
 
+  const drawCalls = drawCallsOf(list);
+
   return {
-    calls: drawImage.mock.calls.map((call) => call.slice(1)),
+    calls: drawCalls.map((call) => call.slice(1)),
+    colours: list.sprites.map(({ colour }) => colour),
     draws,
-    images: drawImage.mock.calls.map(([source]) => source),
+    images: drawCalls.map(([source]) => source),
     itemsImage: image,
   };
 }
@@ -297,39 +296,26 @@ describe("drawing a hat on Rarecrow #126", () => {
     expect(calls.at(-1)).toEqual([sx, sy, width, height, 157, 298, 20, 20]);
   });
 
-  it("draws a Prismatic hat in the colour of the time, from a tinted copy of its front (SV › Object.draw)", () => {
-    const { context: tint } = mockTintCanvas();
+  it("draws a Prismatic hat in the colour of the time, from its front (SV › Object.draw)", () => {
     const magicFront = items.magic_cowboy_hat.skins.magic_cowboy_hat?.icon;
-    const { calls, images, itemsImage } = drawsOf(
+    const { calls, colours, images, itemsImage } = drawsOf(
       [rarecrowOn(0), hatOn("magic_cowboy_hat", 3)],
       5,
       3700,
     );
 
-    expect(images.at(-1)).toBeInstanceOf(HTMLCanvasElement);
-    expect(calls.at(-1)).toEqual([0, 0, 20, 20, 157, 298, 20, 20]);
-    expect(tint.drawImage).toHaveBeenCalledWith(
-      itemsImage,
-      ...(magicFront ?? []),
-      0,
-      0,
-      20,
-      20,
-    );
-    expect(tint.putImageData.mock.calls[0]?.[0]).toEqual({
-      data: Uint8ClampedArray.from([135, 234, 0, 255]),
-    });
+    expect(images.at(-1)).toBe(itemsImage);
+    expect(calls.at(-1)).toEqual([...(magicFront ?? []), 157, 298, 20, 20]);
+    expect(colours.at(-1)).toEqual([135, 234, 0]);
   });
 
-  it("draws a hat that is not Prismatic from the items image, in its own colours, at any time", () => {
-    const { getContext } = mockTintCanvas();
-    const { images, itemsImage } = drawsOf(
+  it("draws a hat that is not Prismatic in its own colours, at any time", () => {
+    const { colours } = drawsOf(
       [rarecrowOn(0), hatOn("cowboy_hat", 3)],
       5,
       3700,
     );
 
-    expect(images.at(-1)).toBe(itemsImage);
-    expect(getContext).not.toHaveBeenCalled();
+    expect(colours.at(-1)).toBeUndefined();
   });
 });

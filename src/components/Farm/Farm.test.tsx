@@ -8,6 +8,8 @@ import {
   testFarmMap,
   testFarmMapFile,
 } from "../../__mocks__/testFarmMap";
+import { installTestRenderer } from "../../__mocks__/testRenderer";
+import { drawCallsOf } from "../../__mocks__/testSprites";
 import { items } from "../../data/game/items.json";
 import { atlasUrls } from "../../helpers/atlas";
 import { loadFarmScene, type TFarmId } from "../../helpers/farmMapLoader";
@@ -40,6 +42,8 @@ vi.mock("../../data/game/items.json", async (importOriginal) => {
 
   return { ...original, items: withPlantAndFlames(original.items) };
 });
+
+const renderers = installTestRenderer();
 
 // With the scene loaded before the tests, the farm draws on its first render,
 // so the tests do not have to wait for it.
@@ -188,18 +192,29 @@ function getScrollView() {
   return scrollView;
 }
 
-const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-const clearRect = vi.fn<CanvasRenderingContext2D["clearRect"]>();
+const countDraws = () => renderers.last().callsOf("render").length;
 
-const countDraws = () => clearRect.mock.calls.length;
+function countNewDraws() {
+  const before = countDraws();
 
-function getTilesDrawnWith(imageName: string) {
-  return drawImage.mock.calls
+  return () => countDraws() - before;
+}
+
+// The sprites that the last render shows, in draw order, each as its image,
+// its source rect and then its place.
+const getDrawnCalls = () => drawCallsOf(renderers.last().drawn());
+
+function getDrawnRectsOf(imageName: string) {
+  return getDrawnCalls()
     .filter(
       ([image]) =>
         image instanceof HTMLImageElement && image.src.includes(imageName),
     )
-    .map(([, x, y]) => [x / 16, y / 16]);
+    .map(([, ...rects]) => rects);
+}
+
+function getTilesDrawnWith(imageName: string) {
+  return getDrawnRectsOf(imageName).map(([, , , , x, y]) => [x / 16, y / 16]);
 }
 
 function getHighlightedTiles(colour: "amber" | "green" | "grey" | "red") {
@@ -207,7 +222,7 @@ function getHighlightedTiles(colour: "amber" | "green" | "grey" | "red") {
 }
 
 function getHighlightsOn(x: number, y: number) {
-  return drawImage.mock.calls.flatMap(([image, left, top]) => {
+  return getDrawnCalls().flatMap(([image, , , , , left, top]) => {
     const colour =
       image instanceof HTMLImageElement
         ? /highlight-(\w+)\.png/u.exec(image.src)?.[1]
@@ -220,32 +235,17 @@ function getHighlightsOn(x: number, y: number) {
 }
 
 function getLastDrawnTile() {
-  const [image, x, y] = drawImage.mock.calls.at(-1) ?? [];
+  const [image, , , , , x, y] = getDrawnCalls().at(-1) ?? [];
 
   return image instanceof HTMLImageElement
     ? `${image.src.split("/").at(-1)} ${Number(x) / 16},${Number(y) / 16}`
     : undefined;
 }
 
-function getDrawnEquipmentSprites() {
-  return drawImage.mock.calls
-    .filter(
-      ([image]) =>
-        image instanceof HTMLImageElement &&
-        image.src.includes(atlasUrls.items),
-    )
-    .map(([, ...rects]) => rects);
-}
+const getDrawnEquipmentSprites = () => getDrawnRectsOf(atlasUrls.items);
 
-function getDrawnBuildingRects(length = 4) {
-  return drawImage.mock.calls
-    .filter(
-      ([image]) =>
-        image instanceof HTMLImageElement &&
-        image.src.includes(atlasUrls.buildings),
-    )
-    .map(([, ...rects]) => rects.slice(0, length));
-}
+const getDrawnBuildingRects = (length = 4) =>
+  getDrawnRectsOf(atlasUrls.buildings).map((rects) => rects.slice(0, length));
 
 function tallSpriteOnTile(x: number, y: number) {
   return [x * 16, (y - 1) * 16, 16, 32];
@@ -260,30 +260,9 @@ function isPlanListOpen() {
 }
 
 beforeEach(() => {
-  drawImage.mockClear();
-  clearRect.mockClear();
-
-  // jsdom has no 2D context and no layout, so the canvas would not draw and
-  // its zero-size rect would turn every mouse position into NaN.
-  const context = {
-    clearRect,
-    drawImage,
-    fillRect: vi.fn(),
-    fillStyle: "#000000",
-    globalAlpha: 1,
-    globalCompositeOperation: "source-over",
-    imageSmoothingEnabled: true,
-    restore: vi.fn(),
-    save: vi.fn(),
-  };
-  // The map canvas under the plan has its own context, so that the draws
-  // counted here are the draws of the plan.
-  const mapContext = { ...context, clearRect: vi.fn(), drawImage: vi.fn() };
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-    function (this: HTMLCanvasElement) {
-      return this.classList.contains("Farm--map-canvas") ? mapContext : context;
-    } as unknown as HTMLCanvasElement["getContext"],
-  );
+  // jsdom has no layout, so the zero-size rect of the canvas would turn every
+  // mouse position into NaN. The fake renderer keeps the jsdom size of the
+  // canvas, and this rect of the same size keeps the scale at 1.
   vi.spyOn(
     HTMLCanvasElement.prototype,
     "getBoundingClientRect",
@@ -437,7 +416,6 @@ describe("doing things with a selected region", () => {
     ));
 
     const canvas = screen.getByTestId("farm-canvas");
-    drawImage.mockClear();
     fireEvent.mouseMove(canvas, pointOnTile(3, 2));
 
     const scarecrowSprite = items.scarecrow.skins.scarecrow?.sprite ?? [];
@@ -596,7 +574,6 @@ describe("doing things with a selected region", () => {
       clientX: centreOfTile(0),
       clientY: centreOfTile(0),
     });
-    drawImage.mockClear();
     fireEvent.mouseMove(canvas, {
       buttons: buttonsBitByButton[rightButton],
       clientX: centreOfTile(1),
@@ -839,7 +816,6 @@ describe("doing things with a selected region", () => {
 
       expect(disableToolbars).toHaveBeenLastCalledWith(false);
 
-      drawImage.mockClear();
       fireEvent.mouseMove(canvas, { buttons: 0, ...pointOnTile(3, 3) });
 
       expect(getHighlightedTiles("green")).toEqual([[3, 3]]);
@@ -1044,7 +1020,7 @@ describe("panning the farm", () => {
 
     expect(getHighlightedTiles("green")).not.toEqual([]);
 
-    drawImage.mockClear();
+    const newDraws = countNewDraws();
     fireEvent.mouseDown(canvas, panStart);
     fireEvent.mouseMove(canvas, {
       ...middleButtonHeld,
@@ -1052,7 +1028,7 @@ describe("panning the farm", () => {
       clientY: 60,
     });
 
-    expect(drawImage).toHaveBeenCalled();
+    expect(newDraws()).toBeGreaterThan(0);
     expect(getHighlightedTiles("green")).toEqual([]);
     expect(getHighlightedTiles("grey")).toEqual([]);
     expect(getHighlightedTiles("red")).toEqual([]);
@@ -1155,31 +1131,31 @@ describe("drawing the farm", () => {
   it("redraws when the cursor moves to a new tile", () => {
     const canvas = renderFarmWithCropSelected();
     fireEvent.mouseMove(canvas, pointOnTile(0, 0));
-    clearRect.mockClear();
+    const newDraws = countNewDraws();
 
     fireEvent.mouseMove(canvas, pointOnTile(1, 0));
 
-    expect(countDraws()).toBe(1);
+    expect(newDraws()).toBe(1);
   });
 
   it("does not redraw when the cursor moves within a tile", () => {
     const canvas = renderFarmWithCropSelected();
     fireEvent.mouseMove(canvas, pointOnTile(0, 0));
-    clearRect.mockClear();
+    const newDraws = countNewDraws();
 
     fireEvent.mouseMove(canvas, {
       clientX: centreOfTile(0) + 3,
       clientY: centreOfTile(0) - 3,
     });
 
-    expect(countDraws()).toBe(0);
+    expect(newDraws()).toBe(0);
   });
 
   it("does not redraw during a pan over the farm", () => {
     const canvas = renderFarmWithCropSelected();
     fireEvent.mouseMove(canvas, pointOnTile(5, 5));
     fireEvent.mouseDown(canvas, { button: middleButton, ...pointOnTile(5, 5) });
-    clearRect.mockClear();
+    const newDraws = countNewDraws();
 
     fireEvent.mouseMove(canvas, {
       buttons: buttonsBitByButton[middleButton],
@@ -1187,16 +1163,16 @@ describe("drawing the farm", () => {
     });
     fireEvent.scroll(getScrollView());
 
-    expect(countDraws()).toBe(0);
+    expect(newDraws()).toBe(0);
   });
 
   it("draws once for a press", () => {
     const canvas = renderFarmWithCropSelected();
-    clearRect.mockClear();
+    const newDraws = countNewDraws();
 
     fireEvent.mouseDown(canvas, { button: leftButton, ...pointOnTile(0, 0) });
 
-    expect(countDraws()).toBe(1);
+    expect(newDraws()).toBe(1);
   });
 
   it.each([
@@ -1209,11 +1185,11 @@ describe("drawing the farm", () => {
       buttons: buttonsBitByButton[button],
       ...pointOnTile(1, 1),
     });
-    clearRect.mockClear();
+    const newDraws = countNewDraws();
 
     fireEvent.mouseUp(canvas, { button, ...pointOnTile(1, 1) });
 
-    expect(countDraws()).toBe(1);
+    expect(newDraws()).toBe(1);
   });
 
   it("draws once when the window loses focus during a drag", () => {
@@ -1223,11 +1199,11 @@ describe("drawing the farm", () => {
       buttons: buttonsBitByButton[leftButton],
       ...pointOnTile(1, 1),
     });
-    clearRect.mockClear();
+    const newDraws = countNewDraws();
 
     fireEvent.blur(window);
 
-    expect(countDraws()).toBe(1);
+    expect(newDraws()).toBe(1);
   });
 
   it("shows no highlight when the farm scrolls before the cursor is on it", () => {
@@ -1243,13 +1219,7 @@ describe("drawing the farm", () => {
   it("draws the default buildings at their spots, with the start house and the broken greenhouse", () => {
     renderFarmWithCropSelected();
 
-    const buildingDraws = drawImage.mock.calls
-      .filter(
-        ([image]) =>
-          image instanceof HTMLImageElement &&
-          image.src.includes(atlasUrls.buildings),
-      )
-      .map(([, ...rects]) => rects);
+    const buildingDraws = getDrawnBuildingRects(8);
 
     expect(buildingDraws).toContainEqual([
       112,
@@ -1313,7 +1283,6 @@ describe("drawing the farm", () => {
     ));
 
     dragAcrossTiles([53, 7], [53, 7]);
-    drawImage.mockClear();
     fireEvent.mouseOut(screen.getByTestId("farm-canvas"));
 
     expect(petBowlPaints()).toEqual([
@@ -1361,43 +1330,45 @@ async function waitForFirstDraw() {
   });
 }
 
+// The renderer gives the canvas the size of its view.
+function getCanvasSize() {
+  const view = renderers.last().callsOf("setView").at(-1)?.view;
+
+  return [view?.width, view?.height];
+}
+
 describe("loading the farm map", () => {
   it("draws nothing and has no size until the farm map loads", () => {
     vi.spyOn(globalThis, "fetch").mockReturnValue(
       new Promise<Response>(() => {}),
     );
 
-    const canvas = renderFarmCanvas("forest");
+    renderFarmCanvas("forest");
 
     expect(countDraws()).toBe(0);
-    expect([canvas.width, canvas.height]).toEqual([0, 0]);
+    expect(getCanvasSize()).toEqual([0, 0]);
   });
 
   it("draws once the farm map loads, with the size of the farm map", async () => {
     mockFarmMapFetch({ wilderness: makeTestFarmMapFile(20, 10) });
 
-    const canvas = renderFarmCanvas("wilderness");
+    renderFarmCanvas("wilderness");
 
     expect(countDraws()).toBe(0);
 
     await waitForFirstDraw();
-    expect([canvas.width, canvas.height]).toEqual([320, 160]);
-
-    const mapCanvas =
-      document.querySelector<HTMLCanvasElement>(".Farm--map-canvas");
-
-    expect([mapCanvas?.width, mapCanvas?.height]).toEqual([320, 160]);
+    expect(getCanvasSize()).toEqual([320, 160]);
   });
 
   it("puts items on the far tiles of a farm that is bigger than 80 by 65", async () => {
     mockFarmMapFetch({ beach: makeTestFarmMapFile(110, 110) });
 
-    const canvas = renderFarmCanvas("beach", { id: "parsnip", type: "crop" });
+    renderFarmCanvas("beach", { id: "parsnip", type: "crop" });
     await waitForFirstDraw();
 
     dragAcrossTiles([108, 108], [109, 109]);
 
-    expect([canvas.width, canvas.height]).toEqual([110 * 16, 110 * 16]);
+    expect(getCanvasSize()).toEqual([110 * 16, 110 * 16]);
     expect(crops()).toEqual(
       byTile(
         regionTiles.map(([x, y]) =>
@@ -1478,13 +1449,8 @@ function getDrawnSteppingStoneLooks(): IFloorLook[] {
   const block = items.flooring.skins.stepping_stone_path?.floor?.block;
   const [blockX, blockY] = block ?? [0, 0];
 
-  return drawImage.mock.calls
-    .filter(
-      ([image]) =>
-        image instanceof HTMLImageElement &&
-        image.src.includes(atlasUrls.flooring),
-    )
-    .map(([, sx, sy, , , dx, dy]) => {
+  return getDrawnRectsOf(atlasUrls.flooring)
+    .map(([sx, sy, , , dx, dy]) => {
       const tile = (sx - blockX) / 16 + ((sy - blockY) / 16) * 16;
 
       return { variant: variants.indexOf(tile), x: dx / 16, y: dy / 16 };
@@ -1503,7 +1469,6 @@ function getPlacedLooks(): IFloorLook[] {
 }
 
 function previewDragTo(canvas: HTMLElement, x: number, y: number) {
-  drawImage.mockClear();
   fireEvent.mouseMove(canvas, {
     buttons: buttonsBitByButton[leftButton],
     ...pointOnTile(x, y),
@@ -1595,7 +1560,6 @@ describe("turning a piece of furniture in hand", () => {
     });
     expect(getHighlightedTiles("green")).toContainEqual([4, 3]);
 
-    drawImage.mockClear();
     setSelectedItem(turnItemInHand);
 
     expect(getHighlightedTiles("green")).toEqual([
@@ -1691,7 +1655,6 @@ describe("placing cacti", () => {
   }
 
   function previewCactiTo(canvas: HTMLElement, x: number, y: number) {
-    drawImage.mockClear();
     fireEvent.mouseMove(canvas, {
       buttons: buttonsBitByButton[leftButton],
       ...pointOnTile(x, y),
@@ -1701,7 +1664,6 @@ describe("placing cacti", () => {
   }
 
   function hoverCactusOn(canvas: HTMLElement, x: number, y: number) {
-    drawImage.mockClear();
     fireEvent.mouseMove(canvas, pointOnTile(x, y));
 
     return getDrawnCactusLooks();
@@ -1784,7 +1746,6 @@ describe("placing sprinklers", () => {
     const canvas = renderFarmCanvas("standard", sprinkler);
 
     fireEvent.mouseDown(canvas, { button: leftButton, ...pointOnTile(0, 0) });
-    drawImage.mockClear();
     fireEvent.mouseMove(canvas, {
       buttons: buttonsBitByButton[leftButton],
       ...pointOnTile(4, 1),
@@ -1842,7 +1803,6 @@ function previewTreeDrag(from: [number, number], to: [number, number]) {
   const canvas = screen.getByTestId("farm-canvas");
 
   fireEvent.mouseDown(canvas, { button: leftButton, ...pointOnTile(...from) });
-  drawImage.mockClear();
   fireEvent.mouseMove(canvas, {
     buttons: buttonsBitByButton[leftButton],
     ...pointOnTile(...to),
@@ -2047,7 +2007,6 @@ describe("placing buildings", () => {
     expect(getHighlightedTiles("green")).toEqual(coopFootprint(10, 1));
     expect(getHighlightedTiles("red")).toEqual([]);
 
-    drawImage.mockClear();
     fireEvent.mouseMove(canvas, pointOnTile(1, 1));
 
     expect(getHighlightedTiles("red")).toEqual([[2, 2]]);

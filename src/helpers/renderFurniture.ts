@@ -2,18 +2,19 @@ import { drawSprite, drawSpriteFlipped } from "./atlas";
 import { getFurnitureLook } from "./furniture";
 import { getItemSkin } from "./items";
 import { getPlantPieces } from "./plantParts";
+import type { ISpriteTarget } from "./sprites";
 import { getFlame, getFlamePiece } from "./torchFlame";
 
 // origin is the top-left pixel of the box.
 export function renderPiecesAt(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   origin: IPixelOffset,
   pieces: readonly ISpritePiece[],
 ) {
   pieces.forEach(({ offset, sprite }) => {
     drawSprite(
-      context,
+      target,
       itemsImage,
       sprite,
       origin.x + offset.x,
@@ -34,7 +35,7 @@ const tileOrigin = ({ x, y }: IFarmTile): IPixelOffset => ({
 // of its own, only the parts of its look. origin is the top-left pixel of the
 // box.
 export function renderFurnitureAt(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   piece: IInstalledEquipment,
   origin: IPixelOffset,
@@ -43,7 +44,7 @@ export function renderFurnitureAt(
 
   if (plantParts !== undefined) {
     renderPiecesAt(
-      context,
+      target,
       itemsImage,
       origin,
       getPlantPieces(plantParts, piece.parts),
@@ -58,22 +59,26 @@ export function renderFurnitureAt(
     const bottom = origin.y + size.height * 16;
     const draw = flipped ? drawSpriteFlipped : drawSprite;
 
-    draw(context, itemsImage, sprite, origin.x, bottom - height);
+    draw(target, itemsImage, sprite, origin.x, bottom - height);
   }
 }
 
 export function renderFurnitureToContext(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   piece: IInstalledEquipment,
-  time = 0,
+  time?: number,
 ) {
   const origin = tileOrigin(piece);
   const flame = getFlame(piece);
 
-  renderFurnitureAt(context, itemsImage, piece, origin);
+  renderFurnitureAt(target, itemsImage, piece, origin);
 
   if (flame !== undefined) {
-    renderPiecesAt(context, itemsImage, origin, [getFlamePiece(flame, time)]);
+    target.moving((frameTime) => {
+      renderPiecesAt(target, itemsImage, origin, [
+        getFlamePiece(flame, frameTime ?? 0),
+      ]);
+    }, time);
   }
 }

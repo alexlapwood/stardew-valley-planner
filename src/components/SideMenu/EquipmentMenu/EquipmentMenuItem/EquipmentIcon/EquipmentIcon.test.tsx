@@ -3,26 +3,31 @@ import { createRoot, createSignal } from "solid-js";
 
 import { drawnBox } from "../../../../../__helpers__/panelIcon";
 import { withRealAtlases } from "../../../../../__mocks__/testAtlasAlpha";
-import {
-  recordCanvases,
-  signFrontDraws,
-} from "../../../../../__mocks__/testCanvases";
 import { thing } from "../../../../../__mocks__/testHolders";
+import {
+  iconRenderer,
+  looksOf,
+  signFrontSprites,
+} from "../../../../../__mocks__/testIcons";
+import { installTestRenderer } from "../../../../../__mocks__/testRenderer";
+import { drawCallsOf } from "../../../../../__mocks__/testSprites";
 import { items } from "../../../../../data/game/items.json";
 import type { TAlphaReader } from "../../../../../helpers/atlasAlpha";
 import { iconTargetSize } from "../../../../../helpers/iconFit";
-import { createMapClock } from "../../../../../helpers/mapClock";
 import { noChange } from "../../../../../helpers/mapFrames";
 import { getFrameColour } from "../../../../../helpers/prismaticColour";
 import { renderEquipmentToContext } from "../../../../../helpers/renderEquipment";
 import { renderHeldToContext } from "../../../../../helpers/renderHeld";
+import { createSpriteList } from "../../../../../helpers/sprites";
 import { setAtlasAlphaReader } from "../../../../../state/atlasAlpha";
 import { setFarmClock } from "../../../../../state/farmClock";
+import { createFarmClock } from "../../../../Farm/Farm.clock";
 import EquipmentIcon from "./EquipmentIcon";
 
 const dye: IDyeColor = { blue: 255, green: 255, red: 0 };
-const partClear = [255, 255, 255, 109];
 const tile = { x: 2, y: 3 };
+const renderers = installTestRenderer();
+const still = () => noChange;
 
 function skinOf(equipmentId: string, skinKey: string) {
   const skin = items[equipmentId].skins[skinKey];
@@ -59,26 +64,18 @@ function renderIcon(
   return { atlas, box };
 }
 
-function canvasIn(box: HTMLElement) {
+function iconSprites(box: HTMLElement) {
   const canvas = box.querySelector("canvas");
 
   if (canvas === null) {
     throw new Error("The icon has no canvas.");
   }
 
-  return canvas;
+  return iconRenderer(renderers, canvas).drawn();
 }
 
 const onSign = (equipmentId: string, skin = equipmentId) =>
   thing(equipmentId, { x: 0, y: 0 }, 0, { skin, slot: "held" });
-
-const isSameSource = (icon: unknown[][], sign: unknown[][]) =>
-  icon.length === sign.length &&
-  icon.every(
-    (draw, index) =>
-      draw[0] === sign[index]?.[0] &&
-      draw.slice(1, 5).join() === sign[index]?.slice(1, 5).join(),
-  );
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -100,8 +97,6 @@ describe("the size of an icon in the side panel", () => {
   ])(
     "draws the 8 px of %s at their own size, in the middle of the slot",
     (_, equipmentId, skinKey, iconDye, drawer) => {
-      vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-
       const { box } = renderIcon(equipmentId, skinKey, iconDye);
 
       expect(box.querySelector(`:scope > div ${drawer}`)).not.toBeNull();
@@ -124,22 +119,17 @@ describe("the size of an icon in the side panel", () => {
   });
 
   it("keeps the size of the game for a shirt on a sign, 0.75 of its 8 px, and for a Campfire on the map", () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-
     const { atlas } = renderIcon("shirt", "shirt_1001");
-    const map: unknown[][] = [];
-    const context = {
-      drawImage: (...args: unknown[]) => map.push(args),
-    } as unknown as CanvasRenderingContext2D;
+    const { list, target } = createSpriteList("plan");
 
-    renderEquipmentToContext(context, atlas, thing("campfire", tile, 0), {
+    renderEquipmentToContext(target, atlas, thing("campfire", tile, 0), {
       date: 0,
     });
 
-    expect(signFrontDraws(atlas, onSign("shirt", "shirt_1001"))).toEqual([
-      [atlas, ...skinOf("shirt", "shirt_1001").icon, 5, -5, 6, 6],
-    ]);
-    expect(map).toEqual([
+    expect(
+      drawCallsOf(signFrontSprites(atlas, onSign("shirt", "shirt_1001"))),
+    ).toEqual([[atlas, ...skinOf("shirt", "shirt_1001").icon, 5, -5, 6, 6]]);
+    expect(drawCallsOf(list)).toEqual([
       [atlas, ...skinOf("campfire", "campfire_146").icon, 32, 32, 16, 32],
     ]);
   });
@@ -183,11 +173,7 @@ describe("a prismatic piece in the side panel", () => {
     return createRoot((dispose) => {
       disposers.push(dispose);
 
-      const clock = createMapClock(() => noChange);
-
-      setFarmClock(clock);
-
-      return clock;
+      return createFarmClock({ build: still, map: still, plan: still }).clock;
     });
   }
 
@@ -217,52 +203,45 @@ describe("a prismatic piece in the side panel", () => {
       "prismatic_pants",
     ],
   ])(
-    "draws the %s from the same copies as a sign at the time of the map, so a part-clear pixel has the colour of the sign",
+    "draws the %s with the same pieces and tint as a sign at the time of the map",
     (_, equipmentId, skinKey) => {
-      const canvases = recordCanvases(partClear);
-
       startFarmClock();
-      vi.advanceTimersByTime(4550);
 
       const { atlas, box } = renderIcon(equipmentId, skinKey);
-      const icon = canvases.of(canvasIn(box)).draws;
-      const sign = signFrontDraws(atlas, onSign(equipmentId, skinKey), 4550);
-      const tint = icon.at(-1)?.[0];
 
-      expect(isSameSource(icon, sign)).toBe(true);
-      expect(
-        tint instanceof HTMLCanvasElement ? canvases.of(tint).pixels : [],
-      ).toEqual([[...getFrameColour(45), 109]]);
+      vi.advanceTimersByTime(4550);
+
+      const icon = iconSprites(box);
+      const sign = signFrontSprites(atlas, onSign(equipmentId, skinKey), 4550);
+
+      expect(looksOf(icon)).toEqual(looksOf(sign));
+      expect(icon.at(-1)?.colour).toEqual(getFrameColour(45));
     },
   );
 
   it("changes colour with the clock of the map at each prismatic frame, as a sign does", () => {
-    const canvases = recordCanvases();
     const clock = startFarmClock();
     const { atlas, box } = renderIcon("prismatic_pants");
-    const isAsSign = () =>
-      isSameSource(
-        canvases.of(canvasIn(box)).draws,
-        signFrontDraws(atlas, onSign("prismatic_pants"), clock.now()),
-      );
-    const tintColour = () => {
-      const tint = canvases.of(canvasIn(box)).draws.at(-1)?.[0];
-
-      return tint instanceof HTMLCanvasElement
-        ? canvases.of(tint).pixels.at(-1)?.slice(0, 3)
-        : undefined;
-    };
     const seen = [99, 1, 4400, 4500].map((step) => {
       vi.advanceTimersByTime(step);
 
-      return [clock.now(), isAsSign(), tintColour()];
+      const icon = iconSprites(box);
+      const sign = signFrontSprites(
+        atlas,
+        onSign("prismatic_pants"),
+        clock.now(),
+      );
+
+      expect(looksOf(icon)).toEqual(looksOf(sign));
+
+      return [clock.now(), icon.at(-1)?.colour];
     });
 
     expect(seen).toEqual([
-      [99, true, getFrameColour(0)],
-      [100, true, getFrameColour(1)],
-      [4500, true, getFrameColour(45)],
-      [9000, true, getFrameColour(0)],
+      [99, getFrameColour(0)],
+      [100, getFrameColour(1)],
+      [4500, getFrameColour(45)],
+      [9000, getFrameColour(0)],
     ]);
   });
 
@@ -273,8 +252,6 @@ describe("a prismatic piece in the side panel", () => {
       removeEventListener: vi.fn(),
     }));
 
-    const canvases = recordCanvases();
-
     startFarmClock();
     vi.advanceTimersByTime(4500);
 
@@ -283,43 +260,34 @@ describe("a prismatic piece in the side panel", () => {
     vi.advanceTimersByTime(3000);
 
     expect(vi.getTimerCount()).toBe(0);
-    expect(
-      isSameSource(
-        canvases.of(canvasIn(box)).draws,
-        signFrontDraws(atlas, onSign("prismatic_pants"), 0),
-      ),
-    ).toBe(true);
+    expect(looksOf(iconSprites(box))).toEqual(
+      looksOf(signFrontSprites(atlas, onSign("prismatic_pants"), 0)),
+    );
   });
 
   it.each(["magic_turban", "magic_cowboy_hat"])(
-    "draws the %s from the copy that the map tints for it on Rarecrow #126 at the time of the map, so a part-clear pixel has the colour of the map",
+    "draws the %s in the tint that the map gives it on Rarecrow #126 at the time of the map",
     (equipmentId) => {
-      const canvases = recordCanvases(partClear);
-      const map: unknown[][] = [];
-      const context = {
-        drawImage: (...args: unknown[]) => map.push(args),
-      } as unknown as CanvasRenderingContext2D;
+      const { list, target } = createSpriteList("plan");
 
       startFarmClock();
-      vi.advanceTimersByTime(4550);
 
       const { atlas, box } = renderIcon(equipmentId);
-      const icon = canvases.of(canvasIn(box)).draws;
+
+      vi.advanceTimersByTime(4550);
+
+      const icon = iconSprites(box);
 
       renderHeldToContext(
-        context,
+        target,
         atlas,
         thing(equipmentId, { x: 0, y: 0 }, 0, { slot: "hat" }),
         thing("scarecrow", { x: 0, y: 0 }, 0, { skin: "rarecrow_126" }),
         { date: 0, time: 4550 },
       );
 
-      const tint = map[0]?.[0];
-
-      expect(isSameSource(icon, map)).toBe(true);
-      expect(
-        tint instanceof HTMLCanvasElement ? canvases.of(tint).pixels : [],
-      ).toEqual([[...getFrameColour(45), 109]]);
+      expect(looksOf(icon)).toEqual(looksOf(list.sprites));
+      expect(icon[0]?.colour).toEqual(getFrameColour(45));
     },
   );
 });

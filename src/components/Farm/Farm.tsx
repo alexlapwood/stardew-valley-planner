@@ -1,6 +1,6 @@
 import "./Farm.css";
 
-import { createEffect, createUniqueId, on } from "solid-js";
+import { createEffect, createUniqueId, on, onMount } from "solid-js";
 
 import type { TFarmId } from "../../helpers/farmMapLoader";
 import { createRandomPicker } from "../../helpers/randomPicker";
@@ -14,8 +14,8 @@ import {
   petBowlPaints,
 } from "../../state/farm";
 import { createBuildAnimations } from "./Farm.build";
-import { drawMap, drawPlan } from "./Farm.canvas";
 import { createFarmClock } from "./Farm.clock";
+import { createFarmDrawing } from "./Farm.draw";
 import { applyItem } from "./Farm.edit";
 import { createPlanPreview } from "./Farm.planPreview";
 import { createFarmPointer } from "./Farm.pointer";
@@ -41,8 +41,6 @@ function scrollToFarmhouse(view: HTMLElement, map: IFarmMap) {
 
 export default function Farm(props: IProps) {
   let canvasRef: HTMLCanvasElement | undefined;
-
-  let mapCanvasRef: HTMLCanvasElement | undefined;
 
   let farmRef: HTMLDivElement | undefined;
 
@@ -112,27 +110,18 @@ export default function Farm(props: IProps) {
     plan: planNextChange,
   });
 
-  createEffect(
-    on(farmMap, (map) => {
-      if (map !== undefined && farmRef !== undefined) {
-        scrollToFarmhouse(farmRef, map);
-      }
-    }),
-  );
-
-  createEffect(() => {
-    const currentScene = loadedScene();
-
-    if (mapCanvasRef && currentScene) {
-      drawMap(mapCanvasRef, currentScene, mapTime(), mapSlots());
+  // The drawing gives the canvas its size, so the farm can scroll only after
+  // the drawing starts.
+  onMount(() => {
+    if (canvasRef === undefined) {
+      return;
     }
-  });
 
-  createEffect(() => {
-    const currentScene = loadedScene();
-
-    if (canvasRef && currentScene) {
-      drawPlan(canvasRef, {
+    createFarmDrawing(canvasRef, {
+      farmMap,
+      mapSlots,
+      mapTime,
+      plan: () => ({
         buildAnimations: builds.animations(),
         buildingPreview: buildingPreview(),
         buildings: buildings(),
@@ -147,11 +136,19 @@ export default function Farm(props: IProps) {
         images: props.images,
         petBowlPaints: petBowlPaints(),
         pickRandom: randomPicks.pick,
-        scene: currentScene,
         selectedItem: getActiveItem(),
-        time: planTime(),
-      });
-    }
+      }),
+      planTime,
+      scene: loadedScene,
+    });
+
+    createEffect(
+      on(farmMap, (map) => {
+        if (map !== undefined && farmRef !== undefined) {
+          scrollToFarmhouse(farmRef, map);
+        }
+      }),
+    );
   });
 
   return (
@@ -166,22 +163,14 @@ export default function Farm(props: IProps) {
         style={{ transform: `scale(${props.zoom})` }}
       >
         <canvas
-          class="Farm--map-canvas"
-          height={(farmMap()?.height ?? 0) * 16}
-          ref={mapCanvasRef}
-          width={(farmMap()?.width ?? 0) * 16}
-        />
-        <canvas
           aria-describedby={planNotice() === undefined ? undefined : noticeId}
           class="Farm--canvas"
           data-testid="farm-canvas"
-          height={(farmMap()?.height ?? 0) * 16}
           onMouseDown={onMouseDown}
           onMouseMove={onMouseMove}
           onMouseOut={onMouseOut}
           onMouseUp={onMouseUp}
           ref={canvasRef}
-          width={(farmMap()?.width ?? 0) * 16}
         />
       </div>
       <FarmNotice

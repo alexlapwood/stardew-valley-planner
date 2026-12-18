@@ -1651,15 +1651,6 @@ describe("<SideMenu />", { timeout: 10_000 }, () => {
   });
 
   describe("the dye", () => {
-    // jsdom has no 2D context.
-    beforeEach(() => {
-      vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    });
-
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
-
     it("is 1 dye for all the rows, which stays while the hand changes, so a shirt and pants take the same dye", () => {
       const selectedItem = renderWithHand();
 

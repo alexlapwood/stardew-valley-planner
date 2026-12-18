@@ -1,23 +1,25 @@
-import { drawSprite } from "./atlas";
+import { drawSprite, drawSpriteInBox } from "./atlas";
 import { getHeldTorchPieces } from "./heldTorch";
+import type { ISpriteTarget } from "./sprites";
 
 // point is from the top-left pixel of the canvas: the point that a holder
 // gives, or the top-left of the tile of a torch on the ground. With no time,
 // the flame is still.
 export function renderTorchAt(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   torch: IHeldTorch,
   point: TPixelOffset,
-  time = 0,
+  time?: number,
 ) {
-  const { flame, stick } = getHeldTorchPieces(torch, point, time);
-  const [sx, sy, sWidth, sHeight] = flame.sprite;
-  const { height, width, x, y } = flame.box;
-  const { globalAlpha } = context;
+  const { stick } = getHeldTorchPieces(torch, point, time ?? 0);
 
-  drawSprite(context, itemsImage, stick.sprite, stick.offset.x, stick.offset.y);
-  context.globalAlpha = globalAlpha * torch.flameAlpha;
-  context.drawImage(itemsImage, sx, sy, sWidth, sHeight, x, y, width, height);
-  context.globalAlpha = globalAlpha;
+  drawSprite(target, itemsImage, stick.sprite, stick.offset.x, stick.offset.y);
+  target.withAlpha(torch.flameAlpha, () => {
+    target.moving((frameTime) => {
+      const { flame } = getHeldTorchPieces(torch, point, frameTime ?? 0);
+
+      drawSpriteInBox(target, itemsImage, flame.sprite, flame.box);
+    }, time);
+  });
 }

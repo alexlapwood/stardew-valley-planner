@@ -1,5 +1,6 @@
 import { robin } from "../data/game/robin.json";
 import { drawSprite } from "./atlas";
+import type { ISpriteTarget } from "./sprites";
 import type { IPixelRect } from "./tallSprites";
 
 interface ISwingFrame {
@@ -64,7 +65,7 @@ export interface IRobinDraw {
 }
 
 export function getRobinDraw(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   robinImage: CanvasImageSource,
   standingPixel: IPixelOffset,
   season: string,
@@ -79,7 +80,7 @@ export function getRobinDraw(
   return {
     draw: () => {
       drawSprite(
-        context,
+        target,
         robinImage,
         shadow.sprite,
         standingPixel.x + shadow.offset.x,
@@ -87,7 +88,7 @@ export function getRobinDraw(
       );
 
       if (sprite !== undefined) {
-        drawSprite(context, robinImage, sprite, x, y);
+        drawSprite(target, robinImage, sprite, x, y);
       }
     },
     drawn:

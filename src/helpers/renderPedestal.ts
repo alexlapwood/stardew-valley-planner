@@ -1,9 +1,10 @@
 import { drawSprite, drawSpriteFlipped } from "./atlas";
 import { getPedestalDisplay } from "./pedestalDisplay";
 import { isFlippedOnPedestal } from "./pedestalFlip";
+import type { ISpriteTarget } from "./sprites";
 
 export function renderOnPedestal(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   held: IInstalledEquipment,
   pedestal: IInstalledEquipment,
@@ -19,7 +20,7 @@ export function renderOnPedestal(
 
   if (shadow !== undefined) {
     drawSprite(
-      context,
+      target,
       itemsImage,
       shadow.sprite,
       shadow.offset.x,
@@ -28,7 +29,7 @@ export function renderOnPedestal(
   }
 
   drawObject(
-    context,
+    target,
     itemsImage,
     object.sprite,
     object.offset.x,

@@ -1,5 +1,6 @@
 import { sameItemImages } from "../__helpers__/itemImages";
 import { testFarmMap } from "../__mocks__/testFarmMap";
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { items } from "../data/game/items.json";
 import { checkEquipmentDrag, equipmentForRegion } from "./equipmentPlacement";
 import { getItemDraws } from "./renderItems";
@@ -11,6 +12,7 @@ import {
   isTextSign,
   signTextLimit,
 } from "./signText";
+import { createSpriteList } from "./sprites";
 
 const tile = { x: 10, y: 20 };
 const cursorOn = ({ x, y }: IFarmTile) => ({ x1: x, x2: x, y1: y, y2: y });
@@ -117,11 +119,11 @@ describe("the look of a Text Sign", () => {
   });
 
   it("draws the look on the farm, with the bottom of the sprite on its tile", () => {
-    const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
+    const { list, target } = createSpriteList("plan");
     const image = {} as CanvasImageSource;
 
     getItemDraws(
-      { drawImage } as unknown as CanvasRenderingContext2D,
+      target,
       sameItemImages(image),
       onTile(sign("text_sign", { text: "Melons" })),
       5,
@@ -130,7 +132,7 @@ describe("the look of a Text Sign", () => {
       draw();
     });
 
-    expect(drawImage.mock.calls.map((call) => call.slice(1))).toEqual([
+    expect(drawCallsOf(list).map((call) => call.slice(1))).toEqual([
       [...(textSprite ?? []), 160, 304, 16, 32],
     ]);
   });

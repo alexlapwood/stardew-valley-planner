@@ -1,36 +1,15 @@
 import { makeTestFarmMapFile } from "../__mocks__/testFarmMap";
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { decodeFarmMap } from "./farmMap";
 import {
+  drawFrontRow,
+  drawPass,
   getFrontRows,
-  getPassCanvas,
   getPassesNextChange,
   getTileSource,
-  renderFrontRowToContext,
   type TMapPass,
 } from "./renderFarmMap";
-
-interface IRecordingContext {
-  clearRect: ReturnType<typeof vi.fn<CanvasRenderingContext2D["clearRect"]>>;
-  drawImage: ReturnType<typeof vi.fn<CanvasRenderingContext2D["drawImage"]>>;
-  imageSmoothingEnabled: boolean;
-}
-
-const contexts = new Map<HTMLCanvasElement, IRecordingContext>();
-
-function contextOf(canvas: HTMLCanvasElement) {
-  let context = contexts.get(canvas);
-
-  if (context === undefined) {
-    context = {
-      clearRect: vi.fn(),
-      drawImage: vi.fn(),
-      imageSmoothingEnabled: true,
-    };
-    contexts.set(canvas, context);
-  }
-
-  return context;
-}
+import { createSpriteList, tickSprites } from "./sprites";
 
 const sheetA = document.createElement("canvas");
 sheetA.id = "sheet-a";
@@ -92,14 +71,21 @@ function tileDraw(
   return [image, sx, sy, 16, 16, x * 16, y * 16, 16, 16];
 }
 
-beforeEach(() => {
-  contexts.clear();
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-    function (this: HTMLCanvasElement) {
-      return contextOf(this);
-    } as unknown as HTMLCanvasElement["getContext"],
-  );
-});
+function drawsOfPass(scene: IFarmScene, pass: TMapPass, time?: number) {
+  const { list, target } = createSpriteList("map");
+
+  drawPass(target, scene, pass, time);
+
+  return drawCallsOf(list);
+}
+
+function drawsOfFrontRow(scene: IFarmScene, row: number, time?: number) {
+  const { list, target } = createSpriteList("plan");
+
+  drawFrontRow(target, scene, row, time);
+
+  return drawCallsOf(list);
+}
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -132,13 +118,11 @@ describe("getTileSource", () => {
   });
 });
 
-describe("getPassCanvas", () => {
-  it("draws Back, Buildings, Front and AlwaysFront each on its own canvas", () => {
+describe("drawPass", () => {
+  it("adds the tiles of Back, Buildings, Front and AlwaysFront, each pass by itself, from the tilesheets of the scene", () => {
     const scene = makeScene(allLayers);
-    const drawsOf = (pass: TMapPass) =>
-      contextOf(getPassCanvas(scene, pass)).drawImage.mock.calls;
 
-    expect(drawsOf("back")).toEqual([
+    expect(drawsOfPass(scene, "back")).toEqual([
       tileDraw(sheetA, 0, 0, 0, 0),
       tileDraw(sheetA, 0, 0, 1, 0),
       tileDraw(sheetA, 0, 0, 2, 0),
@@ -146,60 +130,127 @@ describe("getPassCanvas", () => {
       tileDraw(sheetA, 0, 0, 1, 1),
       tileDraw(sheetA, 0, 0, 2, 1),
     ]);
-    expect(drawsOf("buildings")).toEqual([tileDraw(sheetA, 16, 16, 1, 0)]);
-    expect(drawsOf("front")).toEqual([tileDraw(sheetA, 16, 0, 2, 1)]);
-    expect(drawsOf("above")).toEqual([tileDraw(sheetB, 0, 16, 0, 1)]);
-
-    const back = getPassCanvas(scene, "back");
-
-    expect([back.width, back.height]).toEqual([48, 32]);
+    expect(drawsOfPass(scene, "buildings")).toEqual([
+      tileDraw(sheetA, 16, 16, 1, 0),
+    ]);
+    expect(drawsOfPass(scene, "front")).toEqual([
+      tileDraw(sheetA, 16, 0, 2, 1),
+    ]);
+    expect(drawsOfPass(scene, "above")).toEqual([
+      tileDraw(sheetB, 0, 16, 0, 1),
+    ]);
   });
 
-  it("keeps its canvas and draws again only the cells of the animations that change frame, with every layer of the pass in order", () => {
+  it("adds every layer of the pass in order, cell by cell, with the frame of each animated tile at the time", () => {
     const scene = makeScene([
       { group: "Back", id: "Back", tiles: [1, 1, 1, 1, 1, 1] },
       { group: "Back", id: "Back2", tiles: [-1, 13, -1, 14, -2] },
       { group: "Buildings", id: "Buildings", tiles: [-1, 6, -4] },
     ]);
-    const back = getPassCanvas(scene, "back", 0);
-    const buildings = getPassCanvas(scene, "buildings", 0);
-    const backContext = contextOf(back);
-    backContext.drawImage.mockClear();
-
-    expect(getPassCanvas(scene, "back", 99)).toBe(back);
-    expect(backContext.drawImage).not.toHaveBeenCalled();
-
-    expect(getPassCanvas(scene, "back", 100)).toBe(back);
-    expect(backContext.clearRect.mock.calls).toEqual([[16, 0, 16, 16]]);
-    expect(backContext.drawImage.mock.calls).toEqual([
-      tileDraw(sheetA, 0, 0, 1, 0),
-      tileDraw(sheetB, 16, 0, 1, 0),
-    ]);
-
-    contextOf(buildings).drawImage.mockClear();
-
-    expect(getPassCanvas(scene, "buildings", 100)).toBe(buildings);
-    expect(contextOf(buildings).drawImage).not.toHaveBeenCalled();
-  });
-
-  it("draws new canvases for a new scene", () => {
-    const back = getPassCanvas(makeScene(allLayers), "back");
-
-    expect(getPassCanvas(makeScene(allLayers), "back")).not.toBe(back);
-  });
-
-  it("warns about tiles that it cannot draw", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-
-    getPassCanvas(
-      makeScene([{ group: "Back", id: "Back", tiles: [99, -5] }]),
-      "back",
+    const back = [0, 1, 2, 3, 4, 5].map((cell) =>
+      tileDraw(sheetA, 0, 0, cell % 3, Math.floor(cell / 3)),
     );
 
-    expect(warn).toHaveBeenCalledWith(
+    expect(drawsOfPass(scene, "back")).toEqual([
+      ...back,
+      tileDraw(sheetA, 16, 0, 1, 0),
+      tileDraw(sheetA, 32, 0, 0, 1),
+    ]);
+    expect(drawsOfPass(scene, "back", 100)).toEqual([
+      ...back,
+      tileDraw(sheetB, 16, 0, 1, 0),
+      tileDraw(sheetA, 32, 0, 0, 1),
+    ]);
+    expect(drawsOfPass(scene, "back", 300)).toEqual([
+      ...back,
+      tileDraw(sheetB, 16, 0, 1, 0),
+      tileDraw(sheetA, 48, 0, 0, 1),
+    ]);
+  });
+
+  it("warns 1 time for each map about the tiles that it cannot add", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const layers = [{ group: "Back", id: "Back", tiles: [99, -1, 1, -3] }];
+    const scene = makeScene(layers);
+
+    expect(drawsOfPass(scene, "back")).toEqual([tileDraw(sheetA, 0, 0, 2, 0)]);
+
+    drawsOfPass(scene, "back", 100);
+
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
       "The small farm map has tiles with no tilesheet or animation.",
       [99],
     );
+
+    drawsOfPass(makeScene(layers), "back");
+
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("drawFrontRow", () => {
+  it("adds only the Front tiles of its row, layer by layer, at their own place", () => {
+    const scene = makeScene([
+      { group: "Front", id: "Front", tiles: [4, -2, 1, -1, 2] },
+      { group: "Front", id: "Front2", tiles: [-4, 3, -1] },
+      { group: "AlwaysFront", id: "AlwaysFront", tiles: [-3, 5, -2] },
+    ]);
+
+    expect(drawsOfFrontRow(scene, 1)).toEqual([
+      tileDraw(sheetA, 0, 0, 0, 1),
+      tileDraw(sheetA, 16, 0, 2, 1),
+      tileDraw(sheetA, 32, 0, 1, 1),
+    ]);
+    expect(drawsOfFrontRow(scene, 0)).toEqual([tileDraw(sheetA, 48, 0, 0, 0)]);
+  });
+
+  it("adds the frame of an animated Front tile at the time", () => {
+    const scene = makeScene(allLayers);
+
+    expect(drawsOfFrontRow(scene, 1)).toEqual([tileDraw(sheetA, 16, 0, 2, 1)]);
+    expect(drawsOfFrontRow(scene, 1, 150)).toEqual([
+      tileDraw(sheetB, 16, 0, 2, 1),
+    ]);
+  });
+});
+
+describe("the animated tiles", () => {
+  const scene = makeScene([
+    { group: "Back", id: "Back", tiles: [1, 1, 1, 1, 1, 1] },
+    { group: "Back", id: "Back2", tiles: [-1, 13, -1, 14, -2] },
+    { group: "Front", id: "Front", tiles: [-5, 13] },
+  ]);
+
+  it("makes each animated tile a moving part of its own, on the clock of the list, which a tick moves to the frame of the time", () => {
+    const { list, target } = createSpriteList("map");
+
+    drawPass(target, scene, "back", 0);
+
+    expect(list.moving).toMatchObject([
+      { clock: "map", count: 1, start: 6 },
+      { clock: "map", count: 1, start: 7 },
+    ]);
+    expect(tickSprites(list, 100)).toEqual([list.moving[0]]);
+    expect(drawCallsOf(list)).toEqual(drawsOfPass(scene, "back", 100));
+    expect(tickSprites(list, 300)).toEqual([list.moving[1]]);
+    expect(drawCallsOf(list)).toEqual(drawsOfPass(scene, "back", 300));
+  });
+
+  it("adds the frame at 0 ms and no part with no time", () => {
+    const { list, target } = createSpriteList("plan");
+
+    drawFrontRow(target, scene, 1);
+
+    expect(list.moving).toEqual([]);
+    expect(drawCallsOf(list)).toEqual([tileDraw(sheetA, 16, 0, 2, 1)]);
+  });
+
+  it("makes a still tile no part", () => {
+    const { list, target } = createSpriteList("map");
+
+    drawPass(target, makeScene(allLayers), "buildings", 0);
+
+    expect(list.moving).toEqual([]);
   });
 });
 
@@ -226,22 +277,5 @@ describe("getPassesNextChange", () => {
 describe("getFrontRows", () => {
   it("finds the rows that have Front tiles", () => {
     expect(getFrontRows(makeScene(allLayers).map)).toEqual([1]);
-  });
-});
-
-describe("renderFrontRowToContext", () => {
-  it("draws one row of the Front canvas at its own place", () => {
-    const front = getPassCanvas(makeScene(allLayers), "front");
-    const target = contextOf(document.createElement("canvas"));
-
-    renderFrontRowToContext(
-      target as unknown as CanvasRenderingContext2D,
-      front,
-      1,
-    );
-
-    expect(target.drawImage.mock.calls).toEqual([
-      [front, 0, 16, 48, 16, 0, 16, 48, 16],
-    ]);
   });
 });

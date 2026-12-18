@@ -27,6 +27,7 @@ import {
 } from "../../helpers/renderTileMaps";
 import { drawTreeShadows } from "../../helpers/renderTrees";
 import { getScarecrowMap } from "../../helpers/soilMaps";
+import type { ISpriteTarget } from "../../helpers/sprites";
 import type { IMarkDraws } from "../../helpers/tileMarks";
 import type { IHand } from "./Farm.hand";
 
@@ -64,7 +65,7 @@ export interface IGround {
 }
 
 export function drawGround(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   images: IGroundImages,
   ground: IGround,
 ) {
@@ -74,23 +75,23 @@ export function drawGround(
   const soilImage = season === "winter" ? images.hoeDirtSnow : images.hoeDirt;
   const withHand = [...shownBuildings, ...hand.buildings];
 
-  // The plan canvas is over the map canvas, so these shadows are under the
-  // floors as long as they come first.
-  drawBuildingShadows(context, images.buildings, withHand, "underFloors");
+  // The plan draws over the map, so these shadows are under the floors as long
+  // as they come first.
+  drawBuildingShadows(target, images.buildings, withHand, "underFloors");
   drawBuildingBackgrounds(
-    context,
+    target,
     images.buildings,
     [...getDefaultBuildings(map, ground.looks), ...withHand],
     season,
   );
 
   tiles.drawUnderFloors();
-  renderFloorsToContext(context, images, equipment, date, map);
+  renderFloorsToContext(target, images, equipment, date, map);
   tiles.drawUnderRugs();
-  renderRugsToContext(context, images.items, equipment, date);
-  renderSoilToContext(context, soilImage, plannedItems, map, date, buildings);
+  renderRugsToContext(target, images.items, equipment, date);
+  renderSoilToContext(target, soilImage, plannedItems, map, date, buildings);
   renderWateredSoilToContext(
-    context,
+    target,
     soilImage,
     plannedItems,
     map,
@@ -98,19 +99,19 @@ export function drawGround(
     buildings,
   );
 
-  drawDefaultBuildingShadows(context, images.buildings, map, "overFloors");
-  drawBuildingShadows(context, images.buildings, withHand, "overFloors");
-  drawBushShadows(context, images.bushes, plannedItems, date);
+  drawDefaultBuildingShadows(target, images.buildings, map, "overFloors");
+  drawBuildingShadows(target, images.buildings, withHand, "overFloors");
+  drawBushShadows(target, images.bushes, plannedItems, date);
   drawTreeShadows(
-    context,
+    target,
     images.trees,
     plannedItems,
     date,
     ground.getTreeSchedule,
   );
-  drawBuildingSiteFloors(context, images.buildings, ground.sites);
+  drawBuildingSiteFloors(target, images.buildings, ground.sites);
 
-  renderCropAreasToContext(context, images.highlight, {
+  renderCropAreasToContext(target, images.highlight, {
     junimo: getJunimoAreaMap(withHand, map, date, buildings, plannedItems),
     scarecrow: getScarecrowMap(plannedItems, date, map, buildings),
   });

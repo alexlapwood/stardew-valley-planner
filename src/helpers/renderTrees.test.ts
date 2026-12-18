@@ -1,8 +1,10 @@
 import { sameItemImages } from "../__helpers__/itemImages";
 import { wildTree } from "../__helpers__/trees";
 import { testFarmMap } from "../__mocks__/testFarmMap";
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { getItemDraws } from "./renderItems";
 import { drawTreeShadows } from "./renderTrees";
+import { createSpriteList, type ISpriteList } from "./sprites";
 import { isTallSpriteFaded } from "./tallSprites";
 import { getTreeSchedule } from "./treeGrowth";
 import { isWildTreeFlipped } from "./wildTreeLook";
@@ -12,19 +14,8 @@ const image = document.createElement("img");
 const spring = 0;
 const winter = 84;
 
-function makeContext() {
-  return {
-    drawImage: vi.fn(),
-    restore: vi.fn(),
-    save: vi.fn(),
-    scale: vi.fn(),
-    translate: vi.fn(),
-  };
-}
-
-function asContext(context: ReturnType<typeof makeContext>) {
-  return context as unknown as CanvasRenderingContext2D;
-}
+const placesOf = (list: ISpriteList) =>
+  list.sprites.map(({ flipX, x, y }) => ({ flipX, x, y }));
 
 function findX(flipped: boolean) {
   const x = Array.from({ length: 64 }, (_, index) => index).find(
@@ -67,16 +58,16 @@ function scheduleIn(plantedTrees: readonly IPlantedTree[]) {
 }
 
 function drawsOf(plantedTrees: readonly IPlantedTree[], date: number) {
-  const context = makeContext();
+  const { list, target } = createSpriteList("plan");
   const draws = getItemDraws(
-    asContext(context),
+    target,
     sameItemImages(image),
     cropsOf(plantedTrees),
     date,
     scheduleIn(plantedTrees),
   );
 
-  return { context, draws };
+  return { draws, list };
 }
 
 const cursorOn = (x: number, y: number) => ({ x1: x, x2: x, y1: y, y2: y });
@@ -88,32 +79,26 @@ describe("the draw of a wild tree", () => {
     const x = findX(true);
     const { matureOffset, seasons } = wildTree("oak_tree").sprites;
     const rect = spriteRect(seasons.spring?.mature);
-    const { context, draws } = drawsOf([planted("oak_tree", x)], spring);
+    const { draws, list } = drawsOf([planted("oak_tree", x)], spring);
+    const left = x * 16 + matureOffset.x;
+    const top = 10 * 16 + matureOffset.y;
 
     draws[0].draw();
 
     expect(draws[0].depth).toBeCloseTo(11 * 16 + 0.5 - x / 400, 9);
-    expect(context.drawImage).toHaveBeenCalledExactlyOnceWith(
-      image,
-      ...rect,
-      0,
-      0,
-      rect[2],
-      rect[3],
-    );
-    expect(context.translate).toHaveBeenCalledWith(
-      x * 16 + matureOffset.x + rect[2],
-      10 * 16 + matureOffset.y,
-    );
+    expect(drawCallsOf(list)).toEqual([
+      [image, ...rect, left, top, rect[2], rect[3]],
+    ]);
+    expect(placesOf(list)).toEqual([{ flipX: true, x: left, y: top }]);
   });
 
-  it("draws a tree that is not flipped with no transform", () => {
-    const { context, draws } = drawsOf([planted("pine_tree", findX(false))], 0);
+  it("draws a tree that is not flipped with no flip", () => {
+    const { draws, list } = drawsOf([planted("pine_tree", findX(false))], 0);
 
     draws[0].draw();
 
-    expect(context.drawImage).toHaveBeenCalledOnce();
-    expect(context.scale).not.toHaveBeenCalled();
+    expect(drawCallsOf(list)).toHaveLength(1);
+    expect(list.sprites[0].flipX).toBeUndefined();
   });
 
   it("fades a full-grown tree when the cursor is behind it, and not a small tree", () => {
@@ -175,42 +160,30 @@ describe("drawTreeShadows", () => {
     const plantedTrees = [grown, small, stump, planted("apple", x + 10)];
     const { seasons, shadowOffset } = wildTree("oak_tree").sprites;
     const shadow = spriteRect(seasons.winter?.shadow);
-    const context = makeContext();
+    const { list, target } = createSpriteList("plan");
+    const left = x * 16 + shadowOffset.x;
+    const top = 10 * 16 + shadowOffset.y;
 
     drawTreeShadows(
-      asContext(context),
+      target,
       image,
       cropsOf(plantedTrees),
       winter,
       scheduleIn(plantedTrees),
     );
 
-    expect(context.drawImage).toHaveBeenCalledExactlyOnceWith(
-      image,
-      ...shadow,
-      0,
-      0,
-      shadow[2],
-      shadow[3],
-    );
-    expect(context.translate).toHaveBeenCalledWith(
-      x * 16 + shadowOffset.x + shadow[2],
-      10 * 16 + shadowOffset.y,
-    );
+    expect(drawCallsOf(list)).toEqual([
+      [image, ...shadow, left, top, shadow[2], shadow[3]],
+    ]);
+    expect(placesOf(list)).toEqual([{ flipX: true, x: left, y: top }]);
   });
 
   it("draws no shadow for a tree that is not on the farm on the date", () => {
     const later = planted("oak_tree", 10, 30);
-    const context = makeContext();
+    const { list, target } = createSpriteList("plan");
 
-    drawTreeShadows(
-      asContext(context),
-      image,
-      cropsOf([later]),
-      29,
-      scheduleIn([later]),
-    );
+    drawTreeShadows(target, image, cropsOf([later]), 29, scheduleIn([later]));
 
-    expect(context.drawImage).not.toHaveBeenCalled();
+    expect(list.sprites).toEqual([]);
   });
 });

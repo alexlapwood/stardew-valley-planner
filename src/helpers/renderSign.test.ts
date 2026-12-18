@@ -1,30 +1,34 @@
 import { thing } from "../__mocks__/testHolders";
-import { mockTintCanvas } from "../__mocks__/testTint";
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { items } from "../data/game/items.json";
 import { renderOnSign } from "./renderSign";
+import { silhouette } from "./silhouette";
+import { createSpriteList, emptySprite } from "./sprites";
 
 const signTile = { x: 10, y: 20 };
 const heldOn = (equipmentId: string, more: Partial<IInstalledEquipment> = {}) =>
   thing(equipmentId, signTile, 5, { slot: "held", ...more });
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
-// Each draw has whether it is from the items image, the alpha, the source rect
-// and the canvas rect.
+// Each draw has its look ("black" for the silhouette, its colour for a tinted
+// sprite), the alpha, the source rect and the canvas rect, all from the items
+// image.
 function drawsOf(held: IInstalledEquipment, time?: number) {
-  mockTintCanvas();
   const itemsImage = document.createElement("canvas");
-  const context = { globalAlpha: 1 } as CanvasRenderingContext2D;
-  const draws: unknown[][] = [];
+  const { list, target } = createSpriteList("plan");
 
-  context.drawImage = vi.fn((...args: unknown[]) => {
-    draws.push([args[0] === itemsImage, context.globalAlpha, ...args.slice(1)]);
-  });
-  renderOnSign(context, itemsImage, held, signTile, time);
+  renderOnSign(target, itemsImage, held, signTile, time);
 
-  return draws;
+  const sprites = list.sprites.filter((sprite) => sprite !== emptySprite);
+
+  expect(sprites.every(({ image }) => image === itemsImage)).toBe(true);
+
+  return drawCallsOf(sprites).map(([, ...args], index) => [
+    sprites[index]?.recolour === silhouette
+      ? "black"
+      : (sprites[index]?.colour ?? "plain"),
+    sprites[index]?.alpha ?? 1,
+    ...args,
+  ]);
 }
 
 describe("renderOnSign", () => {
@@ -32,31 +36,34 @@ describe("renderOnSign", () => {
     const icon = items.wine.skins.wine?.icon ?? [];
 
     expect(drawsOf(heldOn("wine"))).toEqual([
-      [true, 0.45, ...icon, 162, 313, 12, 12],
-      [true, 1, ...icon, 162, 312, 12, 12],
+      ["plain", 0.45, ...icon, 162, 313, 12, 12],
+      ["plain", 1, ...icon, 162, 312, 12, 12],
     ]);
   });
 
-  it("still draws the copy behind an object with no flavour black, from the silhouette", () => {
-    expect(drawsOf(heldOn("parsnip")).map(([fromItems]) => fromItems)).toEqual([
-      false,
-      true,
+  it("still draws the copy behind an object with no flavour black, as the silhouette", () => {
+    expect(drawsOf(heldOn("parsnip")).map(([look]) => look)).toEqual([
+      "black",
+      "plain",
     ]);
   });
 
-  it("draws a Prismatic hat and the copy behind it from the tinted copy of its front, the copy faint, not black (SV › Hat.drawInMenu)", () => {
+  it("draws a Prismatic hat and the copy behind it in the colour of the time, the copy faint, not black (SV › Hat.drawInMenu)", () => {
+    const icon = items.magic_turban.skins.magic_turban?.icon ?? [];
+    const colour = [135, 234, 0];
+
     expect(drawsOf(heldOn("magic_turban"), 3700)).toEqual([
-      [false, 0.45, 0, 0, 20, 20, 163, 313, 11, 11],
-      [false, 1, 0, 0, 20, 20, 163, 312, 11, 11],
+      [colour, 0.45, ...icon, 163, 313, 11, 11],
+      [colour, 1, ...icon, 163, 312, 11, 11],
     ]);
   });
 
-  it("still draws a hat that is not Prismatic from the items image, over its black silhouette", () => {
+  it("still draws a hat that is not Prismatic in its own colours, over its black silhouette", () => {
     const icon = items.cowboy_hat.skins.cowboy_hat?.icon ?? [];
 
     expect(drawsOf(heldOn("cowboy_hat"), 3700)).toEqual([
-      [false, 0.45, ...icon, 163, 313, 11, 11],
-      [true, 1, ...icon, 163, 312, 11, 11],
+      ["black", 0.45, ...icon, 163, 313, 11, 11],
+      ["plain", 1, ...icon, 163, 312, 11, 11],
     ]);
   });
 
@@ -77,20 +84,20 @@ describe("renderOnSign", () => {
     const draws = drawsOf(heldOn("cactus", { parts }));
 
     expect(
-      draws.map(([fromItems, alpha, , , , , x, y, width]) => [
-        fromItems,
+      draws.map(([look, alpha, , , , , x, y, width]) => [
+        look,
         alpha,
         x,
         y,
         width,
       ]),
     ).toEqual([
-      [true, 0.45, 166, 319, 5],
-      [true, 0.45, 165, 317, 5],
-      [true, 0.45, 165, 312, 5],
-      [true, 1, 166, 318, 5],
-      [true, 1, 165, 316, 5],
-      [true, 1, 165, 311, 5],
+      ["plain", 0.45, 166, 319, 5],
+      ["plain", 0.45, 165, 317, 5],
+      ["plain", 0.45, 165, 312, 5],
+      ["plain", 1, 166, 318, 5],
+      ["plain", 1, 165, 316, 5],
+      ["plain", 1, 165, 311, 5],
     ]);
   });
 });

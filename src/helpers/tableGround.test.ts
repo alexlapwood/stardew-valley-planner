@@ -1,6 +1,7 @@
 import { sameItemImages } from "../__helpers__/itemImages";
 import { testFarmMap } from "../__mocks__/testFarmMap";
 import { byTile, cursorOn, planOf, thing } from "../__mocks__/testHolders";
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { items } from "../data/game/items.json";
 import type { IDragRegion } from "./dragPlacement";
 import { checkEquipmentDrag, equipmentForRegion } from "./equipmentPlacement";
@@ -10,6 +11,7 @@ import { getItemDraws } from "./renderItems";
 import { sortDraws } from "./renderSorted";
 import { findEarlyEnd } from "./shownDays";
 import { getWateredSoilMap } from "./soilMaps";
+import { createSpriteList } from "./sprites";
 import { getHeldObjectPlace } from "./tablePlaces";
 import { getShownFlames } from "./torchFlame";
 
@@ -244,13 +246,12 @@ describe("a thing of the ground on a table", () => {
 });
 
 function callsOf(equipment: IInstalledEquipment[]) {
-  const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-  const context = { drawImage } as unknown as CanvasRenderingContext2D;
+  const { list, target } = createSpriteList("plan");
   const image = {} as CanvasImageSource;
 
   sortDraws(
     getItemDraws(
-      context,
+      target,
       sameItemImages(image),
       byTile(equipment),
       date,
@@ -260,7 +261,7 @@ function callsOf(equipment: IInstalledEquipment[]) {
     draw();
   });
 
-  return drawImage.mock.calls.map((call) => call.slice(1));
+  return drawCallsOf(list).map((call) => call.slice(1));
 }
 
 describe("drawing a thing of the ground on a table", () => {

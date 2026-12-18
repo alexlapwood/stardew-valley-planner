@@ -4,6 +4,7 @@ import { getBottomRow } from "./furniture";
 import type { IItemPreview } from "./itemPreview";
 import { getThingTiles, isFloorThing, isRugThing } from "./planThings";
 import type { IEarlyEnd } from "./shownDays";
+import type { ISpriteTarget } from "./sprites";
 import {
   getRowMarkDepth,
   highlightTiles,
@@ -148,14 +149,14 @@ export function getItemMarks(
 // tile a bit more orange, so a red blocker tile takes 2: a strong gold that
 // is not red and not amber.
 export function drawBlockerTiles(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   images: IHighlightImages,
   preview: IItemPreview | undefined,
 ) {
   const { blockerTiles = [], refusedTiles = [] } = preview ?? {};
   const red = new Set(refusedTiles.map(tileKey));
 
-  highlightTiles(context, images.amber, [
+  highlightTiles(target, images.amber, [
     ...blockerTiles,
     ...blockerTiles.filter((tile) => red.has(tileKey(tile))),
   ]);

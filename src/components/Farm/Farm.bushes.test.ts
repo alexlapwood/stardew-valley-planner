@@ -5,34 +5,45 @@ import { bushes as bushKinds } from "../../data/game/bushes.json";
 import { atlasUrls, findAtlas } from "../../helpers/atlas";
 import { decodeFarmMap } from "../../helpers/farmMap";
 import { ghostAlpha, redGhostAlpha } from "../../helpers/renderBushGhosts";
-import { getPassCanvas } from "../../helpers/renderFarmMap";
-import { getRedTint } from "../../helpers/silhouette";
+import { eraseRed } from "../../helpers/silhouette";
+import {
+  createSpriteList,
+  type ISprite,
+  type TSpriteImage,
+} from "../../helpers/sprites";
 import { drawPlan } from "./Farm.canvas";
 import { pickAxe } from "./Farm.drag";
-
-type TDrawImage = CanvasRenderingContext2D["drawImage"];
-
-const drawImage = vi.fn<TDrawImage>();
-
-const mockContext = {
-  clearRect: vi.fn(),
-  drawImage,
-  fillRect: vi.fn(),
-  globalAlpha: 1,
-  imageSmoothingEnabled: true,
-  restore: vi.fn(),
-  save: vi.fn(),
-  scale: vi.fn(),
-  translate: vi.fn(),
-};
 
 // The medium bush covers 10, 20 and 11, 20.
 const medium = planBush("medium", { x: 10, y: 20 });
 const fixedSmall = planBush("small", { x: 15, y: 20 }, { destroyable: false });
 
+const mapSize = 40;
+
+// The AlwaysFront tile at 0, 0 shows in the draws where the AlwaysFront
+// tiles draw.
 function makeScene(mapBushes: IFarmBush[] = []): IFarmScene {
-  const file = makeTestFarmMapFile(40, 40);
+  const file = makeTestFarmMapFile(mapSize, mapSize);
   file.farm.bushes = mapBushes;
+  file.farm.tilesheets = [
+    {
+      columns: 1,
+      firstGid: 1,
+      id: "sheet",
+      images: { spring: "sheet" },
+      rows: 1,
+      seasonal: false,
+      tileHeight: 16,
+      tileWidth: 16,
+    },
+  ];
+  file.farm.layers = [
+    {
+      group: "AlwaysFront",
+      id: "AlwaysFront",
+      tiles: [1, -(mapSize * mapSize - 1)],
+    },
+  ];
   file.farm.spots = {
     farmhouse: { height: 5, width: 9, x: 30, y: 33 },
     greenhouse: { height: 6, width: 7, x: 30, y: 20 },
@@ -72,29 +83,29 @@ const shadowRects = new Set(
   Object.values(bushKinds).map(({ shadow }) => shadow.sprite.join(",")),
 );
 
-// args are the numbers after the image, and a highlight tile has only its
-// place.
-function nameOf(image: CanvasImageSource, args: number[]) {
+function nameOf({ height, image, source, x, y }: ISprite, above: TSpriteImage) {
+  if (image === above) {
+    return "above";
+  }
+
   if (!(image instanceof HTMLImageElement)) {
     return undefined;
   }
 
   if (image.src.includes(atlasUrls.bushes)) {
-    return shadowRects.has(args.slice(0, 4).join(",")) ? "shadow" : "bush";
+    return shadowRects.has(source.join(",")) ? "shadow" : "bush";
   }
 
   if (image.src.includes(atlasUrls.items)) {
-    return `item ${(args[5] + args[3]) / 16 - 1}`;
+    return `item ${(y + height) / 16 - 1}`;
   }
 
   const colour = /highlight-(\w+)\.png/u.exec(image.src)?.[1];
 
-  return colour === undefined || args.length !== 2
-    ? undefined
-    : `${colour} ${args[0] / 16},${args[1] / 16}`;
+  return colour === undefined ? undefined : `${colour} ${x / 16},${y / 16}`;
 }
 
-function draw({
+function drawSprites({
   bushes = [medium, fixedSmall],
   date = 0,
   equipment = [],
@@ -105,15 +116,15 @@ function draw({
 }: IDrawOptions = {}) {
   const equipmentByTile: IFarmEquipment = {};
   const scene = makeScene(mapBushes);
+  const { list, target } = createSpriteList("plan");
 
-  drawImage.mockClear();
   equipment.forEach((installed) => {
     equipmentByTile[installed.y] = {
       ...equipmentByTile[installed.y],
       [installed.x]: [installed],
     };
   });
-  drawPlan(document.createElement("canvas"), {
+  drawPlan(target, {
     buildings: [],
     crops: byTile<TPlantedItem>([...bushes, ...trees]),
     date,
@@ -125,45 +136,35 @@ function draw({
     selectedItem,
   });
 
-  const above = getPassCanvas(scene, "above");
-
-  return drawImage.mock.calls.flatMap(([image, ...args]) => {
-    const name = image === above ? "above" : nameOf(image, args.map(Number));
-
-    return name === undefined ? [] : [name];
-  });
+  return list.sprites.map((sprite) => ({
+    name: nameOf(sprite, scene.sheets[0]),
+    sprite,
+  }));
 }
+
+const namesOf = (drawn: ReturnType<typeof drawSprites>) =>
+  drawn.flatMap(({ name }) => (name === undefined ? [] : [name]));
+
+const draw = (options: IDrawOptions = {}) => namesOf(drawSprites(options));
 
 function drawWithBushAlphas(options: IDrawOptions) {
-  const bushAlphas: number[] = [];
-  const savedAlphas: number[] = [];
+  const drawn = drawSprites(options);
 
-  mockContext.globalAlpha = 1;
-  mockContext.save.mockImplementation(() => {
-    savedAlphas.push(mockContext.globalAlpha);
-  });
-  mockContext.restore.mockImplementation(() => {
-    mockContext.globalAlpha = savedAlphas.pop() ?? 1;
-  });
-  drawImage.mockImplementation((image, ...args) => {
-    if (nameOf(image, args.map(Number)) === "bush") {
-      bushAlphas.push(mockContext.globalAlpha);
-    }
-  });
-
-  return { bushAlphas, names: draw(options) };
+  return {
+    bushAlphas: drawn
+      .filter(
+        ({ name, sprite }) => name === "bush" && sprite.recolour === undefined,
+      )
+      .map(({ sprite }) => sprite.alpha ?? 1),
+    names: namesOf(drawn),
+  };
 }
 
-beforeEach(() => {
-  drawImage.mockReset();
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-    () => mockContext as unknown as CanvasRenderingContext2D,
-  );
-});
+const isBush = ({ image }: ISprite) =>
+  image instanceof HTMLImageElement && image.src.includes(atlasUrls.bushes);
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
+const isRedBush = (sprite: ISprite) =>
+  isBush(sprite) && sprite.recolour === eraseRed;
 
 describe("drawPlan with the bushes of the farm map", () => {
   it("draws the shadow and the sprite of each bush, the shadows first", () => {
@@ -220,45 +221,16 @@ describe("drawPlan with the bushes of the farm map", () => {
   });
 
   it("draws a red copy of the bush that goes over its own sprite, as for a tree", () => {
-    const atlases = (
-      ["bushes", "crops", "fences", "giantCrops", "items", "trees"] as const
-    ).map((atlas) => findAtlas(mockImages, atlas));
-
-    atlases.forEach((image) => {
-      Object.defineProperty(image, "naturalHeight", {
-        configurable: true,
-        value: 16,
-      });
-      Object.defineProperty(image, "naturalWidth", {
-        configurable: true,
-        value: 16,
-      });
-    });
-
-    const redBushes = getRedTint(findAtlas(mockImages, "bushes"));
-
-    draw({
+    const drawn = drawSprites({
       highlightedRegion: { x1: 11, x2: 11, y1: 20, y2: 20 },
       selectedItem: pickAxe,
-    });
-
-    const drawn = drawImage.mock.calls.map(([image]) => image);
+    }).map(({ sprite }) => sprite);
     const lastBush = drawn.findLastIndex(
-      (image) =>
-        image instanceof HTMLImageElement &&
-        image.src.includes(atlasUrls.bushes),
+      (sprite) => isBush(sprite) && !isRedBush(sprite),
     );
 
-    atlases.forEach((image) => {
-      Reflect.deleteProperty(image, "naturalHeight");
-      Reflect.deleteProperty(image, "naturalWidth");
-    });
-
-    expect(redBushes).toBeDefined();
-    expect(drawn.filter((image) => image === redBushes)).toHaveLength(1);
-    expect(drawn.findIndex((image) => image === redBushes)).toBeGreaterThan(
-      lastBush,
-    );
+    expect(drawn.filter(isRedBush)).toHaveLength(1);
+    expect(drawn.findIndex(isRedBush)).toBeGreaterThan(lastBush);
   });
 
   it("draws the tiles of an erase at the top, after the AlwaysFront tiles, in the order grey, red, with no green for an erased bush", () => {
@@ -463,32 +435,16 @@ describe("drawPlan with the Bush row in hand", () => {
     expect(hovered.filter((name) => name === "shadow")).toHaveLength(1);
   });
 
-  it("draws a red ghost as the faint red copy of the bush", () => {
+  it("draws a red ghost as the faint bush in the red of the erase", () => {
     const bushesImage = findAtlas(mockImages, "bushes");
-    const redAlphas: number[] = [];
-
-    Object.defineProperty(bushesImage, "naturalHeight", {
-      configurable: true,
-      value: 16,
-    });
-    Object.defineProperty(bushesImage, "naturalWidth", {
-      configurable: true,
-      value: 16,
-    });
-
-    const redBushes = getRedTint(bushesImage);
     const { bushAlphas } = drawWithBushAlphas(redGhostOptions);
+    const redAlphas = drawSprites(redGhostOptions)
+      .filter(
+        ({ sprite }) =>
+          sprite.image === bushesImage && sprite.recolour === eraseRed,
+      )
+      .map(({ sprite }) => sprite.alpha ?? 1);
 
-    drawImage.mockImplementation((image) => {
-      if (image === redBushes) {
-        redAlphas.push(mockContext.globalAlpha);
-      }
-    });
-    draw(redGhostOptions);
-    Reflect.deleteProperty(bushesImage, "naturalHeight");
-    Reflect.deleteProperty(bushesImage, "naturalWidth");
-
-    expect(redBushes).toBeDefined();
     expect(redAlphas).toEqual([redGhostAlpha]);
     expect(bushAlphas).toEqual([1]);
   });

@@ -1,5 +1,6 @@
 import { drawSprite } from "./atlas";
 import { getDefaultBuildings, type IPlacedBuilding } from "./defaultBuildings";
+import type { ISpriteTarget } from "./sprites";
 
 export type TShadowLayer = "overFloors" | "underFloors";
 
@@ -8,16 +9,16 @@ function getShadowLayer(building: IBuilding): TShadowLayer {
 }
 
 export function drawDefaultBuildingShadows(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   buildingsImage: CanvasImageSource,
   map: IFarmMap,
   layer: TShadowLayer,
 ) {
-  drawBuildingShadows(context, buildingsImage, getDefaultBuildings(map), layer);
+  drawBuildingShadows(target, buildingsImage, getDefaultBuildings(map), layer);
 }
 
 export function drawBuildingShadows(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   buildingsImage: CanvasImageSource,
   placedBuildings: readonly IPlacedBuilding[],
   layer: TShadowLayer,
@@ -29,7 +30,7 @@ export function drawBuildingShadows(
 
     building.shadowPieces?.forEach(({ offset, sprite }) => {
       drawSprite(
-        context,
+        target,
         buildingsImage,
         sprite,
         spot.x * 16 + offset.x,

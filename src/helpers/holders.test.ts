@@ -1,5 +1,6 @@
 import { sameItemImages } from "../__helpers__/itemImages";
 import { testFarmMap } from "../__mocks__/testFarmMap";
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { items } from "../data/game/items.json";
 import { describeEarlyEnds, describeEraseEnds } from "./earlyEndReasons";
 import { checkEquipmentDrag, equipmentForRegion } from "./equipmentPlacement";
@@ -13,6 +14,7 @@ import { getItemDraws } from "./renderItems";
 import { getItemMarks } from "./renderSelection";
 import { sortDraws } from "./renderSorted";
 import { findEarlyEnd, getShownDays, type IPlanThings } from "./shownDays";
+import { createSpriteList } from "./sprites";
 import { getTable } from "./tablePlaces";
 
 function thing(
@@ -94,11 +96,10 @@ function eraseOn(plan: ICurrentItems, tile: IFarmTile, date: number) {
 }
 
 function drawsOf(equipment: IInstalledEquipment[], date = 5) {
-  const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-  const context = { drawImage } as unknown as CanvasRenderingContext2D;
+  const { list, target } = createSpriteList("plan");
   const image = {} as CanvasImageSource;
   const draws = getItemDraws(
-    context,
+    target,
     sameItemImages(image),
     byTile(equipment),
     date,
@@ -109,7 +110,7 @@ function drawsOf(equipment: IInstalledEquipment[], date = 5) {
     draw();
   });
 
-  return { calls: drawImage.mock.calls.map((call) => call.slice(1)), draws };
+  return { calls: drawCallsOf(list).map((call) => call.slice(1)), draws };
 }
 
 describe("the held-only objects and the tables of the game data", () => {

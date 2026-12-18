@@ -6,6 +6,7 @@ import { getGrassBlades, type IGrassBlade, type IGrassTile } from "./grassLook";
 import { getItemSkin } from "./items";
 import { isGrassThing } from "./planThings";
 import type { ISortedRun } from "./renderSorted";
+import type { ISpriteTarget } from "./sprites";
 
 interface IPlacedBlade {
   blade: IGrassBlade;
@@ -68,14 +69,14 @@ function getBladeDepth(tile: IGrassTile, blade: IGrassBlade) {
 // The canvas has 1 pixel for each sprite pixel and cannot show the half pixel
 // of a blade, so the blade goes on whole pixels.
 function drawBlade(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   grassImage: CanvasImageSource,
   { blade, tile }: IPlacedBlade,
 ) {
   const draw = blade.flipped ? drawSpriteFlipped : drawSprite;
 
   draw(
-    context,
+    target,
     grassImage,
     blade.rect,
     Math.round(tile.x * tileSize + blade.x),
@@ -87,7 +88,7 @@ function drawBlade(
 // a thing on its tile. The blades are 1 run of the sort, which keeps the sort
 // short on a big lawn.
 export function getGrassRun(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   grassImage: CanvasImageSource,
   tiles: readonly IGrassTile[],
   season: string,
@@ -110,7 +111,7 @@ export function getGrassRun(
     depths: blades.map(({ depth }) => depth),
     drawRange: (start, end) => {
       for (let index = start; index < end; index += 1) {
-        drawBlade(context, grassImage, blades[index]);
+        drawBlade(target, grassImage, blades[index]);
       }
     },
   };

@@ -1,0 +1,30 @@
+@layer components {
+  .NoWebGpu {
+    display: flex;
+    height: 100%;
+    padding: 8px;
+  }
+
+  .NoWebGpu--panel {
+    border-image-width: 13px;
+    border-width: 7px 9px 6px 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: auto;
+    padding: 6px;
+  }
+
+  .NoWebGpu--title {
+    align-items: center;
+    align-self: center;
+    display: flex;
+    gap: 4px;
+  }
+
+  .NoWebGpu--icon {
+    flex-shrink: 0;
+    font-size: 12px;
+    line-height: 12px;
+  }
+}

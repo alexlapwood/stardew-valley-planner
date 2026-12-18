@@ -1,22 +1,24 @@
-import { getBackSprites, getIconSources } from "./clothesIcons";
+import { drawSpriteInBox } from "./atlas";
+import { getBackSprites, getIconPieces, type IIconPiece } from "./clothesIcons";
 import {
   getSignDisplay,
   type IDisplayBox,
   type ISignDisplay,
 } from "./displayedItems";
-import { getPrismaticSource } from "./prismaticSprites";
+import { getPrismaticTintOf, isPrismatic } from "./prismaticHats";
 import { getSignCopy, getSignPlantDisplays, hasFaintBack } from "./signCopies";
-import { canSilhouette, getSilhouette } from "./silhouette";
-import type { ISpriteSource } from "./spriteCopies";
+import { silhouette } from "./silhouette";
+import { type ISpriteTarget, withRecolour } from "./sprites";
 
 const signBackAlpha = 0.45;
 
 function drawInBox(
-  context: CanvasRenderingContext2D,
-  { image, sprite: [sx, sy, sWidth, sHeight] }: ISpriteSource,
-  { height, width, x, y }: IDisplayBox,
+  target: ISpriteTarget,
+  image: CanvasImageSource,
+  { colour, sprite }: IIconPiece,
+  box: IDisplayBox,
 ) {
-  context.drawImage(image, sx, sy, sWidth, sHeight, x, y, width, height);
+  drawSpriteInBox(target, image, sprite, box, false, colour);
 }
 
 function getDisplays(
@@ -34,27 +36,50 @@ function getDisplays(
   return display === undefined ? [] : [display];
 }
 
-function getBackImage(
-  copy: IInstalledEquipment,
-  itemsImage: CanvasImageSource,
-) {
-  if (hasFaintBack(copy)) {
-    return itemsImage;
-  }
-
-  return canSilhouette(itemsImage) ? getSilhouette(itemsImage) : undefined;
-}
-
 // A silhouette stays black in any colour, so only a faint copy is tinted.
-function getBackSource(
-  backImage: CanvasImageSource,
+function getBackPiece(
   copy: IInstalledEquipment,
   sprite: TSpriteRect,
   time: number | undefined,
-): ISpriteSource {
-  return hasFaintBack(copy)
-    ? getPrismaticSource(backImage, copy, sprite, time)
-    : { image: backImage, sprite };
+): IIconPiece {
+  const colour = hasFaintBack(copy)
+    ? getPrismaticTintOf(copy, time)
+    : undefined;
+
+  return colour === undefined ? { sprite } : { colour, sprite };
+}
+
+function drawDisplays(
+  target: ISpriteTarget,
+  itemsImage: CanvasImageSource,
+  copy: IInstalledEquipment,
+  displays: readonly ISignDisplay[],
+  time: number | undefined,
+) {
+  const backTarget = hasFaintBack(copy)
+    ? target
+    : withRecolour(target, silhouette);
+
+  target.withAlpha(signBackAlpha, () => {
+    displays.forEach(({ back, sprite }) => {
+      if (back !== undefined) {
+        getBackSprites(copy, sprite).forEach((backSprite) => {
+          drawInBox(
+            backTarget,
+            itemsImage,
+            getBackPiece(copy, backSprite, time),
+            back,
+          );
+        });
+      }
+    });
+  });
+
+  displays.forEach(({ front, sprite }) => {
+    getIconPieces(copy, sprite, time).forEach((piece) => {
+      drawInBox(target, itemsImage, piece, front);
+    });
+  });
 }
 
 // The game draws the copy behind the item as the item tinted black, which is
@@ -62,7 +87,7 @@ function getBackSource(
 // colours (signCopies). All of the copy goes under all of the item
 // (SV › Objects.Sign.draw). time is the time of the map clock.
 export function renderOnSign(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   held: IInstalledEquipment,
   sign: IFarmTile,
@@ -70,28 +95,13 @@ export function renderOnSign(
 ) {
   const copy = getSignCopy(held);
   const displays = getDisplays(copy, sign);
-  const backImage = getBackImage(copy, itemsImage);
-  const { globalAlpha } = context;
+  const draw = (frameTime: number | undefined) => {
+    drawDisplays(target, itemsImage, copy, displays, frameTime);
+  };
 
-  if (backImage !== undefined) {
-    context.globalAlpha = globalAlpha * signBackAlpha;
-    displays.forEach(({ back, sprite }) => {
-      if (back !== undefined) {
-        getBackSprites(copy, sprite).forEach((backSprite) => {
-          drawInBox(
-            context,
-            getBackSource(backImage, copy, backSprite, time),
-            back,
-          );
-        });
-      }
-    });
-    context.globalAlpha = globalAlpha;
+  if (isPrismatic(copy)) {
+    target.moving(draw, time);
+  } else {
+    draw(time);
   }
-
-  displays.forEach(({ front, sprite }) => {
-    getIconSources(itemsImage, copy, sprite, time).forEach((source) => {
-      drawInBox(context, source, front);
-    });
-  });
 }

@@ -1,4 +1,6 @@
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { renderFenceToContext } from "./renderFences";
+import { createSpriteList } from "./sprites";
 
 const image = document.createElement("canvas");
 
@@ -14,12 +16,11 @@ function fence(x: number, y: number, skin: string): IInstalledEquipment {
 }
 
 function drawFence(fenceMap: string[][], installedFence: IInstalledEquipment) {
-  const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-  const context = { drawImage } as unknown as CanvasRenderingContext2D;
+  const { list, target } = createSpriteList("plan");
 
-  renderFenceToContext(context, image, installedFence, fenceMap);
+  renderFenceToContext(target, image, installedFence, fenceMap);
 
-  return drawImage.mock.calls.map(([, ...args]) => args);
+  return drawCallsOf(list).map(([, ...args]) => args);
 }
 
 function mapOf(tiles: [number, number, string][]) {

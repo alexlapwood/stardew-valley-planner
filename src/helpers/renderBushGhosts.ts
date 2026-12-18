@@ -2,7 +2,8 @@ import { getBushTiles } from "./bushes";
 import type { IBushGhost } from "./bushReturn";
 import { getBushDraw } from "./renderBushes";
 import type { ISortedDraw } from "./renderSorted";
-import { getRedTint } from "./silhouette";
+import { eraseRed } from "./silhouette";
+import { type ISpriteTarget, withRecolour } from "./sprites";
 import type { TTileMark } from "./tileMarks";
 
 // A ghost is faint, so that it does not look like a bush of the plan. A red
@@ -20,44 +21,33 @@ interface IGhostScene {
 const isInHand = (hand: IFarmCrops, { x, y }: IFarmTile) =>
   (hand[y]?.[x] ?? []).some(({ type }) => type === "bush");
 
-function drawFaint(
-  context: CanvasRenderingContext2D,
-  alpha: number,
-  draw: () => void,
-) {
-  const { globalAlpha } = context;
-
-  context.globalAlpha = globalAlpha * alpha;
-  draw();
-  context.globalAlpha = globalAlpha;
-}
-
-// A red ghost is the red copy of its sprite (silhouette), as the erase shows
-// a thing that goes.
+// A red ghost is its sprite in the red of the erase (silhouette), as the
+// erase shows a thing that goes.
 export function getBushGhostDraws(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   bushesImage: HTMLImageElement,
   ghosts: readonly IBushGhost[],
   { date, hand }: IGhostScene,
 ): ISortedDraw[] {
-  const redImage = ghosts.some(({ isRed }) => isRed)
-    ? getRedTint(bushesImage)
-    : undefined;
+  const redTarget = withRecolour(target, eraseRed);
 
   return ghosts.flatMap(({ bush, isRed }): ISortedDraw[] => {
-    const image = isRed ? redImage : bushesImage;
-
-    if (image === undefined || isInHand(hand, bush)) {
+    if (isInHand(hand, bush)) {
       return [];
     }
 
-    const { draw, ...bushDraw } = getBushDraw(context, image, bush, date);
+    const { draw, ...bushDraw } = getBushDraw(
+      isRed ? redTarget : target,
+      bushesImage,
+      bush,
+      date,
+    );
 
     return [
       {
         ...bushDraw,
         draw: () => {
-          drawFaint(context, isRed ? redGhostAlpha : ghostAlpha, draw);
+          target.withAlpha(isRed ? redGhostAlpha : ghostAlpha, draw);
         },
         layer: "item",
       },

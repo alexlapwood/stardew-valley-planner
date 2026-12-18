@@ -1,8 +1,7 @@
 import { createRoot, createSignal } from "solid-js";
 
-import { createMapClock } from "../helpers/mapClock";
+import { createFarmClock } from "../components/Farm/Farm.clock";
 import { noChange } from "../helpers/mapFrames";
-import { setFarmClock } from "../state/farmClock";
 import { usePrismaticTime } from "./usePrismaticTime";
 
 const disposers: (() => void)[] = [];
@@ -21,30 +20,32 @@ const mountShown = () =>
     time: usePrismaticTime(() => true),
   }));
 
+const still = () => noChange;
+
 beforeEach(() => {
   vi.useFakeTimers();
   vi.spyOn(document, "hidden", "get").mockReturnValue(false);
-  setFarmClock(inRoot(() => createMapClock(() => noChange)));
+  inRoot(() => createFarmClock({ build: still, map: still, plan: still }));
 });
 
 afterEach(() => {
   disposers.splice(0).forEach((dispose) => {
     dispose();
   });
-  setFarmClock(undefined);
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
 describe("usePrismaticTime", () => {
-  it("gives all the shown pieces the time of the map from 1 timer", () => {
+  it("gives all the shown pieces the time of the ticks of the farm, which a still farm gives them from 1 timer", () => {
     vi.advanceTimersByTime(1234);
+
+    expect(vi.getTimerCount()).toBe(0);
 
     const times = [1, 2, 3].map(() =>
       inRoot(() => usePrismaticTime(() => true)),
     );
 
-    expect(times.map((time) => time())).toEqual([1200, 1200, 1200]);
     expect(vi.getTimerCount()).toBe(1);
 
     vi.advanceTimersByTime(66);
@@ -53,7 +54,7 @@ describe("usePrismaticTime", () => {
     expect(vi.getTimerCount()).toBe(1);
   });
 
-  it("keeps the time of a piece while it is hidden, with no timer, so that it does not draw again", () => {
+  it("keeps the time of a piece while it is hidden, with no tick of a still farm, so that it does not draw again", () => {
     const [isShown, setIsShown] = createSignal(true);
     const time = inRoot(() => usePrismaticTime(isShown));
 
@@ -67,8 +68,9 @@ describe("usePrismaticTime", () => {
     expect([time(), vi.getTimerCount()]).toEqual([200, 0]);
 
     setIsShown(true);
+    vi.advanceTimersByTime(50);
 
-    expect([time(), vi.getTimerCount()]).toEqual([700, 1]);
+    expect([time(), vi.getTimerCount()]).toEqual([800, 1]);
   });
 
   it("sets no timer for a piece that was never shown", () => {
@@ -79,7 +81,7 @@ describe("usePrismaticTime", () => {
     expect([time(), vi.getTimerCount()]).toEqual([0, 0]);
   });
 
-  it("stops the timer when the last shown piece goes", () => {
+  it("stops the ticks of a still farm when the last shown piece goes", () => {
     const first = mountShown();
     const second = mountShown();
 

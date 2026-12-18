@@ -1,6 +1,8 @@
 import { testFarmMap } from "../__mocks__/testFarmMap";
+import { drawSprite } from "./atlas";
 import { getDefaultBuildingDraws } from "./defaultBuildings";
 import type { ISortedDraw } from "./renderSorted";
+import { createSpriteList, type TSpriteImage } from "./sprites";
 import {
   fadedAlpha,
   fadeTallSprites,
@@ -31,7 +33,7 @@ function reachingUp(pixels: number): ITallSprite {
 }
 
 const [farmhouse, greenhouse, petBowl, shippingBin] = getDefaultBuildingDraws(
-  {} as CanvasRenderingContext2D,
+  createSpriteList("plan").target,
   document.createElement("canvas"),
   testFarmMap,
   "spring",
@@ -43,18 +45,31 @@ function isBuildingFaded(draw: ISortedDraw, x: number, y: number) {
 }
 
 function recordAlpha() {
-  const context = { globalAlpha: 1 } as CanvasRenderingContext2D;
-  const alphas: Record<string, number> = {};
-  const draw = (name: string, tall?: ITallSprite): ISortedDraw => ({
-    depth: 11 * 16,
-    draw: () => {
-      alphas[name] = context.globalAlpha;
-    },
-    layer: "item",
-    tall,
-  });
+  const { list, target } = createSpriteList("plan");
+  const names = new Map<TSpriteImage, string>();
+  const draw = (name: string, tall?: ITallSprite): ISortedDraw => {
+    const image = document.createElement("canvas");
 
-  return { alphas, context, draw };
+    names.set(image, name);
+
+    return {
+      depth: 11 * 16,
+      draw: () => {
+        drawSprite(target, image, [0, 0, 16, 16], 0, 0);
+      },
+      layer: "item",
+      tall,
+    };
+  };
+  const alphas = () =>
+    Object.fromEntries(
+      list.sprites.map(({ alpha = 1, image }): [string, number] => [
+        String(names.get(image)),
+        alpha,
+      ]),
+    );
+
+  return { alphas, draw, target };
 }
 
 describe("getTreeTallSprite", () => {
@@ -245,29 +260,34 @@ describe("isTallSpriteFadedBy", () => {
 
 describe("fadeTallSprites", () => {
   it("draws a faded sprite at the faded alpha, and puts the alpha back for the next draws", () => {
-    const { alphas, context, draw } = recordAlpha();
+    const { alphas, draw, target } = recordAlpha();
 
     fadeTallSprites(
-      context,
+      target,
       [draw("crop"), draw("tree", fruitTree), draw("after")],
       inRegion(cursorOn(10, 8)),
     ).forEach((sortedDraw) => {
       sortedDraw.draw();
     });
+    draw("end").draw();
 
-    expect(alphas).toEqual({ after: 1, crop: 1, tree: fadedAlpha });
-    expect(context.globalAlpha).toBe(1);
+    expect(alphas()).toEqual({
+      after: 1,
+      crop: 1,
+      end: 1,
+      tree: fadedAlpha,
+    });
   });
 
   it("keeps the draws when there is no cursor", () => {
-    const { context, draw } = recordAlpha();
+    const { draw, target } = recordAlpha();
     const draws = [draw("tree", fruitTree)];
 
-    expect(fadeTallSprites(context, draws, undefined)).toBe(draws);
+    expect(fadeTallSprites(target, draws, undefined)).toBe(draws);
   });
 
   it("uses the sprite's own faded draw when it has one, and the plain draw when it is not faded", () => {
-    const { context, draw } = recordAlpha();
+    const { alphas, draw, target } = recordAlpha();
     const calls: string[] = [];
     const ownFade = {
       ...draw("tree", fruitTree),
@@ -279,17 +299,18 @@ describe("fadeTallSprites", () => {
       },
     };
 
-    fadeTallSprites(context, [ownFade], inRegion(cursorOn(10, 8)))[0].draw();
-    fadeTallSprites(context, [ownFade], inRegion(cursorOn(30, 30)))[0].draw();
+    fadeTallSprites(target, [ownFade], inRegion(cursorOn(10, 8)))[0].draw();
+    fadeTallSprites(target, [ownFade], inRegion(cursorOn(30, 30)))[0].draw();
+    draw("end").draw();
 
     expect(calls).toEqual(["fadedDraw", "draw"]);
-    expect(context.globalAlpha).toBe(1);
+    expect(alphas()).toEqual({ end: 1 });
   });
 
   it("keeps the sort place of a faded sprite", () => {
-    const { context, draw } = recordAlpha();
+    const { draw, target } = recordAlpha();
     const [faded] = fadeTallSprites(
-      context,
+      target,
       [draw("tree", fruitTree)],
       inRegion(cursorOn(10, 8)),
     );

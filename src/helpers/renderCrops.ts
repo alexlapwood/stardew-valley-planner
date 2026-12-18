@@ -2,9 +2,10 @@ import { crops } from "../data/game/crops.json";
 import { drawSpriteOnTile } from "./atlas";
 import { getCropSprites } from "./crop";
 import { getSeasonName } from "./date";
+import type { ISpriteTarget } from "./sprites";
 
 export function renderCropToContext(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   cropsImage: CanvasImageSource,
   plantedCrop: IPlantedCrop,
   date: number,
@@ -18,6 +19,6 @@ export function renderCropToContext(
     y,
     getSeasonName(date),
   ).forEach((rect) => {
-    drawSpriteOnTile(context, cropsImage, rect, x, y);
+    drawSpriteOnTile(target, cropsImage, rect, x, y);
   });
 }

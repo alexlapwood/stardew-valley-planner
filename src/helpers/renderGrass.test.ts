@@ -1,6 +1,7 @@
 import { sameItemImages } from "../__helpers__/itemImages";
 import { makeTestFarmMapFile, testFarmMap } from "../__mocks__/testFarmMap";
 import { byTile, thing } from "../__mocks__/testHolders";
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { grass } from "../data/game/grass.json";
 import { seasonNames } from "./date";
 import { decodeFarmMap } from "./farmMap";
@@ -8,26 +9,13 @@ import { getGrassBlades, type IGrassTile } from "./grassLook";
 import { getGrassRun, getPlanGrassTiles } from "./renderGrass";
 import { getItemDraws } from "./renderItems";
 import { type ISortedRun, sortDraws } from "./renderSorted";
+import { createSpriteList } from "./sprites";
 
 const image = document.createElement("img");
 
 const thingImage = document.createElement("img");
 
 const noSchedule = () => ({ matureDate: undefined, stageDates: [] });
-
-function makeContext() {
-  return {
-    drawImage: vi.fn(),
-    restore: vi.fn(),
-    save: vi.fn(),
-    scale: vi.fn(),
-    translate: vi.fn(),
-  };
-}
-
-function asContext(context: ReturnType<typeof makeContext>) {
-  return context as unknown as CanvasRenderingContext2D;
-}
 
 const lawn = (type: TGrassType, count: number, y = 10): IGrassTile[] =>
   Array.from({ length: count }, (_, x) => ({ grass: type, x, y }));
@@ -74,22 +62,22 @@ function drawAll({ depths, drawRange }: ISortedRun) {
 
 // The order in which the blades of the tile and the thing draw.
 function drawnWith(farmItem: IInstalledEquipment, tile: IGrassTile) {
-  const context = makeContext();
+  const { list, target } = createSpriteList("plan");
 
   sortDraws(
     getItemDraws(
-      asContext(context),
+      target,
       sameItemImages(thingImage),
       byTile([farmItem]),
       0,
       noSchedule,
     ),
-    getGrassRun(asContext(context), image, [tile], "spring", testFarmMap),
+    getGrassRun(target, image, [tile], "spring", testFarmMap),
   ).forEach(({ draw }) => {
     draw();
   });
 
-  return context.drawImage.mock.calls.map(([source]) =>
+  return drawCallsOf(list).map(([source]) =>
     source === image ? "blade" : "thing",
   );
 }
@@ -188,36 +176,33 @@ describe("getGrassBlades", () => {
 describe("getGrassRun", () => {
   it("draws each blade at its place on whole pixels, and a flipped blade in place", () => {
     const tile = grassAt(5, 3);
-    const context = makeContext();
+    const { list, target } = createSpriteList("plan");
     const blades = getGrassBlades(tile, "spring", false);
 
-    drawAll(
-      getGrassRun(asContext(context), image, [tile], "spring", testFarmMap),
-    );
+    drawAll(getGrassRun(target, image, [tile], "spring", testFarmMap));
 
-    const flats = blades.filter(({ flipped }) => !flipped);
-    const flips = blades.filter(({ flipped }) => flipped);
     const placeOf = ({ x, y }: { x: number; y: number }) => [
       Math.round(tile.x * 16 + x),
       Math.round(tile.y * 16 + y),
     ];
+    const drawn = list.sprites.map((sprite) => [
+      sprite.flipX === true,
+      ...drawCallsOf([sprite])[0],
+    ]);
 
-    expect(context.drawImage.mock.calls).toEqual(
+    expect(drawn).toHaveLength(4);
+    expect(drawn).toEqual(
       expect.arrayContaining(
-        flats.map((blade) => [image, ...blade.rect, ...placeOf(blade), 15, 20]),
+        blades.map((blade) => [
+          blade.flipped,
+          image,
+          ...blade.rect,
+          ...placeOf(blade),
+          15,
+          20,
+        ]),
       ),
     );
-    expect(context.translate.mock.calls).toEqual(
-      expect.arrayContaining(
-        flips.map((blade) => {
-          const [left, top] = placeOf(blade);
-
-          return [left + 15, top];
-        }),
-      ),
-    );
-    expect(context.drawImage).toHaveBeenCalledTimes(4);
-    expect(context.scale).toHaveBeenCalledTimes(flips.length);
   });
 
   // SV › Grass.draw: the depth of a blade is the world pixel y of its point,
@@ -225,7 +210,7 @@ describe("getGrassRun", () => {
   it("sorts the blades by the depth of the game, with the step of the place of each blade across", () => {
     const lawnRow = lawn("grass", 30, 10);
     const run = getGrassRun(
-      asContext(makeContext()),
+      createSpriteList("plan").target,
       image,
       lawnRow,
       "summer",
@@ -297,17 +282,11 @@ describe("getGrassRun", () => {
   it("moves the blades up only on a tile with a tile on the Front layer of the map", () => {
     const map = mapWithFrontAt({ x: 5, y: 3 });
     const drawnTops = (tile: IGrassTile) => {
-      const context = makeContext();
+      const { list, target } = createSpriteList("plan");
 
-      drawAll(getGrassRun(asContext(context), image, [tile], "spring", map));
+      drawAll(getGrassRun(target, image, [tile], "spring", map));
 
-      // A flipped blade draws at 0, 0 after a translate to its place.
-      return [
-        ...context.drawImage.mock.calls
-          .filter((call) => call[5] !== 0)
-          .map((call) => Number(call[6])),
-        ...context.translate.mock.calls.map((call) => Number(call[1])),
-      ].toSorted((a, b) => a - b);
+      return list.sprites.map(({ y }) => y).toSorted((a, b) => a - b);
     };
 
     expect(drawnTops(grassAt(5, 3))).toEqual(bladeTopsOf(grassAt(5, 3), true));

@@ -2,10 +2,12 @@ import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { type ComponentProps, createSignal } from "solid-js";
 
 import {
-  recordCanvases,
-  signFrontDraws,
-} from "../../../../__mocks__/testCanvases";
+  iconRenderer,
+  looksOf,
+  signFrontSprites,
+} from "../../../../__mocks__/testIcons";
 import { torchIds } from "../../../../__mocks__/testPlantAndFlames";
+import { installTestRenderer } from "../../../../__mocks__/testRenderer";
 import { items } from "../../../../data/game/items.json";
 import type { TDyeChoice } from "../../../../helpers/clothesDye";
 import { pickEquipment, turnItemInHand } from "../../../../helpers/handTurn";
@@ -14,6 +16,7 @@ import EquipmentMenuItem from "./EquipmentMenuItem";
 type TItemProps = ComponentProps<typeof EquipmentMenuItem>;
 
 const itemsImage = document.createElement("canvas");
+const renderers = installTestRenderer();
 
 // The hand changes as the page changes it, so a test can start with a piece in
 // hand.
@@ -584,7 +587,6 @@ describe("<EquipmentMenuItem />", () => {
 
   describe("hat row", () => {
     it("draws the icon of a Prismatic hat on a canvas in the colour of the time, as the map does (SV › Hat.drawInMenu)", () => {
-      recordCanvases();
       renderItem({ equipmentId: "magic_turban" });
 
       expect(spritesOf("magic_turban", "magic_turban")).toEqual([]);
@@ -791,15 +793,6 @@ describe("<EquipmentMenuItem />", () => {
   });
 
   describe("the dye panel", () => {
-    // jsdom has no 2D context.
-    beforeEach(() => {
-      vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    });
-
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
-
     it.each([
       ["a shirt that can be dyed", "backpack_shirt"],
       ["pants that can be dyed", "baggy_pants"],
@@ -965,15 +958,10 @@ describe("<EquipmentMenuItem />", () => {
   });
 
   describe("the icon of a dyed piece in hand", () => {
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
-
     it.each([
       ["a shirt: its plain front, then its mask front", "backpack_shirt"],
       ["pants: their sprite before the colour", "baggy_pants"],
     ])("draws %s in the dye, as a sign draws it", (_, equipmentId) => {
-      const canvases = recordCanvases();
       const atlas = document.createElement("canvas");
       const { selectedItem } = renderItem(
         { equipmentId, itemsImage: atlas },
@@ -983,8 +971,8 @@ describe("<EquipmentMenuItem />", () => {
       moveDyeSlider(equipmentId, "hue", 50);
 
       const dye = selectedItem()?.dye;
-      const icon = canvases.of(dyedIcon(equipmentId)).draws;
-      const sign = signFrontDraws(atlas, {
+      const icon = iconRenderer(renderers, dyedIcon(equipmentId)).drawn();
+      const sign = signFrontSprites(atlas, {
         dateInstalled: 0,
         dye,
         equipmentId,
@@ -994,22 +982,13 @@ describe("<EquipmentMenuItem />", () => {
         x: 0,
         y: 0,
       });
-      const tint = icon.at(-1)?.[0];
 
       expect(dye).toBeDefined();
-      expect(icon.map((draw) => draw.slice(1, 5))).toEqual(
-        sign.map((draw) => draw.slice(1, 5)),
-      );
-      expect(icon.every(([image], index) => image === sign[index]?.[0])).toBe(
-        true,
-      );
-      expect(
-        tint instanceof HTMLCanvasElement ? canvases.of(tint).pixels : [],
-      ).toEqual([[dye?.red, dye?.green, dye?.blue, 255]]);
+      expect(looksOf(icon)).toEqual(looksOf(sign));
+      expect(icon.at(-1)?.colour).toEqual([dye?.red, dye?.green, dye?.blue]);
     });
 
     it('shows the icon of no dye before a slider moves, and again with "No dye"', () => {
-      recordCanvases();
       renderItem(
         { equipmentId: "backpack_shirt" },
         pieceInHand("backpack_shirt"),
@@ -1033,7 +1012,6 @@ describe("<EquipmentMenuItem />", () => {
     });
 
     it("keeps the icons of the other rows, and of the other skins of the row in hand", () => {
-      recordCanvases();
       const dyed = {
         ...pieceInHand("heart_shirt", "heart_shirt_1210"),
         dye: { blue: 255, green: 255, red: 0 },

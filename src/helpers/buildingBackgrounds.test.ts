@@ -1,8 +1,10 @@
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { buildings } from "../data/game/buildings.json";
 import {
   drawBuildingBackgrounds,
   getBackgroundPieces,
 } from "./buildingBackgrounds";
+import { createSpriteList } from "./sprites";
 
 const petBowl = buildings.pet_bowl;
 
@@ -30,13 +32,12 @@ describe("getBackgroundPieces", () => {
 
 describe("drawBuildingBackgrounds", () => {
   it("draws each base at its offset from the top-left of the spot, in the look of its building", () => {
-    const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-    const context = { drawImage } as unknown as CanvasRenderingContext2D;
+    const { list, target } = createSpriteList("plan");
     const image = document.createElement("canvas");
     const stone = petBowl.skins?.stone_pet_bowl?.sprite.backgroundLayers?.[0];
 
     drawBuildingBackgrounds(
-      context,
+      target,
       image,
       [
         {
@@ -56,7 +57,7 @@ describe("drawBuildingBackgrounds", () => {
       "summer",
     );
 
-    expect(drawImage.mock.calls.map(([, ...args]) => args)).toEqual([
+    expect(drawCallsOf(list).map(([, ...args]) => args)).toEqual([
       [160, 1984, 32, 32, 53 * 16, 7 * 16, 32, 32],
       [...(stone?.seasons?.summer ?? []), 2 * 16, 3 * 16, 32, 32],
     ]);

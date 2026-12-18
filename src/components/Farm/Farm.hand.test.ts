@@ -7,29 +7,10 @@ import { atlasUrls } from "../../helpers/atlas";
 import { getCropSprites } from "../../helpers/crop";
 import { decodeFarmMap } from "../../helpers/farmMap";
 import { isFlippedOnPedestal } from "../../helpers/pedestalFlip";
+import { createSpriteList, type TSpriteImage } from "../../helpers/sprites";
 import { checkTreesToPlant, treesForRegion } from "../../helpers/treePlacement";
 import { drawPlan } from "./Farm.canvas";
 import { pickAxe } from "./Farm.drag";
-
-type TDrawImage = CanvasRenderingContext2D["drawImage"];
-
-const drawImage = vi.fn<TDrawImage>();
-
-const mockContext = {
-  clearRect: vi.fn(),
-  drawImage,
-  fillRect: vi.fn(),
-  fillStyle: "#000000",
-  getImageData: () => ({ data: new Uint8ClampedArray(4) }),
-  globalAlpha: 1,
-  globalCompositeOperation: "source-over",
-  imageSmoothingEnabled: true,
-  putImageData: vi.fn(),
-  restore: vi.fn(),
-  save: vi.fn(),
-  scale: vi.fn<CanvasRenderingContext2D["scale"]>(),
-  translate: vi.fn<CanvasRenderingContext2D["translate"]>(),
-};
 
 // The farmhouse at 30, 10 has its deck at x 31-33 and y 13, and its sprite
 // is 1 tile wider than its footprint on the left, at x 29. The pet bowl is
@@ -66,9 +47,14 @@ const buildingNames = new Map<string, string>([
   [rectKey(buildings.shipping_bin.sprite.sprite), "shipping bin"],
 ]);
 
-// A highlight tile has only its place. A sprite has its tile: the left
-// column and the bottom row that it covers. A faded sprite says so.
-function nameOf(image: CanvasImageSource, args: number[], alpha: number) {
+// The scarecrows of these plans draw their areas yellow, under the tiles of
+// the hand, and no plan here has a Junimo Hut, whose area is green.
+const tileColours = new Set(["amber", "green", "grey", "red"]);
+
+// args are the source rect and then the place. A tile has its colour and its
+// place. A sprite has its tile: the left column and the bottom row that it
+// covers. A faded sprite says so.
+function nameOf(image: TSpriteImage, args: number[], alpha: number) {
   if (!(image instanceof HTMLImageElement)) {
     return undefined;
   }
@@ -76,8 +62,8 @@ function nameOf(image: CanvasImageSource, args: number[], alpha: number) {
   const colour = /highlight-(\w+)\.png/u.exec(image.src)?.[1];
 
   if (colour !== undefined) {
-    return args.length === 2
-      ? `${colour} ${args[0] / 16},${args[1] / 16}`
+    return tileColours.has(colour)
+      ? `${colour} ${args[4] / 16},${args[5] / 16}`
       : undefined;
   }
 
@@ -110,32 +96,18 @@ interface IDrawOptions {
   selectedItem?: ISelectedItem;
 }
 
+// args are the source rect and then the place.
 interface IDrawCall {
   alpha: number;
   args: number[];
-  image: CanvasImageSource;
+  flipX: boolean;
+  image: TSpriteImage;
 }
 
-function draw({ date = 0, region, ...plan }: IDrawOptions) {
-  const calls: IDrawCall[] = [];
-  const savedAlphas: number[] = [];
+function draw({ date = 0, region, ...plan }: IDrawOptions): IDrawCall[] {
+  const { list, target } = createSpriteList("plan");
 
-  mockContext.globalAlpha = 1;
-  mockContext.save.mockImplementation(() => {
-    savedAlphas.push(mockContext.globalAlpha);
-  });
-  mockContext.restore.mockImplementation(() => {
-    mockContext.globalAlpha = savedAlphas.pop() ?? 1;
-  });
-  drawImage.mockReset();
-  drawImage.mockImplementation((image, ...args) => {
-    calls.push({
-      alpha: mockContext.globalAlpha,
-      args: args.map(Number),
-      image,
-    });
-  });
-  drawPlan(document.createElement("canvas"), {
+  drawPlan(target, {
     buildings: plan.buildings ?? [],
     crops: plan.crops ?? {},
     date,
@@ -147,7 +119,14 @@ function draw({ date = 0, region, ...plan }: IDrawOptions) {
     selectedItem: plan.selectedItem,
   });
 
-  return calls;
+  return list.sprites.map(
+    ({ alpha = 1, flipX = false, height, image, source, width, x, y }) => ({
+      alpha,
+      args: [...source, x, y, width, height],
+      flipX,
+      image,
+    }),
+  );
 }
 
 function namesOf(calls: readonly IDrawCall[]) {
@@ -168,42 +147,13 @@ const isDrawOf =
 const treeDrawsOf = (options: IDrawOptions) =>
   draw(options)
     .filter(isDrawOf(atlasUrls.trees))
-    .map(({ args }) => args);
+    .map(({ args, flipX }) => ({ args, flipX }));
 
-const ordered = (mock: { invocationCallOrder: number[] }, steps: unknown[][]) =>
-  steps.map((step, index) => ({
-    order: mock.invocationCallOrder[index],
-    step,
-  }));
-
-// The transforms and the draws from the items image, in the order of the
-// calls, so a flip shows as the transforms around its draw.
-function itemStepsOf(options: IDrawOptions) {
-  mockContext.scale.mockClear();
-  mockContext.translate.mockClear();
-
-  const calls = draw(options);
-
-  return [
-    ...ordered(
-      drawImage.mock,
-      calls.map((call) =>
-        isDrawOf(atlasUrls.items)(call) ? ["item", ...call.args] : [],
-      ),
-    ),
-    ...ordered(
-      mockContext.translate.mock,
-      mockContext.translate.mock.calls.map((args) => ["translate", ...args]),
-    ),
-    ...ordered(
-      mockContext.scale.mock,
-      mockContext.scale.mock.calls.map((args) => ["scale", ...args]),
-    ),
-  ]
-    .filter(({ step }) => step.length > 0)
-    .toSorted((first, second) => first.order - second.order)
-    .map(({ step }) => step);
-}
+// The draws from the items image, in their order, each with its flip.
+const itemDrawsOf = (options: IDrawOptions) =>
+  draw(options)
+    .filter(isDrawOf(atlasUrls.items))
+    .map(({ args, flipX }) => ({ args, flipX }));
 
 const isGreen = (name: string) => name.startsWith("green");
 
@@ -286,16 +236,6 @@ const oakAt = (x: number, y: number): IPlantedTree => ({
   type: "tree",
   x,
   y,
-});
-
-beforeEach(() => {
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-    () => mockContext as unknown as CanvasRenderingContext2D,
-  );
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
 });
 
 describe("drawPlan with a thing in hand", () => {
@@ -466,21 +406,14 @@ describe("drawPlan with a thing in hand", () => {
       ?.sprite ?? [0, 0, 0, 0];
 
     expect(height).toBe(48);
-
-    mockContext.scale.mockClear();
-    mockContext.translate.mockClear();
-
-    const calls = draw({ region: cursorOn(5, 5), selectedItem: sideBench(3) });
-
-    expect(mockContext.scale.mock.calls).toEqual([[-1, 1]]);
-    expect(mockContext.translate.mock.calls).toEqual([
-      [5 * 16 + width, 7 * 16 - height],
-    ]);
     expect(
-      calls
-        .filter(isDrawOf(atlasUrls.items))
-        .map(({ args }) => args.slice(0, 8)),
-    ).toEqual([[x, y, width, height, 0, 0, width, height]]);
+      itemDrawsOf({ region: cursorOn(5, 5), selectedItem: sideBench(3) }),
+    ).toEqual([
+      {
+        args: [x, y, width, height, 5 * 16, 7 * 16 - height, width, height],
+        flipX: true,
+      },
+    ]);
   });
 
   it("draws a piece of furniture in hand over the farmhouse deck, at the row of the deck", () => {
@@ -595,24 +528,22 @@ describe("drawPlan with a thing in hand", () => {
       expect(day).toBeDefined();
 
       const date = day ?? 0;
-      const inHand = itemStepsOf({
+      const inHand = itemDrawsOf({
         date,
         equipment: at(pedestal),
         region: cursorOn(5, 5),
         selectedItem: { id: "parsnip_seeds", type: "equipment" },
       });
-      const placed = itemStepsOf({
+      const placed = itemDrawsOf({
         date,
         equipment: at(pedestal, heldOn(date)),
       });
 
       expect(inHand).toEqual(placed);
-      expect(
-        inHand
-          .filter(([step]) => step === "item")
-          .map((step) => step.slice(1, 5)),
-      ).toContainEqual(items.parsnip_seeds.skins.parsnip_seeds?.icon);
-      expect(inHand.some(([step]) => step === "scale")).toBe(flipped);
+      expect(inHand.map(({ args }) => args.slice(0, 4))).toContainEqual(
+        items.parsnip_seeds.skins.parsnip_seeds?.icon,
+      );
+      expect(inHand.some(({ flipX }) => flipX)).toBe(flipped);
     },
   );
 
@@ -656,20 +587,20 @@ describe("drawPlan with a thing in hand", () => {
     ])(
       "draws %s as the click puts it down, so each layer of the outfit draws once",
       (_, worn, equipmentId, slot) => {
-        const inHand = itemStepsOf({
+        const inHand = itemDrawsOf({
           date: day,
           equipment: at(mannequin, ...worn),
           region: cursorOn(5, 5),
           selectedItem: { id: equipmentId, type: "equipment" },
         });
-        const placed = itemStepsOf({
+        const placed = itemDrawsOf({
           date: day,
           equipment: at(mannequin, ...worn, wornOn(equipmentId, slot, day)),
         });
 
         expect(inHand).toEqual(placed);
         expect(
-          inHand.filter((step) => step.slice(1, 5).join() === shirtFront),
+          inHand.filter(({ args }) => args.slice(0, 4).join() === shirtFront),
         ).toHaveLength(1);
       },
     );

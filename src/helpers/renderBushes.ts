@@ -10,12 +10,13 @@ import { getSeasonName } from "./date";
 import { getBushDepth } from "./drawDepths";
 import { forEachFarmItem } from "./farm";
 import type { ISortedDraw } from "./renderSorted";
+import type { ISpriteTarget } from "./sprites";
 
 const tileSize = 16;
 
 // The game flips the shadow with the bush (SV › Bush.draw).
 function drawBushPiece(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   bushesImage: CanvasImageSource,
   bush: IFarmBush,
   { offset, sprite }: ISpritePiece,
@@ -23,7 +24,7 @@ function drawBushPiece(
   const draw = isBushFlipped(bush) ? drawSpriteFlipped : drawSprite;
 
   draw(
-    context,
+    target,
     bushesImage,
     sprite,
     bush.x * tileSize + offset.x,
@@ -34,7 +35,7 @@ function drawBushPiece(
 // The game draws the shadows of the bushes under all the sprites, so they
 // draw on the ground. farmItems are the things as they show.
 export function drawBushShadows(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   bushesImage: CanvasImageSource,
   farmItems: IFarmItems<TFarmItem[]>,
   date: number,
@@ -46,7 +47,7 @@ export function drawBushShadows(
       isBushHereToday(farmItem, date)
     ) {
       drawBushPiece(
-        context,
+        target,
         bushesImage,
         farmItem,
         getBushKind(farmItem).shadow,
@@ -57,7 +58,7 @@ export function drawBushShadows(
 
 // The planner draws the bush with no berries.
 export function getBushDraw(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   bushesImage: CanvasImageSource,
   bush: IPlantedBush,
   date: number,
@@ -68,7 +69,7 @@ export function getBushDraw(
   return {
     depth: getBushDepth(bush),
     draw: () => {
-      drawBushPiece(context, bushesImage, bush, { offset, sprite: rect });
+      drawBushPiece(target, bushesImage, bush, { offset, sprite: rect });
     },
     tall: {
       base: getBushFootprint(bush),

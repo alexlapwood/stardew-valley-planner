@@ -1,26 +1,12 @@
 import mockImages from "../../__helpers__/images";
 import { makeTestFarmMapFile } from "../../__mocks__/testFarmMap";
+import { drawCallsOf } from "../../__mocks__/testSprites";
 import { buildings } from "../../data/game/buildings.json";
 import { atlasUrls } from "../../helpers/atlas";
 import { decodeFarmMap } from "../../helpers/farmMap";
+import { createSpriteList, type TSpriteImage } from "../../helpers/sprites";
 import { drawPlan } from "./Farm.canvas";
 import { pickAxe } from "./Farm.drag";
-
-type TDrawImage = CanvasRenderingContext2D["drawImage"];
-
-const drawImage = vi.fn<TDrawImage>();
-
-const mockContext = {
-  clearRect: vi.fn(),
-  drawImage,
-  fillRect: vi.fn(),
-  globalAlpha: 1,
-  imageSmoothingEnabled: true,
-  restore: vi.fn(),
-  save: vi.fn(),
-  scale: vi.fn(),
-  translate: vi.fn(),
-};
 
 // The farmhouse at 30, 10 has its deck at x 31-33 and y 13, where its sprite
 // covers the tiles.
@@ -42,9 +28,8 @@ function makeScene(): IFarmScene {
 
 const farmhouseRect = buildings.farmhouse.sprite.sprite.join(",");
 
-// args are the numbers after the image, and a highlight tile has only its
-// place.
-function nameOf(image: CanvasImageSource, args: number[]) {
+// args are the numbers after the image: the source rect, then the place.
+function nameOf(image: TSpriteImage, args: number[]) {
   if (!(image instanceof HTMLImageElement)) {
     return undefined;
   }
@@ -57,14 +42,15 @@ function nameOf(image: CanvasImageSource, args: number[]) {
 
   const colour = /highlight-(\w+)\.png/u.exec(image.src)?.[1];
 
-  return colour === undefined || args.length !== 2
+  return colour === undefined
     ? undefined
-    : `${colour} ${args[0] / 16},${args[1] / 16}`;
+    : `${colour} ${args[4] / 16},${args[5] / 16}`;
 }
 
 function drawOnDeck(selectedItem: ISelectedItem) {
-  drawImage.mockClear();
-  drawPlan(document.createElement("canvas"), {
+  const { list, target } = createSpriteList("plan");
+
+  drawPlan(target, {
     buildings: [],
     crops: {},
     date: 0,
@@ -76,22 +62,12 @@ function drawOnDeck(selectedItem: ISelectedItem) {
     selectedItem,
   });
 
-  return drawImage.mock.calls.flatMap(([image, ...args]) => {
-    const name = nameOf(image, args.map(Number));
+  return drawCallsOf(list).flatMap(([image, ...args]) => {
+    const name = nameOf(image, args);
 
     return name === undefined ? [] : [name];
   });
 }
-
-beforeEach(() => {
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-    () => mockContext as unknown as CanvasRenderingContext2D,
-  );
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe("drawPlan with the cursor on the farmhouse", () => {
   it.each<[string, ISelectedItem]>([

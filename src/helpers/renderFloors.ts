@@ -1,18 +1,18 @@
 import { items } from "../data/game/items.json";
-import { drawSprite } from "./atlas";
+import { drawSolid, drawSprite } from "./atlas";
 import { getSeason } from "./date";
 import { getFlooringMap } from "./farm";
 import { hashFloorVariant } from "./floorVariant";
 import { getItemSkin } from "./items";
-import { getSilhouette } from "./silhouette";
-
-type TFloorImage = HTMLCanvasElement | HTMLImageElement;
+import type { TRgb } from "./prismaticColour";
+import { silhouette } from "./silhouette";
+import { type ISpriteTarget, withRecolour } from "./sprites";
 
 type TSide = keyof IFloorNeighbours;
 
 interface IFloorImages {
-  flooring: TFloorImage;
-  flooringWinter: TFloorImage;
+  flooring: CanvasImageSource;
+  flooringWinter: CanvasImageSource;
 }
 
 interface IMapSize {
@@ -23,7 +23,7 @@ interface IMapSize {
 interface IFloorTile {
   block: TSpriteRect;
   floor: IFloorSkin;
-  image: TFloorImage;
+  image: CanvasImageSource;
   mask: number;
   sprite: TSpriteRect;
   x: number;
@@ -46,6 +46,8 @@ const cardinalSides: TSide[] = ["e", "n", "s", "w"];
 const allSides: TSide[] = [...cardinalSides, "ne", "nw", "se", "sw"];
 
 const corners: (keyof IFloorCorners<unknown>)[] = ["ne", "nw", "se", "sw"];
+
+const black: TRgb = [0, 0, 0];
 
 function isOffMap(x: number, y: number, mapSize: IMapSize) {
   return x < 0 || y < 0 || x >= mapSize.width || y >= mapSize.height;
@@ -159,44 +161,43 @@ function getFloorTiles(
 }
 
 function renderShadows(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   drawing: IFloorDrawing,
   tiles: IFloorTile[],
 ) {
   const [offsetX, offsetY] = drawing.shadow.offset;
+  const size = drawing.tileSize;
+  const silhouetteTarget = withRecolour(target, silhouette);
 
-  context.save();
-  context.globalAlpha = drawing.shadow.opacity;
-  context.fillStyle = "#000000";
+  target.withAlpha(drawing.shadow.opacity, () => {
+    tiles.forEach(({ floor, image, sprite, x, y }) => {
+      const left = x * 16 + offsetX;
+      const top = y * 16 + offsetY;
 
-  tiles.forEach(({ floor, image, sprite, x, y }) => {
-    const left = x * 16 + offsetX;
-    const top = y * 16 + offsetY;
-
-    if (floor.shadowType === "Square") {
-      context.fillRect(left, top, drawing.tileSize, drawing.tileSize);
-    }
-
-    if (floor.shadowType === "Contoured") {
-      const silhouette = getSilhouette(image);
-
-      if (silhouette !== undefined) {
-        drawSprite(context, silhouette, sprite, left, top);
+      if (floor.shadowType === "Square") {
+        drawSolid(target, black, {
+          height: size,
+          width: size,
+          x: left,
+          y: top,
+        });
       }
-    }
-  });
 
-  context.restore();
+      if (floor.shadowType === "Contoured") {
+        drawSprite(silhouetteTarget, image, sprite, left, top);
+      }
+    });
+  });
 }
 
-function renderTiles(context: CanvasRenderingContext2D, tiles: IFloorTile[]) {
+function renderTiles(target: ISpriteTarget, tiles: IFloorTile[]) {
   tiles.forEach(({ image, sprite, x, y }) => {
-    drawSprite(context, image, sprite, x * 16, y * 16);
+    drawSprite(target, image, sprite, x * 16, y * 16);
   });
 }
 
 function renderCornerPatches(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   drawing: IFloorDrawing,
   tiles: IFloorTile[],
 ) {
@@ -216,7 +217,7 @@ function renderCornerPatches(
       const [sourceX, sourceY, width, height] = patch.source;
 
       drawSprite(
-        context,
+        target,
         image,
         [block[0] + sourceX, block[1] + sourceY, width, height],
         x * 16 + patch.at[0],
@@ -230,7 +231,7 @@ function renderCornerPatches(
 // every corner patch is over every tile (SV › Flooring.draw). isDrawnAt picks
 // the floors to draw, and each one still joins to all the floors.
 export function renderFloorsToContext(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   images: IFloorImages,
   farmItems: IFarmEquipment,
   date: number,
@@ -247,7 +248,7 @@ export function renderFloorsToContext(
     ({ x, y }) => isDrawnAt(x, y),
   );
 
-  renderShadows(context, drawing, tiles);
-  renderTiles(context, tiles);
-  renderCornerPatches(context, drawing, tiles);
+  renderShadows(target, drawing, tiles);
+  renderTiles(target, tiles);
+  renderCornerPatches(target, drawing, tiles);
 }

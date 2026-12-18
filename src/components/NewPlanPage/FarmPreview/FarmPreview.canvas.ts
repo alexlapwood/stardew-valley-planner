@@ -1,13 +1,20 @@
+import type { IFarmSprites, IFarmView } from "../../../gpu/farmRenderer";
 import type { TFarmId } from "../../../helpers/farmMapLoader";
 import { getMapSlots } from "../../../helpers/mapSlots";
 import { createRandomPicker } from "../../../helpers/randomPicker";
+import { createSpriteList } from "../../../helpers/sprites";
 import type { IFarmData } from "../../../state/farmData";
 import { newFarmDataFrom } from "../../../state/plan";
 import { drawMap, drawPlan } from "../../Farm/Farm.canvas";
 
+// The map code draws only whole 16 px tiles, so the farm draws at full size
+// and the GPU makes it smaller.
 const tileSize = 16;
 
-export const previewTileSize = 4;
+export interface IPreviewScene {
+  sprites: IFarmSprites;
+  view: IFarmView;
+}
 
 const newPlans = new WeakMap<IFarmMap, IFarmData>();
 
@@ -26,47 +33,30 @@ export function getNewPlanData(farm: TFarmId, map: IFarmMap) {
   return newPlan;
 }
 
-function getContext(canvas: HTMLCanvasElement) {
-  const context = canvas.getContext("2d");
-
-  if (context === null) {
-    throw new Error("Could not get context for the farm preview canvas");
-  }
-
-  return context;
-}
-
-// The map code draws only whole 16 px tiles, so the farm is drawn at full size
-// and then made smaller.
-export function drawFarmPreview(
-  canvas: HTMLCanvasElement,
+// A preview never ticks, so its draws get no time and add no moving parts.
+export function makePreviewScene(
   scene: IFarmScene,
   newPlan: IFarmData,
   images: HTMLImageElement[],
-) {
+): IPreviewScene {
   const { map } = scene;
-  const fullSize = document.createElement("canvas");
-  fullSize.width = map.width * tileSize;
-  fullSize.height = map.height * tileSize;
-  canvas.width = map.width * previewTileSize;
-  canvas.height = map.height * previewTileSize;
+  const mapSprites = createSpriteList("map");
+  const planSprites = createSpriteList("plan");
 
-  const context = getContext(canvas);
-  context.imageSmoothingEnabled = true;
-  context.imageSmoothingQuality = "high";
-
-  const copyToPreview = () => {
-    context.drawImage(fullSize, 0, 0, canvas.width, canvas.height);
-  };
-
-  drawMap(fullSize, scene, 0, getMapSlots(scene, images));
-  copyToPreview();
-  drawPlan(fullSize, {
+  drawMap(mapSprites.target, scene, undefined, getMapSlots(scene, images));
+  drawPlan(planSprites.target, {
     ...newPlan,
     images,
     pickRandom: createRandomPicker().pick,
     scene,
-    time: 0,
   });
-  copyToPreview();
+
+  return {
+    sprites: {
+      map: mapSprites.list,
+      plan: planSprites.list,
+      sheets: scene.sheets,
+    },
+    view: { height: map.height * tileSize, width: map.width * tileSize },
+  };
 }

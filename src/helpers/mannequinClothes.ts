@@ -1,8 +1,7 @@
 import { fromDyeColor } from "./clothesDye";
 import { isWornSlot, type TWornSlot } from "./heldSlots";
 import { getItemSkin } from "./items";
-import type { TRgb } from "./prismaticColour";
-import { getPrismaticTint } from "./prismaticSprites";
+import { getPrismaticTint, type TRgb } from "./prismaticColour";
 
 type TSkinnedThing = Pick<IInstalledEquipment, "dye" | "equipmentId" | "skin">;
 

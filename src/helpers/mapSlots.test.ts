@@ -1,5 +1,6 @@
 import mockImages from "../__helpers__/images";
 import { makeTestFarmMapFile } from "../__mocks__/testFarmMap";
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { findAtlas } from "./atlas";
 import { decodeFarmMap } from "./farmMap";
 import {
@@ -7,6 +8,7 @@ import {
   getSlotsNextChange,
   getUnderBuildingsSlot,
 } from "./mapSlots";
+import { createSpriteList } from "./sprites";
 
 const animatedGid = 17;
 const width = 40;
@@ -45,12 +47,11 @@ function makeScene(
 
 function drawSlot(scene: IFarmScene, time: number) {
   const buildingsImage = document.createElement("canvas");
-  const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-  const context = { drawImage } as unknown as CanvasRenderingContext2D;
+  const { list, target } = createSpriteList("map");
 
-  getUnderBuildingsSlot(scene, buildingsImage).draw(context, time);
+  getUnderBuildingsSlot(scene, buildingsImage).draw(target, time);
 
-  return drawImage.mock.calls.map(([image, ...args]) => [
+  return drawCallsOf(list).map(([image, ...args]) => [
     image === buildingsImage ? "buildings" : "sheet",
     ...args,
   ]);
@@ -109,21 +110,22 @@ describe("getMapSlots", () => {
 
   it("draws the greenhouse shadow from the buildings image", () => {
     const scene = makeScene([]);
-    const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-    const context = { drawImage } as unknown as CanvasRenderingContext2D;
+    const { list, target } = createSpriteList("map");
 
-    getMapSlots(scene, mockImages).underBuildings?.draw(context, 0);
+    getMapSlots(scene, mockImages).underBuildings?.draw(target, 0);
 
-    expect(drawImage).toHaveBeenCalledExactlyOnceWith(
-      findAtlas(mockImages, "buildings"),
-      224,
-      1504,
-      128,
-      144,
-      10 * 16 - 16,
-      5 * 16,
-      128,
-      144,
-    );
+    expect(drawCallsOf(list)).toEqual([
+      [
+        findAtlas(mockImages, "buildings"),
+        224,
+        1504,
+        128,
+        144,
+        10 * 16 - 16,
+        5 * 16,
+        128,
+        144,
+      ],
+    ]);
   });
 });

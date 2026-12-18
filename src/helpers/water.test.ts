@@ -1,6 +1,8 @@
 import { makeTestFarmMapFile } from "../__mocks__/testFarmMap";
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { water as strip } from "../data/game/water.json";
 import { decodeFarmMap } from "./farmMap";
+import { createSpriteList, tickSprites } from "./sprites";
 import {
   getWaterMotion,
   getWaterNextChange,
@@ -9,7 +11,6 @@ import {
   getWaterTileDraws,
   getWaterTiles,
   type IWaterMotion,
-  tintPixels,
   waterImageUrl,
 } from "./water";
 
@@ -212,35 +213,8 @@ describe("getWaterTiles", () => {
   });
 });
 
-describe("tintPixels", () => {
-  it("multiplies each channel of each straight-alpha pixel by the tint / 255, alpha too", () => {
-    const pixels = new Uint8ClampedArray([200, 100, 50, 255, 0, 255, 255, 0]);
-
-    tintPixels(pixels, [120, 201, 255, 127]);
-
-    expect([...pixels]).toEqual([94, 79, 50, 127, 0, 201, 255, 0]);
-  });
-});
-
 describe("getWaterSlot", () => {
   const stripImage = document.createElement("canvas");
-  const getImageData = vi.fn(() => ({
-    data: new Uint8ClampedArray([200, 100, 50, 255]),
-  }));
-  const putImageData = vi.fn();
-
-  beforeEach(() => {
-    getImageData.mockClear();
-    putImageData.mockClear();
-    const context = { drawImage: vi.fn(), getImageData, putImageData };
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-      (() => context) as unknown as HTMLCanvasElement["getContext"],
-    );
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
 
   it.each([
     ["the map has no water", mapWithRows(["000"])],
@@ -249,28 +223,48 @@ describe("getWaterSlot", () => {
     expect(getWaterSlot(sceneOf(map, "spring"), stripImage)).toBeUndefined();
   });
 
-  it("draws each water tile from the strip with the tint of the season, and tints the strip one time", () => {
+  it("draws each water tile from the strip, times the tint of the season, its alpha too", () => {
     const slot = getWaterSlot(
       sceneOf(mapWithRows(waterRows), "winter"),
       stripImage,
     );
-    const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-    const context = { drawImage } as unknown as CanvasRenderingContext2D;
+    const { list, target } = createSpriteList("map");
 
-    slot?.draw(context, 0);
-    slot?.draw(context, 700);
+    slot?.draw(target, 0);
+    slot?.draw(target, 700);
 
-    expect(getImageData).toHaveBeenCalledOnce();
-    expect(putImageData.mock.calls[0][0]).toEqual({
-      data: new Uint8ClampedArray([103, 31, 50, 127]),
+    expect(list.sprites[0]).toEqual({
+      alpha: 127 / 255,
+      colour: [131, 80, 255],
+      height: 16,
+      image: stripImage,
+      source: [0, 0, 16, 16],
+      width: 16,
+      x: 0,
+      y: 0,
     });
+    expect(drawCallsOf(list)).toHaveLength(5 + 5 + 3);
+  });
 
-    const [firstDraw] = drawImage.mock.calls;
+  it("is 1 moving part, with a place for the gap piece of each bottom tile, so a tick draws the water at the new time", () => {
+    const slot = getWaterSlot(
+      sceneOf(mapWithRows(waterRows), "spring"),
+      stripImage,
+    );
+    const drawAt = (time: number) => {
+      const drawn = createSpriteList("map");
 
-    expect(firstDraw[0]).toBeInstanceOf(HTMLCanvasElement);
-    expect(firstDraw[0]).not.toBe(stripImage);
-    expect(firstDraw.slice(1)).toEqual([0, 0, 16, 16, 0, 0, 16, 16]);
-    expect(drawImage).toHaveBeenCalledTimes(5 + 5 + 3);
+      slot?.draw(drawn.target, time);
+
+      return drawn.list;
+    };
+    const list = drawAt(0);
+
+    expect(list.moving).toMatchObject([{ count: 5 + 3, start: 0 }]);
+    expect(drawCallsOf(list)).toHaveLength(5);
+    expect(tickSprites(list, 1000)).toHaveLength(1);
+    expect(drawCallsOf(list)).toEqual(drawCallsOf(drawAt(1000)));
+    expect(drawCallsOf(list)).toHaveLength(5 + 3);
   });
 
   it.each([
@@ -288,13 +282,14 @@ describe("getWaterSlot", () => {
         stripImage,
         canvasScale,
       );
-      const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-      const context = { drawImage } as unknown as CanvasRenderingContext2D;
+      const { list, target } = createSpriteList("map");
 
-      slot?.draw(context, 1000);
+      slot?.draw(target, 1000);
 
       expect(
-        drawImage.mock.calls.slice(0, 2).map(([, ...source]) => source),
+        drawCallsOf(list)
+          .slice(0, 2)
+          .map(([, ...source]) => source),
       ).toEqual([top, gapBelow]);
     },
   );

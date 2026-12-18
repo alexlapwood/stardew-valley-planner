@@ -6,38 +6,33 @@ import {
 } from "./clothesPieces";
 import { type IDressedClothes, isShoeKey } from "./mannequinClothes";
 import { getMannequinHatPieces } from "./mannequinHat";
-import { getPrismaticSource, getTintedSource } from "./prismaticSprites";
-import type { ISpriteSource } from "./spriteCopies";
-
-export function drawSource(
-  context: CanvasRenderingContext2D,
-  { image, sprite }: ISpriteSource,
-  { x, y }: IPixelOffset,
-  flipped?: true,
-) {
-  (flipped === true ? drawSpriteFlipped : drawSprite)(
-    context,
-    image,
-    sprite,
-    x,
-    y,
-  );
-}
+import { getPrismaticTintOf, isPrismatic } from "./prismaticHats";
+import type { ISpriteTarget } from "./sprites";
 
 export function renderHat(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   image: CanvasImageSource,
   mannequin: IInstalledEquipment,
   hat: IInstalledEquipment,
   time: number | undefined,
 ) {
-  getMannequinHatPieces(hat, mannequin).forEach(({ offset, sprite }) => {
-    drawSource(context, getPrismaticSource(image, hat, sprite, time), offset);
-  });
+  const drawHat = (frameTime: number | undefined) => {
+    const colour = getPrismaticTintOf(hat, frameTime);
+
+    getMannequinHatPieces(hat, mannequin).forEach(({ offset, sprite }) => {
+      drawSprite(target, image, sprite, offset.x, offset.y, colour);
+    });
+  };
+
+  if (isPrismatic(hat)) {
+    target.moving(drawHat, time);
+  } else {
+    drawHat(time);
+  }
 }
 
 export function renderPants(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   image: CanvasImageSource,
   mannequin: IInstalledEquipment,
   { pants }: IDressedClothes,
@@ -46,17 +41,21 @@ export function renderPants(
     pants === undefined ? undefined : getPantsPiece(mannequin, pants.pants);
 
   if (pants !== undefined && piece !== undefined) {
-    drawSource(
-      context,
-      getTintedSource(image, piece.sprite, pants.colour),
-      piece.offset,
-      piece.flipped,
+    const { flipped, offset, sprite } = piece;
+
+    (flipped === true ? drawSpriteFlipped : drawSprite)(
+      target,
+      image,
+      sprite,
+      offset.x,
+      offset.y,
+      pants.colour,
     );
   }
 }
 
 export function renderShirt(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   image: CanvasImageSource,
   mannequin: IInstalledEquipment,
   { shirt }: IDressedClothes,
@@ -67,11 +66,14 @@ export function renderShirt(
   if (shirt !== undefined && pieces !== undefined) {
     const { mask, plain } = pieces;
 
-    drawSprite(context, image, plain.sprite, plain.offset.x, plain.offset.y);
-    drawSource(
-      context,
-      getTintedSource(image, mask.sprite, shirt.colour),
-      mask.offset,
+    drawSprite(target, image, plain.sprite, plain.offset.x, plain.offset.y);
+    drawSprite(
+      target,
+      image,
+      mask.sprite,
+      mask.offset.x,
+      mask.offset.y,
+      shirt.colour,
     );
   }
 }
@@ -79,7 +81,7 @@ export function renderShirt(
 // Boots only change the colours of the shoes of the body, so alone they draw
 // as the shoe pixels.
 export function renderShoes(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   image: CanvasImageSource,
   mannequin: IInstalledEquipment,
 ) {
@@ -96,7 +98,7 @@ export function renderShoes(
 
   body.keys.filter(isShoeKey).forEach(([x, y]) => {
     drawSprite(
-      context,
+      target,
       image,
       [sx + x, sy + y, 1, 1],
       offset.x + x,

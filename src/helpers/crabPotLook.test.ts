@@ -41,8 +41,9 @@ describe("getCrabPotLook", () => {
 
 describe("getHiddenWaterColour", () => {
   it("multiplies the grey of the game with the water colour as the game does, with their alpha in them", () => {
-    expect(getHiddenWaterColour(tint)).toBe(
-      `rgba(75, 126, 160, ${(215 * 127) / 255 / 255})`,
-    );
+    expect(getHiddenWaterColour(tint)).toStrictEqual({
+      alpha: (215 * 127) / 255 / 255,
+      colour: [75, 126, 160],
+    });
   });
 });

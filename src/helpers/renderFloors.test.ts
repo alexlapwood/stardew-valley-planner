@@ -1,14 +1,18 @@
 import { items } from "../data/game/items.json";
 import { hashFloorVariant } from "./floorVariant";
+import type { TRgb } from "./prismaticColour";
 import { renderFloorsToContext } from "./renderFloors";
+import { silhouette } from "./silhouette";
+import { createSpriteList, solidPixel, type TRecolour } from "./sprites";
 
 type TSide = keyof IFloorNeighbours;
 
 interface IDrawCall {
   alpha: number;
   args: number[];
-  fillStyle?: string;
+  colour?: TRgb;
   image?: CanvasImageSource;
+  recolour?: TRecolour;
 }
 
 interface IFloorImages {
@@ -105,34 +109,10 @@ function drawFloors(
   cells: IInstalledEquipment[],
   { date = 0, floorImages = images, isDrawnAt }: IDrawOptions = {},
 ) {
-  const calls: IDrawCall[] = [];
-  const savedStates: { fillStyle: string; globalAlpha: number }[] = [];
-  const context = {
-    drawImage: (image: CanvasImageSource, ...args: number[]) => {
-      calls.push({ alpha: context.globalAlpha, args, image });
-    },
-    fillRect: (...args: number[]) => {
-      calls.push({
-        alpha: context.globalAlpha,
-        args,
-        fillStyle: context.fillStyle,
-      });
-    },
-    fillStyle: "",
-    globalAlpha: 1,
-    restore: () => {
-      Object.assign(context, savedStates.pop());
-    },
-    save: () => {
-      savedStates.push({
-        fillStyle: context.fillStyle,
-        globalAlpha: context.globalAlpha,
-      });
-    },
-  };
+  const { list, target } = createSpriteList("plan");
 
   renderFloorsToContext(
-    context as unknown as CanvasRenderingContext2D,
+    target,
     floorImages,
     byTile(cells),
     date,
@@ -140,37 +120,45 @@ function drawFloors(
     isDrawnAt,
   );
 
-  return calls;
-}
-
-function mockSilhouetteContext() {
-  const silhouetteContext = {
-    drawImage: vi.fn(),
-    fillRect: vi.fn(),
-    fillStyle: "",
-    globalCompositeOperation: "source-over",
-  };
-
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
-    silhouetteContext as unknown as CanvasRenderingContext2D,
+  return list.sprites.map(
+    ({
+      alpha = 1,
+      colour,
+      height,
+      image,
+      recolour,
+      source,
+      width,
+      x,
+      y,
+    }): IDrawCall =>
+      image === solidPixel
+        ? { alpha, args: [x, y, width, height], colour }
+        : {
+            alpha,
+            args: [...source, x, y, width, height],
+            image,
+            ...(recolour === undefined ? {} : { recolour }),
+          },
   );
-
-  return silhouetteContext;
 }
 
 function isFloorSheet(image: CanvasImageSource | undefined) {
   return image === images.flooring || image === images.flooringWinter;
 }
 
+const isFloorDraw = ({ image, recolour }: IDrawCall) =>
+  isFloorSheet(image) && recolour === undefined;
+
 function tileDraws(calls: IDrawCall[]) {
   return calls
-    .filter(({ args, image }) => isFloorSheet(image) && args[2] === 16)
+    .filter((call) => isFloorDraw(call) && call.args[2] === 16)
     .map(({ args }) => args);
 }
 
 function patchDraws(calls: IDrawCall[]) {
   return calls
-    .filter(({ args, image }) => isFloorSheet(image) && args[2] < 16)
+    .filter((call) => isFloorDraw(call) && call.args[2] < 16)
     .map(({ args }) => args);
 }
 
@@ -188,14 +176,6 @@ function tileRect(block: TSpriteRect, tile: number | undefined): TSpriteRect {
 function drawn(rect: TSpriteRect, dx: number, dy: number) {
   return [...rect, dx, dy, rect[2], rect[3]];
 }
-
-beforeEach(() => {
-  mockSilhouetteContext();
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe("renderFloorsToContext", () => {
   it("draws only the floors on the tiles that it picks, each joined to all the floors", () => {
@@ -390,7 +370,7 @@ describe("renderFloorsToContext", () => {
   describe("shadows", () => {
     it("draws a black square under a Square floor, 1 px left and 1 px down", () => {
       expect(drawFloors([floor(2, 3)])).toEqual([
-        { alpha: 0.33, args: [31, 49, 16, 16], fillStyle: "#000000" },
+        { alpha: 0.33, args: [31, 49, 16, 16], colour: [0, 0, 0] },
         {
           alpha: 1,
           args: drawn(tileRect(woodBlock, 0), 32, 48),
@@ -410,50 +390,10 @@ describe("renderFloorsToContext", () => {
         {
           alpha: 0.33,
           args: drawn(tile, 31, 49),
-          image: calls[0].image,
+          image: floorImages.flooring,
+          recolour: silhouette,
         },
         { alpha: 1, args: drawn(tile, 32, 48), image: floorImages.flooring },
-      ]);
-      expect(calls[0].image).toBeInstanceOf(HTMLCanvasElement);
-      expect(calls[0].image).not.toBe(floorImages.flooring);
-    });
-
-    it("makes the silhouette from the floor sheet one time", () => {
-      const silhouetteContext = mockSilhouetteContext();
-      const floorImages = newImages();
-      const cells = [floor(2, 3, "rustic_plank_floor")];
-
-      const [firstShadow] = drawFloors(cells, { floorImages });
-      const [secondShadow] = drawFloors(cells, { floorImages });
-
-      expect(silhouetteContext.drawImage).toHaveBeenCalledExactlyOnceWith(
-        floorImages.flooring,
-        0,
-        0,
-      );
-      expect(silhouetteContext.globalCompositeOperation).toBe("source-in");
-      expect(silhouetteContext.fillStyle).toBe("#000000");
-      expect(silhouetteContext.fillRect).toHaveBeenCalledExactlyOnceWith(
-        0,
-        0,
-        floorImages.flooring.width,
-        floorImages.flooring.height,
-      );
-      expect(secondShadow.image).toBe(firstShadow.image);
-    });
-
-    it("draws no Contoured shadow when the browser has no 2D context", () => {
-      vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-      const floorImages = newImages();
-
-      expect(
-        drawFloors([floor(2, 3, "rustic_plank_floor")], { floorImages }),
-      ).toEqual([
-        {
-          alpha: 1,
-          args: drawn(tileRect(plankBlock, 0), 32, 48),
-          image: floorImages.flooring,
-        },
       ]);
     });
 
@@ -475,8 +415,8 @@ describe("renderFloorsToContext", () => {
     ]);
 
     expect(
-      calls.map(({ args, image }) => {
-        if (!isFloorSheet(image)) {
+      calls.map(({ args, image, recolour }) => {
+        if (!isFloorSheet(image) || recolour !== undefined) {
           return "shadow";
         }
 
@@ -490,7 +430,6 @@ describe("renderFloorsToContext", () => {
   });
 
   it("draws tiles, patches and silhouettes from the winter block of the winter sheet in winter", () => {
-    const silhouetteContext = mockSilhouetteContext();
     const wood = getFloorSkin("wood_floor");
     const plank = getFloorSkin("rustic_plank_floor");
     const { winterBlock: woodWinterBlock } = wood;
@@ -512,19 +451,20 @@ describe("renderFloorsToContext", () => {
       expect(
         calls
           .filter(({ image }) => image === flooring || image === flooringWinter)
-          .map(({ args, image }) => [image, args[0], args[1]]),
+          .map(({ args, image, recolour }) => [
+            image,
+            args[0],
+            args[1],
+            recolour === silhouette,
+          ]),
       ).toEqual([
-        [flooringWinter, 128, 64 + 16],
-        [flooringWinter, 128 + 16, 64 + 32],
-        [flooringWinter, 128 + 48, 64 + 48],
-        [flooringWinter, 256, 64],
-        [flooringWinter, 128 + 16, 64 + 44],
+        [flooringWinter, 256, 64, true],
+        [flooringWinter, 128, 64 + 16, false],
+        [flooringWinter, 128 + 16, 64 + 32, false],
+        [flooringWinter, 128 + 48, 64 + 48, false],
+        [flooringWinter, 256, 64, false],
+        [flooringWinter, 128 + 16, 64 + 44, false],
       ]);
-      expect(silhouetteContext.drawImage).toHaveBeenCalledExactlyOnceWith(
-        flooringWinter,
-        0,
-        0,
-      );
     } finally {
       wood.winterBlock = woodWinterBlock;
       plank.winterBlock = plankWinterBlock;

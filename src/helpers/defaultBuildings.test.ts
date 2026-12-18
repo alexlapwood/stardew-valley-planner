@@ -1,4 +1,5 @@
 import { testFarmMap } from "../__mocks__/testFarmMap";
+import { drawCallsOf } from "../__mocks__/testSprites";
 import { buildings } from "../data/game/buildings.json";
 import {
   defaultFarmLooks,
@@ -11,21 +12,21 @@ import {
   type IPlacedBuilding,
 } from "./defaultBuildings";
 import { renderSortedDraws } from "./renderSorted";
+import { createSpriteList } from "./sprites";
 
 const buildingsImage = document.createElement("canvas");
 
-function mockContext() {
-  const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-  const context = { drawImage } as unknown as CanvasRenderingContext2D;
-  const calls = () => drawImage.mock.calls.map(([, ...args]) => args);
+function mockTarget() {
+  const { list, target } = createSpriteList("plan");
+  const calls = () => drawCallsOf(list).map(([, ...args]) => args);
 
-  return { calls, context };
+  return { calls, target };
 }
 
 function drawBuildings(season: string, looks = defaultFarmLooks) {
-  const { calls, context } = mockContext();
+  const { calls, target } = mockTarget();
   const draws = getDefaultBuildingDraws(
-    context,
+    target,
     buildingsImage,
     testFarmMap,
     season,
@@ -258,9 +259,9 @@ function getMillFrames() {
 }
 
 function drawMill(motion?: IBuildingMotion) {
-  const { calls, context } = mockContext();
+  const { calls, target } = mockTarget();
   const draws = getBuildingDraws(
-    context,
+    target,
     buildingsImage,
     [mill],
     "spring",
@@ -273,14 +274,13 @@ function drawMill(motion?: IBuildingMotion) {
 }
 
 function drawStable(placedBuilding: IPlacedBuilding) {
-  const drawImage = vi.fn<CanvasRenderingContext2D["drawImage"]>();
-  const context = { drawImage } as unknown as CanvasRenderingContext2D;
+  const { list, target } = createSpriteList("plan");
 
   renderSortedDraws(
-    getBuildingDraws(context, buildingsImage, [placedBuilding], "spring"),
+    getBuildingDraws(target, buildingsImage, [placedBuilding], "spring"),
   );
 
-  return drawImage.mock.calls[0];
+  return list.sprites[0];
 }
 
 describe("getBuildingDraws", () => {
@@ -321,9 +321,9 @@ describe("getBuildingDraws", () => {
   });
 
   it("draws a fish pond from its pieces, sorted in its top row, and fades it by its still sprite", () => {
-    const { calls, context } = mockContext();
+    const { calls, target } = mockTarget();
     const draws = getBuildingDraws(
-      context,
+      target,
       buildingsImage,
       [fishPond],
       "spring",
@@ -362,7 +362,7 @@ describe("getBuildingDraws", () => {
   ])(
     "sorts a %s at 10, 30, %i rows high, on the bottom line of row %i",
     (buildingId, height, row) => {
-      const { context } = mockContext();
+      const { target } = mockTarget();
       const placedBuilding: IPlacedBuilding = {
         building: buildings[buildingId],
         buildingId,
@@ -371,7 +371,7 @@ describe("getBuildingDraws", () => {
 
       expect(placedBuilding.spot.height).toBe(height);
       expect(
-        getBuildingDraws(context, buildingsImage, [placedBuilding], "spring"),
+        getBuildingDraws(target, buildingsImage, [placedBuilding], "spring"),
       ).toEqual([
         expect.objectContaining({ depth: (row + 1) * 16, layer: "building" }),
       ]);
@@ -379,9 +379,9 @@ describe("getBuildingDraws", () => {
   );
 
   it("gives a fish pond its own faded draw, and no other building", () => {
-    const { context } = mockContext();
+    const { target } = mockTarget();
     const [pondDraw, millDraw] = getBuildingDraws(
-      context,
+      target,
       buildingsImage,
       [fishPond, mill],
       "spring",
@@ -399,38 +399,31 @@ describe("getBuildingDraws", () => {
       spot: { height: 2, width: 4, x: 10, y: 20 },
     };
 
-    beforeEach(() => {
-      vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-        (() => ({
-          clearRect: vi.fn(),
-          drawImage: vi.fn(),
-          getImageData: () => ({ data: new Uint8ClampedArray(4) }),
-          putImageData: vi.fn(),
-        })) as unknown as HTMLCanvasElement["getContext"],
-      );
+    it("draws its sprite where the sprite goes, with the paint of each mask channel and the mask in line with it", () => {
+      expect(drawStable(stable)).toEqual({
+        height: 96,
+        image: buildingsImage,
+        recolour: {
+          mask: { image: buildingsImage, x: 0, y: 3431 },
+          mode: "paint",
+          paints: [undefined, stable.colors?.Roof, undefined],
+        },
+        source: buildings.stable.sprite.sprite,
+        width: 64,
+        x: 160,
+        y: 320 - 64,
+      });
     });
 
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
-
-    it("draws its painted sprite where the sprite goes", () => {
-      const [image, ...args] = drawStable(stable);
-
-      expect(image).toBeInstanceOf(HTMLCanvasElement);
-      expect(image).not.toBe(buildingsImage);
-      expect(args).toEqual([0, 0, 64, 96, 160, 320 - 64, 64, 96]);
-    });
-
-    it("draws the sprite of the atlas when the look has no mask", () => {
-      const [image, ...args] = drawStable({
+    it("draws the sprite with no paint when the look has no mask", () => {
+      const sprite = drawStable({
         ...stable,
         building: buildings.cabin,
         buildingId: "cabin",
       });
 
-      expect(image).toBe(buildingsImage);
-      expect(args.slice(0, 4)).toEqual(buildings.cabin.sprite.sprite);
+      expect(sprite.recolour).toBeUndefined();
+      expect(sprite.source).toEqual(buildings.cabin.sprite.sprite);
     });
   });
 });

@@ -1,5 +1,7 @@
+import { drawSprite } from "./atlas";
 import { fromLayerDepth, getRowTop } from "./drawDepths";
 import type { ISortedDraw, TSortedLayer, TSortedPlace } from "./renderSorted";
+import type { ISpriteTarget } from "./sprites";
 import type { TIsPreviewTile } from "./tallSprites";
 
 export interface IHighlightImages {
@@ -79,22 +81,22 @@ const isGroundDepth = (depth: TTileDepth): depth is TGroundDepth =>
   typeof depth === "string";
 
 export function highlightTiles(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   image: HTMLImageElement,
   tiles: readonly { x: number; y: number }[],
 ) {
   tiles.forEach(({ x, y }) => {
-    context.drawImage(image, x * 16, y * 16);
+    drawSprite(target, image, [0, 0, 16, 16], x * 16, y * 16);
   });
 }
 
 function drawMarks(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   images: IHighlightImages,
   marks: readonly TTileMark[],
 ) {
   marks.forEach(({ colour, tile }) => {
-    highlightTiles(context, images[colour], [tile]);
+    highlightTiles(target, images[colour], [tile]);
   });
 }
 
@@ -121,7 +123,7 @@ function groupBySortDepth(marks: readonly IDepthMark[]) {
 
 // 1 draw for each depth keeps the sort short on a big drag.
 export function getMarkDraws(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   images: IHighlightImages,
   marks: readonly TTileMark[],
 ): IMarkDraws {
@@ -129,7 +131,7 @@ export function getMarkDraws(
   const drawGroundMarks =
     (depths: readonly TTileDepth[], at: TSortedPlace) => () => {
       drawMarks(
-        context,
+        target,
         images,
         depthMarks.filter(
           ({ depth, place }) => depths.includes(depth) && place === at,
@@ -139,7 +141,7 @@ export function getMarkDraws(
 
   return {
     drawOverAll: () => {
-      drawMarks(context, images, marks.filter(isTopMark));
+      drawMarks(target, images, marks.filter(isTopMark));
     },
     drawOverGround: drawGroundMarks(["floor", "rug"], "over"),
     drawUnderFloors: drawGroundMarks(["floor"], "under"),
@@ -147,7 +149,7 @@ export function getMarkDraws(
     sorted: groupBySortDepth(depthMarks).map(
       ({ colour, depth, place, tiles }): ISortedDraw => ({
         draw: () => {
-          highlightTiles(context, images[colour], tiles);
+          highlightTiles(target, images[colour], tiles);
         },
         ...depth,
         place,

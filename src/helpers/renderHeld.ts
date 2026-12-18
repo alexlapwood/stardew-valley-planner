@@ -4,7 +4,7 @@ import { isFurnitureItem } from "./furniture";
 import { findHolderOf, type THolder } from "./holderFinds";
 import { getHolderKind } from "./holders";
 import { getItemSkin } from "./items";
-import { getPrismaticSource } from "./prismaticSprites";
+import { getPrismaticTintOf, isPrismatic } from "./prismaticHats";
 import { renderFurnitureAt } from "./renderFurniture";
 import {
   getSprinklerPlace,
@@ -17,6 +17,7 @@ import { renderOnPedestal } from "./renderPedestal";
 import { renderOnSign } from "./renderSign";
 import type { ISortedDraw } from "./renderSorted";
 import { getScarecrowHatPieces } from "./scarecrowHat";
+import type { ISpriteTarget } from "./sprites";
 import { getHeldFurnitureBox, getHeldObjectPlace } from "./tablePlaces";
 import { planWornDraw } from "./wornDraws";
 
@@ -26,13 +27,13 @@ import { planWornDraw } from "./wornDraws";
 // icon, so a fence, a floor or a torch on a table draws no look of the
 // ground.
 function renderOnTable(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   held: IInstalledEquipment,
   table: IInstalledEquipment,
 ) {
   if (isFurnitureItem(held.equipmentId)) {
-    renderFurnitureAt(context, itemsImage, held, getHeldFurnitureBox(table));
+    renderFurnitureAt(target, itemsImage, held, getHeldFurnitureBox(table));
     return;
   }
 
@@ -45,7 +46,7 @@ function renderOnTable(
 
   if (shadow !== undefined) {
     drawSprite(
-      context,
+      target,
       itemsImage,
       shadow.sprite,
       shadow.offset.x,
@@ -53,21 +54,29 @@ function renderOnTable(
     );
   }
 
-  drawSprite(context, itemsImage, sprite, object.x, object.y);
+  drawSprite(target, itemsImage, sprite, object.x, object.y);
 }
 
 function renderHatPieces(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   hat: IInstalledEquipment,
   pieces: readonly ISpritePiece[],
   time: number | undefined,
 ) {
-  pieces.forEach(({ offset, sprite }) => {
-    const source = getPrismaticSource(itemsImage, hat, sprite, time);
+  const drawHat = (frameTime: number | undefined) => {
+    const colour = getPrismaticTintOf(hat, frameTime);
 
-    drawSprite(context, source.image, source.sprite, offset.x, offset.y);
-  });
+    pieces.forEach(({ offset, sprite }) => {
+      drawSprite(target, itemsImage, sprite, offset.x, offset.y, colour);
+    });
+  };
+
+  if (isPrismatic(hat)) {
+    target.moving(drawHat, time);
+  } else {
+    drawHat(time);
+  }
 }
 
 // The game draws a tapper as it draws a big craftable on the ground, with the
@@ -75,7 +84,7 @@ function renderHatPieces(
 // the stump of a mushroom tree in winter, and it does not flip it with the
 // tree (SV › Object.draw).
 function renderOnTree(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   held: IInstalledEquipment,
   tree: IPlantedTree,
@@ -83,35 +92,35 @@ function renderOnTree(
   const sprite = getItemSkin(held.equipmentId, held.skin)?.sprite;
 
   if (sprite !== undefined) {
-    drawSpriteOnTile(context, itemsImage, sprite, tree.x, tree.y);
+    drawSpriteOnTile(target, itemsImage, sprite, tree.x, tree.y);
   }
 }
 
 export function renderHeldToContext(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   held: IInstalledEquipment,
   holder: THolder,
   scene: IHeldScene,
 ) {
   if (holder.type === "tree") {
-    renderOnTree(context, itemsImage, held, holder);
+    renderOnTree(target, itemsImage, held, holder);
     return;
   }
 
   const kind = getHolderKind(holder);
 
   if (kind === "sign") {
-    renderOnSign(context, itemsImage, held, holder, scene.time);
+    renderOnSign(target, itemsImage, held, holder, scene.time);
   } else if (kind === "pedestal") {
-    renderOnPedestal(context, itemsImage, held, holder);
+    renderOnPedestal(target, itemsImage, held, holder);
   } else if (kind === "sprinkler") {
-    renderOnSprinkler(context, itemsImage, held, holder, scene);
+    renderOnSprinkler(target, itemsImage, held, holder, scene);
   } else if (kind === "fence") {
-    renderOnFence(context, itemsImage, held, holder, scene);
+    renderOnFence(target, itemsImage, held, holder, scene);
   } else if (kind === "scarecrow") {
     renderHatPieces(
-      context,
+      target,
       itemsImage,
       held,
       getScarecrowHatPieces(held, holder),
@@ -121,17 +130,17 @@ export function renderHeldToContext(
     const wornDraw = planWornDraw(held, holder, scene);
 
     if (wornDraw !== undefined) {
-      renderWornDraw(context, itemsImage, holder, wornDraw, scene.time);
+      renderWornDraw(target, itemsImage, holder, wornDraw, scene.time);
     }
   } else {
-    renderOnTable(context, itemsImage, held, holder);
+    renderOnTable(target, itemsImage, held, holder);
   }
 }
 
 type THeldDraw = Pick<ISortedDraw, "depth" | "draw" | "layer">;
 
 function getMannequinDraw(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   held: IInstalledEquipment,
   mannequin: IInstalledEquipment,
@@ -144,14 +153,14 @@ function getMannequinDraw(
     : {
         depth: getHeldDepth(held, mannequin),
         draw: () => {
-          renderWornDraw(context, itemsImage, mannequin, wornDraw, scene.time);
+          renderWornDraw(target, itemsImage, mannequin, wornDraw, scene.time);
         },
         layer: "held",
       };
 }
 
 export function getHeldDraw(
-  context: CanvasRenderingContext2D,
+  target: ISpriteTarget,
   itemsImage: CanvasImageSource,
   held: IInstalledEquipment,
   scene: IHeldScene & Pick<Required<IHeldScene>, "holders">,
@@ -165,7 +174,7 @@ export function getHeldDraw(
   const kind = holder.type === "tree" ? "tree" : getHolderKind(holder);
 
   if (holder.type === "equipment" && kind === "mannequin") {
-    return getMannequinDraw(context, itemsImage, held, holder, scene);
+    return getMannequinDraw(target, itemsImage, held, holder, scene);
   }
 
   const torchPlace =
@@ -176,7 +185,7 @@ export function getHeldDraw(
   return {
     depth: getHeldDepth(held, holder, torchPlace),
     draw: () => {
-      renderHeldToContext(context, itemsImage, held, holder, scene);
+      renderHeldToContext(target, itemsImage, held, holder, scene);
     },
     layer: "held",
   };

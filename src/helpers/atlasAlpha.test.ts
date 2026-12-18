@@ -1,3 +1,4 @@
+import { canvasPrototype } from "../__mocks__/testCanvases";
 import { atlasUrls } from "./atlas";
 import { createAlphaReader, toAlphaMap } from "./atlasAlpha";
 
@@ -31,7 +32,7 @@ describe("the alpha of an atlas", () => {
       width: 1,
     }));
 
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    vi.spyOn(canvasPrototype, "getContext").mockReturnValue({
       drawImage: vi.fn(),
       getImageData,
     } as unknown as CanvasRenderingContext2D);
@@ -48,7 +49,7 @@ describe("the alpha of an atlas", () => {
   });
 
   it("has no alpha with no 2D context", () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    vi.spyOn(canvasPrototype, "getContext").mockReturnValue(null);
 
     expect(createAlphaReader([atlasImage(atlasUrls.items)])("items")).toBe(
       undefined,
